@@ -466,8 +466,8 @@ in **`docs/HOWTO.md`**.
   (`tools/trim_compare` with `--compute`), a GPU backend run on Linux (the
   build and tests pass there with GCC 15; GCC and Clang compile with
   `-ffp-contract=off`), reading the RGP capture.
-- **Convergence statistics and variance reduction (2026-11-29, not yet
-  committed):** `statistics` (standard errors from the blocks of 16 ions,
+- **Convergence statistics and variance reduction (committed
+  2026-11-29):** `statistics` (standard errors from the blocks of 16 ions,
   VOV, FOM, a stopping rule decided in block order) and `variance_reduction`
   (antithetic pairs, stratified first draws, splitting, and `"auto"`,
   which picks them for the scenario; opt-in, trim2013 on the CPU) in the
