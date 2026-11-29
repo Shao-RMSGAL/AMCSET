@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 560" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5">
+  <title>Splitting at depths: an ion that first passes a splitting depth goes on as m copies of weight 1/m</title>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#334155"/>
+    </marker>
+    <style>
+      .h{font-weight:700;font-size:15px;fill:#0f172a}
+      .s{fill:#334155}
+      .m{fill:#475569;font-size:11.5px}
+      .ln{stroke:#334155;stroke-width:1.3;fill:none;marker-end:url(#a)}
+      .w1{stroke:#0f172a;stroke-width:3;fill:none}
+      .w2{stroke:#2563eb;stroke-width:2;fill:none}
+      .w4{stroke:#16a34a;stroke-width:1.3;fill:none}
+      .surf{stroke:#d97706;stroke-width:1.5;stroke-dasharray:6 4}
+      .box{fill:#f8fafc;stroke:#334155;stroke-width:1.2}
+      .mono{font-family:Consolas, Menlo, monospace;font-size:11.5px;fill:#0f172a}
+      .num{font-size:11px;font-weight:700}
+    </style>
+  </defs>
+  <rect width="1000" height="560" fill="#ffffff"/>
+  <text class="h" x="20" y="28">Splitting (variance_reduction.split_depths, split_factor = 2)</text>
+  <text class="m" x="20" y="48">Depth runs to the right. At the top of a flight, an ion deeper than the next splitting depth is split; each copy goes on with its own stream.</text>
+
+  <!-- target -->
+  <rect x="60" y="70" width="600" height="300" fill="#f8fafc" stroke="#94a3b8"/>
+  <text class="m" x="60" y="388">surface</text>
+  <text class="m" x="610" y="388">depth →</text>
+  <line class="surf" x1="300" y1="64" x2="300" y2="376"/><text class="s" x="300" y="60" text-anchor="middle" font-weight="600">d₁</text>
+  <line class="surf" x1="460" y1="64" x2="460" y2="376"/><text class="s" x="460" y="60" text-anchor="middle" font-weight="600">d₂</text>
+  <text class="m" x="20" y="226">ion</text>
+  <path class="ln" d="M28,220 L58,220"/>
+
+  <!-- weight 1 path -->
+  <path class="w1" d="M60,220 L120,214 L170,232 L230,210 L306,222"/>
+  <circle cx="306" cy="222" r="5" fill="#d97706"/>
+  <!-- two copies weight 1/2 -->
+  <path class="w2" d="M306,222 L350,180 L400,170 L466,150"/>
+  <path class="w2" d="M306,222 L360,262 L410,300 L430,330 L400,350"/>
+  <circle cx="400" cy="350" r="4" fill="#2563eb"/>
+  <circle cx="466" cy="150" r="5" fill="#d97706"/>
+  <!-- four copies weight 1/4 from the upper one -->
+  <path class="w4" d="M466,150 L520,120 L570,112 L600,118"/>
+  <path class="w4" d="M466,150 L530,170 L560,200"/>
+  <circle cx="600" cy="118" r="3.5" fill="#16a34a"/><circle cx="560" cy="200" r="3.5" fill="#16a34a"/>
+  <!-- lower copy goes back to the surface region: no new split -->
+  <text class="m" x="320" y="370">copy B stops before d₂: weight ½</text>
+  <text class="m" x="520" y="104">weight ¼ each</text>
+  <text class="m" x="356" y="166">½</text>
+  <!-- DFS order numbers -->
+  <g class="num">
+    <text x="208" y="204" fill="#0f172a">①</text>
+    <text x="372" y="164" fill="#2563eb">②</text>
+    <text x="536" y="114" fill="#16a34a">③</text>
+    <text x="536" y="190" fill="#16a34a">④</text>
+    <text x="368" y="290" fill="#2563eb">⑤</text>
+  </g>
+  <text class="m" x="60" y="412">① the ion, ② its copy A (the original stream goes on), ③ A's continuation after d₂, ④ A's copy (waiting, then run), ⑤ copy B (waiting since d₁).</text>
+  <text class="m" x="60" y="428">Depth first: a copy waits on a stack (mover, flight counter, EXYZ state, its level and next depth) until the history before it ends.</text>
+
+  <!-- scopes -->
+  <rect class="box" x="680" y="70" width="300" height="300" rx="6"/>
+  <text class="s" x="694" y="92" font-weight="600">weights without touching the transport</text>
+  <text class="m" x="694" y="114">the transport books into t_ as always;</text>
+  <text class="m" x="694" y="130">a split swaps a zeroed scratch tally in:</text>
+  <rect x="700" y="146" width="260" height="30" fill="#e2e8f0" stroke="#334155"/><text class="mono" x="830" y="166" text-anchor="middle">level 0: the block's tallies (①)</text>
+  <rect x="716" y="182" width="228" height="30" fill="#dbeafe" stroke="#2563eb"/><text class="mono" x="830" y="202" text-anchor="middle">level 1: ② + ⑤   (× ½)</text>
+  <rect x="732" y="218" width="196" height="30" fill="#dcfce7" stroke="#16a34a"/><text class="mono" x="830" y="238" text-anchor="middle">level 2: ③ + ④  (× ½)</text>
+  <text class="m" x="694" y="272">When the last copy of a level ends:</text>
+  <text class="mono" x="694" y="292">swap back; t_.add_scaled(scratch, 1/m)</text>
+  <text class="mono" x="694" y="310">scratch.zero()</text>
+  <text class="m" x="694" y="334">level 2 folds into 1, 1 into 0: ③ and ④</text>
+  <text class="m" x="694" y="350">count ¼, ② and ⑤ ½, ① 1. Swaps are O(1);</text>
+  <text class="m" x="694" y="366">a fold costs one pass over the tallies.</text>
+
+  <rect class="box" x="20" y="446" width="960" height="100" rx="6"/>
+  <text class="s" x="34" y="468" font-weight="600">Why it is unbiased, what it costs, where it pays</text>
+  <text class="m" x="34" y="488">Every copy continues the same Markov process from the same state with independent numbers, and the weights of a split sum to 1, so each tally's expectation is</text>
+  <text class="m" x="34" y="504">unchanged (geometric splitting; no roulette on the way back, so no weight is ever raised). The ion count stays the incident histories; backscattered and</text>
+  <text class="m" x="34" y="520">transmitted ions are weighted (TrimTallies::backscattered_w); per-particle lists (RANGE_3D, exits) list every copy without weights. Deep histories cost m×</text>
+  <text class="m" x="34" y="536">per level, the shallow part nothing: it pays for the deep tail of the range and damage profiles and for transmission, not for means.</text>
+</svg>

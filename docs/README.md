@@ -15,6 +15,7 @@ Then read what your task needs:
 | write or fix tests | [TESTING.md](TESTING.md) |
 | work on the command line or scenario files | [CLI.md](CLI.md) |
 | work on result files and tables | [OUTPUT.md](OUTPUT.md) |
+| know how precise a result is, how many ions to run, or reduce the noise | [STATISTICS.md](STATISTICS.md) |
 | work on the GUI | [GUI.md](GUI.md) |
 | pick something to improve | [ROADMAP.md](ROADMAP.md), [KNOWN_ISSUES.md](KNOWN_ISSUES.md) |
 | look up a term (Ed, KP, PKA, ε, monolayer, z, …) | [GLOSSARY.md](GLOSSARY.md) |
@@ -29,6 +30,7 @@ Then read what your task needs:
 | [TESTING.md](TESTING.md) | suites, what they cover, optional SRIM-data tests, TRIM comparison, GUI smoke test, determinism harness | developers |
 | [SRIM_MODE.md](SRIM_MODE.md) | SRIM-mode physics, parameters, stopping tables, tallies, TRIM's bugs, performance | users, developers |
 | [GPU.md](GPU.md) | the GPU backends (OpenCL, HIP, CUDA, Kokkos): using them from the CLI and the GUI, how a run works (diagrams, animations), precision, the comparison with the CPU, speed, profile, building, changing the kernel; figures in `gpu/figures/` | users, developers |
+| [STATISTICS.md](STATISTICS.md) | how uncertain a SRIM-mode result is and when a run has enough ions: standard errors from batches of 16 ions, VOV and figure of merit, stopping when converged; the variance-reduction methods (antithetic pairs, stratified first draws, splitting, the automatic choice; Sobol draws and roulette tried and removed) with diagrams, the measurements over eight cases (variance per ion, bias, calibration of the errors) and which method to use; figures in `statistics/figures/` | users, developers |
 | [VALIDATION.md](VALIDATION.md) | Every comparison with references: 161 TRIM runs and published SRIM calculations, the SRIM-2013 stopping tables against the IAEA database and NIST, measured ranges (Ni ions, 350 ranges in Si and light targets), sputtering yields, damage models against MD, the crystal transport against measurements, the ionization of slow recoils; the deviations and the corrections that can be switched on | users, developers |
 | [validation/](validation/README.md) | The validation as a review with 35 figures, in nine chapters: TRIM.exe, stopping, the Ni-ion problem, ranges, sputtering, damage, crystals, ionization, conclusions and recommendations | users, developers |
 | [TRIM2013_ALGORITHM.md](TRIM2013_ALGORITHM.md) | TRIM.exe's algorithm as recovered by disassembly, with routine addresses | developers |

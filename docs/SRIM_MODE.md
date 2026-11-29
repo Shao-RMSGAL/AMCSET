@@ -183,6 +183,14 @@ number via SplitMix64. Ions are processed in fixed blocks of 16 that are
 merged in order, so a result depends only on the seed and the number of
 ions, never on the thread count.
 
+The blocks are independent batches, so their scatter gives the standard
+error of every result (`statistics`, not TRIM; a stopping rule ends a run
+once the errors are small enough), and the variance-reduction methods
+(`variance_reduction`: antithetic pairs, stratified first draws,
+splitting, or `"auto"` to let AMCSET choose) keep their correlations inside
+a block.
+What each does, where it pays and what it costs: `docs/STATISTICS.md`.
+
 ### 2.9 The crystal transport (not TRIM)
 
 `physics.transport: "crystal"` is a third transport, for layers that have a

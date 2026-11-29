@@ -4,6 +4,58 @@
 
 ### Added
 
+- **Convergence statistics and a stopping rule** (SRIM mode; not TRIM;
+  `statistics`, `--statistics`, `--target-error`, `--targets`; the GUI's
+  Calculation tab; docs/STATISTICS.md). The blocks of 16 ions are
+  independent batches: each block's sums (stopped ions and their depths,
+  backscattered, transmitted and sputtered atoms, vacancies,
+  displacements, replacements, ionization, phonons, NRT damage, damage
+  energy, and six depth profiles bin by bin) are merged in block order with
+  exact pairwise formulas (Chan et al.; Pébay), so the standard error of
+  every quantity and profile bin, MCNP's variance of the variance and the
+  figure of merit come with no effect on the results and independent of the
+  thread count. The stopping rule ends a run after the first block at which
+  every watched quantity has reached the target relative error (not
+  before `min_ions`); it decides in block order, so the ion count does
+  not depend on the threads. Reported in summary.json (`statistics`), the
+  tables `statistics`, `convergence` (relative errors against ions) and
+  `profile_errors`, the CLI's summary and the GUI's log, with two new GUI
+  plots. The stop is *Stop when converged* in the GUI's Calculation group
+  (under *Ions*, which then reads *Max ions*) and `--converge R` on the
+  command line (`--target-error` is the same). Checked: the reported errors match the scatter of independent
+  runs (run sd / reported SE, median 0.91 to 1.03 for every method over
+  eight cases, 1.00 for plain sampling); a 0.5 % rule on Fe → Fe 100 keV
+  stopped 40 runs after 7,872 to 10,480 ions.
+- **Variance reduction** (SRIM mode, trim2013 transport, CPU; not TRIM;
+  `variance_reduction`, `--variance-reduction auto`, `--antithetic`,
+  `--sampling stratified`, `--split`, `--split-factor`; the GUI's group
+  *Statistics and variance reduction* with Off / Automatic / Manual and
+  tooltips that say where each method pays; off by default;
+  docs/STATISTICS.md with diagrams): antithetic ion pairs; Latin-hypercube
+  first draws for the ions of a block; splitting of ions at given depths
+  into copies of weight 1/m; and an automatic mode that picks antithetic
+  pairs with stratified draws for ions with reduced energy below 1 and
+  splitting (at the mean range and one straggling beyond, from a pilot run)
+  when the stopping rule watches the transmission, and reports what it
+  chose and why. Weights are applied by swapping zeroed scratch tallies in
+  and folding them back scaled (`TrimTallies::add_scaled`), so the
+  transport itself is untouched and the default run is bit-identical
+  (`bench.py compare`: every TRIM, CSV and JSON table identical; only
+  results.json's echoed scenario gains the two new objects). The weighted
+  backscattered and transmitted counts are `TrimTallies::backscattered_w`,
+  `transmitted_w`. `tools/variance_reduction/` runs the measurements
+  (`vr_experiments.py`) and draws the figures (`make_figures.py`). Measured
+  over eight cases (variance per ion against plain sampling): antithetic
+  pairs 1.2–1.9 for the damage and energy partition of slow heavy ions;
+  splitting 1.6 for transmission and 2–4.6 for the deep tails; stratified
+  first draws 1.1–1.4 only for the slowest ions (up to 2.3 with antithetic
+  pairs). No method biases any quantity; none is a default.
+- Measured and not kept: Sobol first draws (never better than stratified
+  ones) and Russian roulette of cascades (0.06–0.93 times the variance per
+  ion of plain sampling for every cascade quantity, and biased with TRIM's
+  stale primary energy: recoil ionization and phonons by up to 10 standard
+  errors). A scenario that names them is refused with that reason.
+
 - **GPU backends** (`compute.backend`, `--compute`; docs/GPU.md): the
   trim2013 transport runs on a GPU through OpenCL, HIP or CUDA, or through
   Kokkos (built with `-DAMCSET_WITH_KOKKOS=ON`), from one kernel source

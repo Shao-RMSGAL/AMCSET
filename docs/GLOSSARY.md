@@ -29,6 +29,11 @@ Terms used in the code and docs. "TRIM" means TRIM.exe of SRIM-2013.00.
 | **Ionization / phonons / energy to recoils** | TRIM's energy partition: energy to electrons, to lattice vibrations, and transferred to recoils, each by ions and by recoils. | `TrimTallies` |
 | **Sputtering yield** | Target atoms leaving the front surface per ion. | `sputtered` |
 | **Backscattered / transmitted** | Ions leaving through the front / back surface. | `leave_front`, `leave_back` |
+| **Block / batch means** | SRIM mode runs ions in blocks of 16, which are independent; the scatter of the blocks' sums gives every result's standard error (docs/STATISTICS.md). | `BlockStatistics`, `record_block` |
+| **Standard error / relative error (R)** | The standard deviation of an estimate over repeated runs; R = SE / \|value\|. Falls as 1/√N with N ions. | `StatisticsReport` |
+| **VOV / FOM** | MCNP's variance of the variance (below 0.1: the standard error is reliable) and figure of merit 1/(R² T) (constant for a converging run; compares methods). | `StatisticsReport::Quantity` |
+| **Stopping rule** | Stop a run once every watched quantity's relative error is below a target (`statistics.target_relative_error`). | `statistics_after_merge` |
+| **Variance reduction, VRF** | Methods that make an estimate's variance smaller for the same work without changing its expectation (in AMCSET: antithetic pairs, stratified first draws, splitting, and an automatic choice among them); VRF: plain variance / method variance at the same number of ions. | `VarianceReduction` |
 | **Monolayer (l₀)** | N^(-1/3), the mean interatomic distance; TRIM's recoil step and minimum flight path. | `LayerModel::monolayer` |
 | **Free flight path (L)** | Distance between ion collisions: L = 1/(π p_max² N). | `ion_flight_path_2013` |
 | **Impact parameter (p), p_max** | Distance of closest approach of the straight-line paths; p = √(R/(πLN)) for ions, √R·p₀ for recoils. | |

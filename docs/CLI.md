@@ -48,7 +48,8 @@ amcset trim TRIM.IN -o out --fix-trim-bugs                  # correct TRIM's bug
 | Option | Meaning |
 |---|---|
 | `-o, --output DIR` | Output directory (default `output`) |
-| `-n, --ions N` | Number of incident ions |
+| `-n, --ions N` | Number of incident ions (with `--converge`: the most to run) |
+| `--converge R` | **Stop automatically once converged**: as soon as the relative standard error of every `--targets` quantity (default range and vacancies) is at most R (`1%` or `0.01`); `-n` is then the most ions. Same as `--target-error` (`statistics.target_relative_error`; docs/STATISTICS.md). The same ion count for any number of threads |
 | `-j, --threads N` | Worker threads (0 or omitted: all cores). Results do not depend on it. |
 | `--compute BACKEND` | Where the histories run (`compute.backend`): `cpu` (default), `opencl`, `hip`, `cuda`, `kokkos`, or `reference` (the GPU kernel on the CPU). A GPU gives statistically the same results, not number for number; `amcset devices` lists the devices. `docs/GPU.md` |
 | `--device N` | Device of that backend (`compute.device`, default 0) |
@@ -83,6 +84,12 @@ amcset trim TRIM.IN -o out --fix-trim-bugs                  # correct TRIM's bug
 | `--md-emin E` | Recoils below E are not events (default `Ed`: the struck element's displacement energy) |
 | `--md-handoff` | Handoff mode: the BCA stops following events (one E_c). Not TRIM: the tables then cover the BCA part only. Use `--fix-trim-bugs` for MD coupling |
 | `--auto-depth` | Automatic target depth (`auto_depth.enabled`): before the run, quick test runs size the last layer (grow or shrink, rounded to clean thicknesses) so that no test ion is transmitted and the deepest reaches at least 70 % of the target (`auto_depth.shrink_below`), 90 % after a resize (see "Checks and warnings" below) |
+| `--statistics` | Report the standard error, relative error, VOV and figure of merit of every main quantity and of every depth-profile bin (`statistics.enabled`; not TRIM; `docs/STATISTICS.md`). Changes no result; CPU only |
+| `--targets LIST` | What `--converge` watches (`statistics.targets`, default `range,vacancies`): `range`, `straggling`, `radial`, `backscattered`, `transmitted`, `sputtered`, `vacancies`, `displacements`, `replacements`, `ionization`, `phonons`, `nrt`, `damage_energy`, or a profile `range_profile`, `vacancy_profile`, `replacement_profile`, `ionization_profile`, `phonon_profile`, `damage_profile` |
+| `--variance-reduction auto\|off` (`--vr`) | `auto`: AMCSET picks the methods that pay for this scenario: antithetic pairs with stratified first draws when the ion's reduced energy in the first layer is below 1 (slow heavy ions), splitting at the mean range and one straggling beyond when `--targets` has `transmitted`; it says what it chose and why. `off`: none (`variance_reduction.automatic`) |
+| `--antithetic` | Antithetic ion pairs (`variance_reduction.antithetic`): 1.2–1.9 times less variance per ion for the damage and energy partition of slow heavy ions, free |
+| `--sampling stratified` | The first random numbers of each ion from a Latin hypercube over its block of 16 ions (`variance_reduction.sampling`; how many: `sampling_dimensions`, default 12); for the slowest ions, best with `--antithetic` |
+| `--split DEPTHS` | Split ions passing these depths (`"1 um,2 um"`) into `--split-factor N` copies (default 2) of weight 1/N (`variance_reduction.split_depths`, `split_factor`): for transmission and the deep tails, at about the mean range and one straggling beyond |
 | `--log FILE` | Write the diagnostic log (configuration, threads, files written, warnings, errors) to FILE; crash reports go to the same folder |
 | `-q, --quiet` / `-v, --verbose` | No progress bar / engine log messages and the diagnostic log (with debug lines) on stderr |
 
@@ -332,6 +339,36 @@ Keys:
   trim2013 transport (beam, TRIM.DAT ions and recoils, EXYZ.txt); other runs
   go to the CPU with a warning.
   `docs/GPU.md`.
+- `statistics` (always written; not TRIM; `docs/STATISTICS.md`): the
+  run's own uncertainty, `{"enabled": false, "target_relative_error": 0,
+  "targets": ["range", "vacancies"], "min_ions": 320}`. `enabled` reports
+  the standard errors (summary.json `statistics`, the tables `statistics`,
+  `convergence`, `profile_errors`, the end of the CLI summary and the
+  GUI's log); `target_relative_error` (0 to below 1; 0 = off) is the
+  stopping rule (`--converge`, the GUI's *Stop when converged*), which
+  also turns the statistics on: the run stops after
+  the first block of 16 ions at which every quantity in `targets` (a list
+  or a comma-separated string; the names of `--targets`) has at most this
+  relative standard error, but not before `min_ions` ions and 20 blocks;
+  `ions` is then the most to run. A quantity that never happened (0 in
+  every block) counts as converged. CPU only.
+- `variance_reduction` (always written; not TRIM; all off by default;
+  `docs/STATISTICS.md`): `{"automatic": false, "antithetic": false,
+  "sampling": "pseudo", "sampling_dimensions": 12, "split_depths": [],
+  "split_factor": 2}`, or just `"variance_reduction": "auto"` / `"off"`.
+  `automatic`: AMCSET chooses (antithetic pairs and stratified first draws
+  for an ion with reduced energy below 1 in the first layer; splitting by 2
+  at the mean range and one straggling beyond, from a short pilot run, when
+  the stopping rule watches `transmitted`) and replaces the other fields
+  with its choice; `antithetic`: ion pairs with mirrored random numbers;
+  `sampling`: `pseudo` or `stratified` (Latin hypercube) for the first
+  `sampling_dimensions` (1 to 32) draws of each ion; `split_depths`
+  (increasing depths, strings with units or numbers in Å) and
+  `split_factor` (2 to 16; factor^depths at most 65536): splitting. Each
+  method turns the statistics on. trim2013 transport, CPU only, not with
+  MD events. Sobol draws (`sampling: "sobol"`) and roulette of cascades
+  (`roulette_energy`) were measured and removed; a scenario naming them is
+  refused with that reason.
 - `auto_depth` (written only when not the defaults): `enabled` (default
   `false`), `test_ions` (1 to 10 000 000, default 1000), `margin` (0.01 to
   0.5, default 0.1), `shrink_below` (0.1 to 0.99, default 0.7; used as at

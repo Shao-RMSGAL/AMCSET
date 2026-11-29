@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 620" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5">
+  <title>The automatic choice of variance reduction</title>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#334155"/>
+    </marker>
+    <style>
+      .h{font-weight:700;font-size:15px;fill:#0f172a}
+      .s{fill:#334155}
+      .m{fill:#475569;font-size:11.5px}
+      .ln{stroke:#334155;stroke-width:1.3;fill:none;marker-end:url(#a)}
+      .box{fill:#f8fafc;stroke:#334155;stroke-width:1.2}
+      .yes{fill:#dcfce7;stroke:#15803d;stroke-width:1.2}
+      .no{fill:#f1f5f9;stroke:#94a3b8;stroke-width:1.2}
+      .dec{fill:#fef3c7;stroke:#d97706;stroke-width:1.2}
+      .mono{font-family:Consolas, Menlo, monospace;font-size:11.5px;fill:#0f172a}
+      .lbl{font-size:11.5px;font-weight:600;fill:#334155}
+    </style>
+  </defs>
+  <rect width="1000" height="620" fill="#ffffff"/>
+  <text class="h" x="20" y="28">variance_reduction: "auto" — decided when the engine is built, before any ion runs</text>
+
+  <!-- start -->
+  <rect class="box" x="20" y="48" width="230" height="56" rx="6"/>
+  <text class="s" x="135" y="71" text-anchor="middle" font-weight="600">the scenario</text>
+  <text class="m" x="135" y="89" text-anchor="middle">ion, energy, first layer, stop rule</text>
+  <path class="ln" d="M250,76 L300,76"/>
+
+  <!-- decision 1 -->
+  <path class="dec" d="M420,44 L540,76 L420,108 L300,76 z"/>
+  <text class="s" x="420" y="72" text-anchor="middle" font-weight="600">reduced energy ε</text>
+  <text class="s" x="420" y="88" text-anchor="middle">below 1?</text>
+  <text class="m" x="440" y="128">ε: ZBL, the ion in the first layer at its energy</text>
+  <path class="ln" d="M540,76 L600,76"/><text class="lbl" x="552" y="70">yes</text>
+  <rect class="yes" x="602" y="44" width="378" height="64" rx="6"/>
+  <text class="s" x="616" y="66" font-weight="600">antithetic pairs + stratified first draws</text>
+  <text class="m" x="616" y="84">slow, heavy ion: its first collisions decide each history;</text>
+  <text class="m" x="616" y="100">measured 1.2–2.3× less variance per ion for its damage, free</text>
+  <path class="ln" d="M420,108 L420,160"/><text class="lbl" x="404" y="152">no</text>
+  <rect class="no" x="300" y="162" width="240" height="44" rx="6"/>
+  <text class="s" x="420" y="181" text-anchor="middle">no pairs, no stratification</text>
+  <text class="m" x="420" y="197" text-anchor="middle">fast ions: no gain was measured</text>
+
+  <!-- decision 2 -->
+  <path class="dec" d="M420,236 L560,272 L420,308 L280,272 z"/>
+  <text class="s" x="420" y="268" text-anchor="middle" font-weight="600">does "stop when converged"</text>
+  <text class="s" x="420" y="284" text-anchor="middle">watch "transmitted"?</text>
+  <path class="ln" d="M135,104 L135,272 L278,272"/>
+  <path class="ln" d="M560,272 L600,272"/><text class="lbl" x="568" y="266">yes</text>
+  <rect class="box" x="602" y="240" width="378" height="64" rx="6"/>
+  <text class="s" x="616" y="262" font-weight="600">pilot run: 640 ions, quick damage, fast approximations</text>
+  <text class="m" x="616" y="280">the run's own seed (deterministic) → mean range R, straggling σ</text>
+  <text class="m" x="616" y="296">(a fraction of a second)</text>
+  <path class="ln" d="M791,304 L791,332"/>
+  <rect class="yes" x="602" y="334" width="378" height="64" rx="6"/>
+  <text class="s" x="616" y="356" font-weight="600">splitting by 2 at R and R + σ (those inside the target)</text>
+  <text class="m" x="616" y="374">transmission is decided where few ions go: measured 1.6× less</text>
+  <text class="m" x="616" y="390">variance per ion for the transmitted fraction</text>
+  <path class="ln" d="M420,308 L420,334"/><text class="lbl" x="428" y="326">no</text>
+  <rect class="no" x="300" y="336" width="240" height="44" rx="6"/>
+  <text class="s" x="420" y="355" text-anchor="middle">no splitting</text>
+  <text class="m" x="420" y="371" text-anchor="middle">it costs time and does nothing for means</text>
+
+  <!-- report -->
+  <rect class="box" x="20" y="420" width="960" height="40" rx="6"/>
+  <text class="s" x="34" y="445">What it chose and why: the first lines of the statistics in the log and the CLI summary, and summary.json statistics.variance_reduction.choice.</text>
+
+  <!-- epsilon scale -->
+  <text class="h" x="20" y="494">Where the measured cases sit (ε ≈, ZBL at the ion's energy)</text>
+  <line x1="60" y1="560" x2="960" y2="560" stroke="#334155" stroke-width="1.2"/>
+  <!-- log axis 0.001 .. 1000: x = 60 + (log10(e)+3)*150 -->
+  <g class="m" text-anchor="middle">
+    <line x1="60" y1="556" x2="60" y2="564" stroke="#334155"/><text x="60" y="578">0.001</text>
+    <line x1="210" y1="556" x2="210" y2="564" stroke="#334155"/><text x="210" y="578">0.01</text>
+    <line x1="360" y1="556" x2="360" y2="564" stroke="#334155"/><text x="360" y="578">0.1</text>
+    <line x1="510" y1="550" x2="510" y2="570" stroke="#d97706" stroke-width="2"/><text x="510" y="578" fill="#d97706" font-weight="700">1</text>
+    <line x1="660" y1="556" x2="660" y2="564" stroke="#334155"/><text x="660" y="578">10</text>
+    <line x1="810" y1="556" x2="810" y2="564" stroke="#334155"/><text x="810" y="578">100</text>
+    <line x1="960" y1="556" x2="960" y2="564" stroke="#334155"/><text x="960" y="578">1000</text>
+  </g>
+  <rect x="60" y="506" width="450" height="40" fill="#dcfce7" opacity="0.6"/>
+  <text class="m" x="70" y="600">pairs + stratified pay (1.2–2.3×)</text>
+  <text class="m" x="700" y="600">no gain measured</text>
+  <g font-size="10.5" fill="#0f172a">
+    <circle cx="205" cy="530" r="4" fill="#15803d"/><text x="150" y="522">Ar 1 keV → Cu</text>
+    <circle cx="300" cy="530" r="4" fill="#15803d"/><text x="252" y="544">Au 50 keV → Si</text>
+    <circle cx="324" cy="530" r="4" fill="#15803d"/><text x="300" y="518">Fe 10 keV → Fe</text>
+    <circle cx="473" cy="530" r="4" fill="#15803d"/><text x="410" y="518">Fe 100 keV → Fe</text>
+    <circle cx="608" cy="530" r="4" fill="#64748b"/><text x="560" y="522">Si 200 keV → Si</text>
+    <circle cx="795" cy="530" r="4" fill="#64748b"/><text x="730" y="522">H 100 keV → Si</text>
+    <circle cx="817" cy="530" r="4" fill="#64748b"/><text x="830" y="544">He 2 MeV → W</text>
+  </g>
+</svg>

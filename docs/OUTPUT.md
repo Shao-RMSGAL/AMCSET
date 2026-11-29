@@ -28,6 +28,26 @@ used: `physics.fast_math` selects mixed), `device`, `device_blocks`,
 `launches`, `merges`, `block_steps_mean`, `block_steps_max`, `total_steps`
 (the lines the CLI's summary and the GUI's log show). A CPU run has none.
 
+With the convergence statistics (`statistics`, any `variance_reduction`
+method; docs/STATISTICS.md), `summary.json` gets a `statistics` object:
+`blocks`, `ions`, `seconds`; `quantities`, per quantity (`range`,
+`straggling`, `radial`, `backscattered`, `transmitted`, `sputtered`,
+`vacancies`, `displacements`, `replacements`, `ionization`, `phonons`,
+`nrt`, `damage_energy`) its `value`, `standard_error`, `relative_error`,
+`vov` (MCNP's variance of the variance) and `fom` (1/(R² T)) and `unit`;
+`profiles`, per profile its `relative_error` (content-weighted, per bin),
+`peak_relative_error` and `fom`; with a stopping rule `stopping_rule`
+(`target_relative_error`, `targets`, `min_ions`, `max_ions`, `converged`,
+`stopped_early`); with variance reduction `variance_reduction` (the
+methods used: `antithetic`, `sampling`, `sampling_dimensions`,
+`split_depths_A`, `split_factor`, `automatic`, and `choice`, the automatic
+mode's decisions with their reasons). `null` stands for an error that cannot be computed
+(fewer than 2 blocks, or a quantity of zero that scatters). With splitting
+(variance reduction), the backscattered and transmitted fractions,
+TRIM's "Transmitted/Backscattered Ions" lines and the tables are weighted
+by the history weights; the per-particle lists (exits, RANGE_3D) list every
+copy without its weight.
+
 ## Tables
 
 Every result is a table of typed columns (each numeric column has a physical
@@ -53,6 +73,9 @@ dimension and a unit). The tables, in TRIM's units:
 | `collisions` | `ion`, `ion_energy`, `x`, `y`, `z`, `electronic_stopping`, `atom`, `atom_z`, `recoil_energy`, `displacements`, `vacancies`, `replacements`, `interstitials` | COLLISON.txt |
 | `ion_damage` | `ion`, `displacements`, `replacements`, `vacancies`, `interstitials`, `sputtered`, `transmitted` | COLLISON.txt (summary after each ion) |
 | `cascade_atoms` | `ion`, `cascade`, `number`, `atom`, `atom_z`, `energy`, `x`, `y`, `z`, `vacancy`, `replacement` | COLLISON.txt with `output.collision_recoils` (TRIM's "Ion + Recoils") |
+| `statistics` | `quantity`, `label`, `value`, `standard_error`, `relative_error`, `peak_relative_error` (profiles), `vov`, `fom`, `unit` | (AMCSET; with `statistics`, docs/STATISTICS.md) |
+| `convergence` | `ions`, `time`, then the relative error of every quantity and profile (the keys of `statistics`), about 20 rows per decade of ions | (AMCSET; with `statistics`) |
+| `profile_errors` | `depth`, then per profile (`range_profile`, `vacancy_profile`, `replacement_profile`, `ionization_profile`, `phonon_profile`, `damage_profile`) its value per ion and bin and `<profile>_error`, the standard error | (AMCSET; with `statistics`) |
 
 `depth` is the end of each depth bin, as in TRIM's files. Scalars (in
 `results.json` and the GUI's statistics) include the range moments,

@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 440" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5">
+  <title>Antithetic ion pairs: the second ion of a pair draws 1 - u wherever the first drew u</title>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#334155"/>
+    </marker>
+    <style>
+      .h{font-weight:700;font-size:15px;fill:#0f172a}
+      .s{fill:#334155}
+      .m{fill:#475569;font-size:11.5px}
+      .ln{stroke:#334155;stroke-width:1.3;fill:none;marker-end:url(#a)}
+      .u{fill:#dbeafe;stroke:#1d4ed8}
+      .v{fill:#fee2e2;stroke:#b91c1c}
+      .mono{font-family:Consolas, Menlo, monospace;font-size:11.5px;fill:#0f172a}
+      .box{fill:#f8fafc;stroke:#334155;stroke-width:1.2}
+    </style>
+  </defs>
+  <rect width="1000" height="440" fill="#ffffff"/>
+  <text class="h" x="20" y="28">Antithetic pairs (variance_reduction.antithetic)</text>
+  <text class="m" x="20" y="48">In each block the ions 0–1, 2–3, … 14–15 are pairs. Both ions of a pair use the first ion's streams (ion, cascade, copy); the second mirrors every deviate.</text>
+
+  <text class="s" x="20" y="84" font-weight="600">ion 2k</text>
+  <text class="s" x="20" y="134" font-weight="600">ion 2k+1</text>
+  <g>
+    <rect class="u" x="100" y="66" width="70" height="28" rx="3"/><text class="mono" x="135" y="85" text-anchor="middle">u₁=0.81</text>
+    <rect class="u" x="176" y="66" width="70" height="28" rx="3"/><text class="mono" x="211" y="85" text-anchor="middle">u₂=0.07</text>
+    <rect class="u" x="252" y="66" width="70" height="28" rx="3"/><text class="mono" x="287" y="85" text-anchor="middle">u₃=0.45</text>
+    <rect class="u" x="328" y="66" width="70" height="28" rx="3"/><text class="mono" x="363" y="85" text-anchor="middle">u₄=0.93</text>
+    <rect class="u" x="404" y="66" width="70" height="28" rx="3"/><text class="mono" x="439" y="85" text-anchor="middle">u₅=0.26</text>
+    <text class="mono" x="484" y="85">…</text>
+    <rect class="v" x="100" y="116" width="70" height="28" rx="3"/><text class="mono" x="135" y="135" text-anchor="middle">0.19</text>
+    <rect class="v" x="176" y="116" width="70" height="28" rx="3"/><text class="mono" x="211" y="135" text-anchor="middle">0.93</text>
+    <rect class="v" x="252" y="116" width="70" height="28" rx="3"/><text class="mono" x="287" y="135" text-anchor="middle">0.55</text>
+    <rect class="v" x="328" y="116" width="70" height="28" rx="3"/><text class="mono" x="363" y="135" text-anchor="middle">0.07</text>
+    <rect class="v" x="404" y="116" width="70" height="28" rx="3"/><text class="mono" x="439" y="135" text-anchor="middle">0.74</text>
+    <text class="mono" x="484" y="135">…  = 1 − u</text>
+  </g>
+  <text class="m" x="100" y="164">same L'Ecuyer state; LecuyerRandom::set_antithetic returns 1 − u (still in (0, 1)), so each ion alone has the plain distribution</text>
+
+  <!-- the consequence: first collision -->
+  <rect class="box" x="20" y="186" width="470" height="236" rx="6"/>
+  <text class="s" x="34" y="208" font-weight="600">what mirrors in the first collision</text>
+  <text class="m" x="34" y="230">straggling (R − ½)Ω√L: +δ ↔ −δ</text>
+  <text class="m" x="34" y="248">impact parameter p = √(u / πLN): close ↔ distant</text>
+  <text class="m" x="34" y="266">azimuth φ = 2πu: φ ↔ 2π − φ (mirror image)</text>
+  <!-- two paths -->
+  <line x1="60" y1="300" x2="200" y2="300" stroke="#334155" stroke-width="1.2"/>
+  <path d="M200,300 L330,268 L420,282" stroke="#1d4ed8" stroke-width="2" fill="none"/>
+  <path d="M200,300 L330,332 L420,318" stroke="#b91c1c" stroke-width="2" fill="none"/>
+  <circle cx="200" cy="300" r="4" fill="#334155"/>
+  <text class="m" x="60" y="292">beam</text>
+  <text class="m" x="340" y="262">ion 2k</text>
+  <text class="m" x="340" y="350">ion 2k+1</text>
+  <text class="m" x="34" y="384">After a few collisions the two histories share nothing: the mirror</text>
+  <text class="m" x="34" y="400">only helps a quantity decided by the first draws (a monotone</text>
+  <text class="m" x="34" y="416">function of them) — see the measurements.</text>
+
+  <rect class="box" x="510" y="186" width="470" height="236" rx="6"/>
+  <text class="s" x="524" y="208" font-weight="600">why it is unbiased, and how its error is measured</text>
+  <text class="mono" x="524" y="232">E[f(1 − U)] = E[f(U)]       (U uniform)</text>
+  <text class="mono" x="524" y="252">Var[(f(U) + f(1−U))/2]</text>
+  <text class="mono" x="524" y="270">   = (Var f + Cov(f(U), f(1−U))) / 2</text>
+  <text class="m" x="524" y="294">a gain only when the covariance is negative; costs nothing</text>
+  <text class="m" x="524" y="312">extra per ion (one predictable branch in the generator).</text>
+  <text class="m" x="524" y="340">The pairs sit inside the block, so the 8 pairs of a block</text>
+  <text class="m" x="524" y="356">are correlated but the blocks stay independent: the block</text>
+  <text class="m" x="524" y="372">standard errors include the pairing. (An odd last block keeps</text>
+  <text class="m" x="524" y="388">its unpaired ion plain.) It combines with every other method;</text>
+  <text class="m" x="524" y="404">splitting copies of a pair mirror each other's copy streams.</text>
+</svg>

@@ -309,6 +309,28 @@ Details, numbers and diagnostics: `docs/VALIDATION.md` and `docs/SRIM_MODE.md` �
   depths of 10⁶ Å (not reproduced). Next steps: emulate single precision for
   the slot coordinates and energies behind an option and compare; a second
   TRIM run of this input to measure TRIM's own scatter (8 h).
+- [High, open] **Full-cascade results depend on the thread count.** Found
+  2026-11-29 with `tools/perf/bench.py` (13 reference cases at
+  `--scale 0.25`, seed 101): the build of commit 61496bb gives every
+  output file of the full-cascade cases at 100 keV and above (328, 330,
+  355, 377, 385, 386) different at `--threads 4` and `--threads 16`, while
+  each thread count repeats itself exactly and the quick-damage and 1–10 keV
+  full-cascade cases agree. AGENTS.md rule 3 promises thread-count
+  independence. Not yet traced: it predates the statistics and variance
+  reduction (the build before them shows it), so look for state shared
+  between blocks or a block-size-dependent path in the full-cascade
+  transport (e.g. since the GPU-backend commit). `TrimEngine` tests compare
+  thread counts only on small or low-energy cases.
+- [Low, open] **Overlapping random streams with `cascade_random_replay`
+  fixed.** With that TRIM bug fixed, the n-th cascade of ion i draws from
+  `make_stream(seed, i, 2 + n)`, and `make_stream` mixes `4 i + k`: the
+  third cascade of ion i (k = 4) gets the ion stream of ion i + 1, the
+  fourth its recoil stream, and so on. The histories stay correct one by
+  one, but ions are no longer independent, which can bias standard errors
+  (not means). The default (the bug reproduced) is not affected. Fix (it
+  changes the results of runs with the bug fixed): give cascades streams
+  through `make_tagged_stream` (`random.h`), as the variance-reduction
+  copies do. Found 2026-11-29 (docs/STATISTICS.md).
 - [Low] TRIM's recoil-stack limit (Data/TRIM.cfg, 200 000 in the reference
   installation) and its "Minor TRIM Error" message box are not reproduced;
   AMCSET's stack is unlimited. Only heavy-ion gas cascades come near it.

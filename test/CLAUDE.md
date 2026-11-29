@@ -11,6 +11,7 @@ validation workflow: `docs/TESTING.md`.
 | `common/crystal_test.cpp` | `common-test` | `CrystalGeometry`, `CrystalLattice`, `CrystalStructures`, `CrystalOrientation`, `CrystalVibrations`, `CrystalFiles`, `CrystalSearch`, `CrystalMaterials`, `CrystalDatabase`, `CrystalGrains` |
 | `common/physics_test.cpp` | `common-test` | `Units`, `Elements`, `Stopping`, `StoppingTable`, `Scattering` |
 | `common/output_test.cpp` | `common-test` | `OutputUnits`, `OutputFormat`, `OutputSpec`, `OutputWriters` |
+| `common/statistics_test.cpp` | `common-test` | `TrimRandom` (antithetic, prefix, tagged streams), `SobolPoints`, `TrimStatistics`, `TrimTallies`, `TrimVarianceReduction`, `RunConfigStatistics` (docs/STATISTICS.md) |
 | `common/compute_test.cpp` | `common-test` | `ComputeBackend`, `ComputeKernel` (the GPU kernel as C++ = the CPU transport bit for bit), `ComputeGpu` (a real GPU, with `AMCSET_TEST_GPU`) |
 | `common/fast_math_test.cpp` | `common-test` | `Scattering` (shared exponentials, half-angle kinematics, `MagicTable`), `FastMath` |
 | `common/diagnostics_test.cpp` | `common-test` | `Diagnostics`, `ParallelTasks` |
@@ -19,7 +20,7 @@ validation workflow: `docs/TESTING.md`.
 | `cli/cli_test.cpp` | `cli-test` | `RunConfigUnits`, `RunConfig`, `Cli` |
 | `CMakeLists.txt` | `amcset` | `cli.*` end-to-end runs (version, template, elements, stopping, cell, grains, validate, run, convert, trim, bad option, crash reports via `diag-crash`) |
 
-289 CTest tests in total (288 on Linux); 6 are skipped by design (two need SRIM data,
+309 CTest tests in total (308 on Linux); 6 are skipped by design (two need SRIM data,
 one the public grain files and one a GPU through environment variables, one
 needs a Kokkos build, one native test is a placeholder). CTest
 runs everything with the repository root as working directory.

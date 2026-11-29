@@ -1,0 +1,196 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 640" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5">
+  <title>Where the first random numbers of the 16 ions of a block come from</title>
+  <defs><style>
+    .h{font-weight:700;font-size:15px;fill:#0f172a} .s{fill:#334155} .m{fill:#475569;font-size:11.5px}
+    .box{fill:#f8fafc;stroke:#334155;stroke-width:1.2} .g16{stroke:#cbd5e1;stroke-width:0.7}
+    .g4{stroke:#94a3b8;stroke-width:1.1} .pt{fill:#2563eb;stroke:#1e3a8a;stroke-width:0.8}
+    .empty{fill:#fee2e2;opacity:0.9} .dbl{fill:#fef3c7;opacity:0.9}
+    .cell{stroke:#334155;stroke-width:1} .q{fill:#dbeafe} .r{fill:#f1f5f9} .lbl{fill:#0f172a;font-size:11px}
+  </style></defs>
+  <rect width="1000" height="640" fill="#ffffff"/>
+  <text class="h" x="20" y="28">The first draws of each ion: two dimensions of the 16 ions of one block</text>
+  <text class="m" x="20" y="48">Each square is (0,1)²: draw 1 against draw 2 of the 16 ions. Faint lines: the 16 columns and rows; strong lines: the 4 × 4 boxes.</text>
+  <text class="s" x="150" y="84" font-weight="600">pseudo-random (default): the generator</text>
+  <rect class="box" x="150" y="96" width="240" height="240"/>
+  <rect class="empty" x="150.0" y="276.0" width="60.0" height="60.0"/>
+  <rect class="dbl" x="150.0" y="216.0" width="60.0" height="60.0"/>
+  <rect class="dbl" x="150.0" y="156.0" width="60.0" height="60.0"/>
+  <rect class="dbl" x="210.0" y="276.0" width="60.0" height="60.0"/>
+  <rect class="empty" x="210.0" y="216.0" width="60.0" height="60.0"/>
+  <rect class="empty" x="270.0" y="216.0" width="60.0" height="60.0"/>
+  <rect class="empty" x="270.0" y="96.0" width="60.0" height="60.0"/>
+  <rect class="dbl" x="330.0" y="276.0" width="60.0" height="60.0"/>
+  <rect class="empty" x="330.0" y="216.0" width="60.0" height="60.0"/>
+  <rect class="empty" x="330.0" y="96.0" width="60.0" height="60.0"/>
+  <line class="g16" x1="165.0" y1="96" x2="165.0" y2="336"/>
+  <line class="g16" x1="150" y1="111.0" x2="390" y2="111.0"/>
+  <line class="g16" x1="180.0" y1="96" x2="180.0" y2="336"/>
+  <line class="g16" x1="150" y1="126.0" x2="390" y2="126.0"/>
+  <line class="g16" x1="195.0" y1="96" x2="195.0" y2="336"/>
+  <line class="g16" x1="150" y1="141.0" x2="390" y2="141.0"/>
+  <line class="g16" x1="210.0" y1="96" x2="210.0" y2="336"/>
+  <line class="g16" x1="150" y1="156.0" x2="390" y2="156.0"/>
+  <line class="g16" x1="225.0" y1="96" x2="225.0" y2="336"/>
+  <line class="g16" x1="150" y1="171.0" x2="390" y2="171.0"/>
+  <line class="g16" x1="240.0" y1="96" x2="240.0" y2="336"/>
+  <line class="g16" x1="150" y1="186.0" x2="390" y2="186.0"/>
+  <line class="g16" x1="255.0" y1="96" x2="255.0" y2="336"/>
+  <line class="g16" x1="150" y1="201.0" x2="390" y2="201.0"/>
+  <line class="g16" x1="270.0" y1="96" x2="270.0" y2="336"/>
+  <line class="g16" x1="150" y1="216.0" x2="390" y2="216.0"/>
+  <line class="g16" x1="285.0" y1="96" x2="285.0" y2="336"/>
+  <line class="g16" x1="150" y1="231.0" x2="390" y2="231.0"/>
+  <line class="g16" x1="300.0" y1="96" x2="300.0" y2="336"/>
+  <line class="g16" x1="150" y1="246.0" x2="390" y2="246.0"/>
+  <line class="g16" x1="315.0" y1="96" x2="315.0" y2="336"/>
+  <line class="g16" x1="150" y1="261.0" x2="390" y2="261.0"/>
+  <line class="g16" x1="330.0" y1="96" x2="330.0" y2="336"/>
+  <line class="g16" x1="150" y1="276.0" x2="390" y2="276.0"/>
+  <line class="g16" x1="345.0" y1="96" x2="345.0" y2="336"/>
+  <line class="g16" x1="150" y1="291.0" x2="390" y2="291.0"/>
+  <line class="g16" x1="360.0" y1="96" x2="360.0" y2="336"/>
+  <line class="g16" x1="150" y1="306.0" x2="390" y2="306.0"/>
+  <line class="g16" x1="375.0" y1="96" x2="375.0" y2="336"/>
+  <line class="g16" x1="150" y1="321.0" x2="390" y2="321.0"/>
+  <line class="g4" x1="210.0" y1="96" x2="210.0" y2="336"/>
+  <line class="g4" x1="150" y1="156.0" x2="390" y2="156.0"/>
+  <line class="g4" x1="270.0" y1="96" x2="270.0" y2="336"/>
+  <line class="g4" x1="150" y1="216.0" x2="390" y2="216.0"/>
+  <line class="g4" x1="330.0" y1="96" x2="330.0" y2="336"/>
+  <line class="g4" x1="150" y1="276.0" x2="390" y2="276.0"/>
+  <circle class="pt" cx="186.2" cy="179.8" r="4.2"/>
+  <circle class="pt" cx="167.4" cy="207.4" r="4.2"/>
+  <circle class="pt" cx="237.8" cy="322.1" r="4.2"/>
+  <circle class="pt" cx="271.8" cy="327.0" r="4.2"/>
+  <circle class="pt" cx="254.1" cy="319.2" r="4.2"/>
+  <circle class="pt" cx="171.8" cy="234.1" r="4.2"/>
+  <circle class="pt" cx="348.4" cy="306.3" r="4.2"/>
+  <circle class="pt" cx="203.6" cy="185.4" r="4.2"/>
+  <circle class="pt" cx="377.5" cy="197.5" r="4.2"/>
+  <circle class="pt" cx="245.2" cy="101.7" r="4.2"/>
+  <circle class="pt" cx="161.2" cy="130.0" r="4.2"/>
+  <circle class="pt" cx="219.5" cy="301.4" r="4.2"/>
+  <circle class="pt" cx="178.3" cy="262.0" r="4.2"/>
+  <circle class="pt" cx="345.9" cy="292.6" r="4.2"/>
+  <circle class="pt" cx="289.6" cy="182.7" r="4.2"/>
+  <circle class="pt" cx="239.4" cy="204.5" r="4.2"/>
+  <text class="m" x="150" y="354">columns and boxes left empty or doubled by chance</text>
+  <text class="s" x="610" y="84" font-weight="600">stratified: Latin hypercube</text>
+  <rect class="box" x="610" y="96" width="240" height="240"/>
+  <line class="g16" x1="625.0" y1="96" x2="625.0" y2="336"/>
+  <line class="g16" x1="610" y1="111.0" x2="850" y2="111.0"/>
+  <line class="g16" x1="640.0" y1="96" x2="640.0" y2="336"/>
+  <line class="g16" x1="610" y1="126.0" x2="850" y2="126.0"/>
+  <line class="g16" x1="655.0" y1="96" x2="655.0" y2="336"/>
+  <line class="g16" x1="610" y1="141.0" x2="850" y2="141.0"/>
+  <line class="g16" x1="670.0" y1="96" x2="670.0" y2="336"/>
+  <line class="g16" x1="610" y1="156.0" x2="850" y2="156.0"/>
+  <line class="g16" x1="685.0" y1="96" x2="685.0" y2="336"/>
+  <line class="g16" x1="610" y1="171.0" x2="850" y2="171.0"/>
+  <line class="g16" x1="700.0" y1="96" x2="700.0" y2="336"/>
+  <line class="g16" x1="610" y1="186.0" x2="850" y2="186.0"/>
+  <line class="g16" x1="715.0" y1="96" x2="715.0" y2="336"/>
+  <line class="g16" x1="610" y1="201.0" x2="850" y2="201.0"/>
+  <line class="g16" x1="730.0" y1="96" x2="730.0" y2="336"/>
+  <line class="g16" x1="610" y1="216.0" x2="850" y2="216.0"/>
+  <line class="g16" x1="745.0" y1="96" x2="745.0" y2="336"/>
+  <line class="g16" x1="610" y1="231.0" x2="850" y2="231.0"/>
+  <line class="g16" x1="760.0" y1="96" x2="760.0" y2="336"/>
+  <line class="g16" x1="610" y1="246.0" x2="850" y2="246.0"/>
+  <line class="g16" x1="775.0" y1="96" x2="775.0" y2="336"/>
+  <line class="g16" x1="610" y1="261.0" x2="850" y2="261.0"/>
+  <line class="g16" x1="790.0" y1="96" x2="790.0" y2="336"/>
+  <line class="g16" x1="610" y1="276.0" x2="850" y2="276.0"/>
+  <line class="g16" x1="805.0" y1="96" x2="805.0" y2="336"/>
+  <line class="g16" x1="610" y1="291.0" x2="850" y2="291.0"/>
+  <line class="g16" x1="820.0" y1="96" x2="820.0" y2="336"/>
+  <line class="g16" x1="610" y1="306.0" x2="850" y2="306.0"/>
+  <line class="g16" x1="835.0" y1="96" x2="835.0" y2="336"/>
+  <line class="g16" x1="610" y1="321.0" x2="850" y2="321.0"/>
+  <line class="g4" x1="670.0" y1="96" x2="670.0" y2="336"/>
+  <line class="g4" x1="610" y1="156.0" x2="850" y2="156.0"/>
+  <line class="g4" x1="730.0" y1="96" x2="730.0" y2="336"/>
+  <line class="g4" x1="610" y1="216.0" x2="850" y2="216.0"/>
+  <line class="g4" x1="790.0" y1="96" x2="790.0" y2="336"/>
+  <line class="g4" x1="610" y1="276.0" x2="850" y2="276.0"/>
+  <circle class="pt" cx="761.8" cy="119.7" r="4.2"/>
+  <circle class="pt" cx="816.4" cy="333.7" r="4.2"/>
+  <circle class="pt" cx="632.3" cy="185.4" r="4.2"/>
+  <circle class="pt" cx="845.0" cy="234.5" r="4.2"/>
+  <circle class="pt" cx="798.6" cy="127.9" r="4.2"/>
+  <circle class="pt" cx="674.7" cy="100.6" r="4.2"/>
+  <circle class="pt" cx="783.9" cy="297.3" r="4.2"/>
+  <circle class="pt" cx="691.8" cy="218.4" r="4.2"/>
+  <circle class="pt" cx="714.2" cy="208.9" r="4.2"/>
+  <circle class="pt" cx="740.0" cy="275.1" r="4.2"/>
+  <circle class="pt" cx="725.5" cy="191.3" r="4.2"/>
+  <circle class="pt" cx="669.9" cy="308.7" r="4.2"/>
+  <circle class="pt" cx="824.3" cy="285.2" r="4.2"/>
+  <circle class="pt" cx="620.0" cy="155.7" r="4.2"/>
+  <circle class="pt" cx="751.9" cy="168.5" r="4.2"/>
+  <circle class="pt" cx="641.8" cy="260.1" r="4.2"/>
+  <text class="m" x="610" y="354">one point in every column and every row</text>
+  <rect class="empty" x="150" y="364" width="12" height="12"/><text class="m" x="168" y="374">box with no point</text>
+  <rect class="dbl" x="290" y="364" width="12" height="12"/><text class="m" x="308" y="374">box with two or more</text>
+  <text class="h" x="20" y="420">One ion's stream (sampling_dimensions = 12): the first draws come from its point, the rest from L'Ecuyer</text>
+  <rect class="cell q" x="20" y="436" width="56" height="40" rx="3"/>
+  <text class="lbl" x="48.0" y="453" text-anchor="middle">u1</text>
+  <text class="lbl" x="48.0" y="469" text-anchor="middle">y start</text>
+  <rect class="cell q" x="78" y="436" width="56" height="40" rx="3"/>
+  <text class="lbl" x="106.0" y="453" text-anchor="middle">u2</text>
+  <text class="lbl" x="106.0" y="469" text-anchor="middle">z start</text>
+  <rect class="cell q" x="136" y="436" width="56" height="40" rx="3"/>
+  <text class="lbl" x="164.0" y="453" text-anchor="middle">u3</text>
+  <text class="lbl" x="164.0" y="469" text-anchor="middle">strag.</text>
+  <rect class="cell q" x="194" y="436" width="56" height="40" rx="3"/>
+  <text class="lbl" x="222.0" y="453" text-anchor="middle">u4</text>
+  <text class="lbl" x="222.0" y="469" text-anchor="middle">element</text>
+  <rect class="cell q" x="252" y="436" width="56" height="40" rx="3"/>
+  <text class="lbl" x="280.0" y="453" text-anchor="middle">u5</text>
+  <text class="lbl" x="280.0" y="469" text-anchor="middle">impact b</text>
+  <rect class="cell q" x="310" y="436" width="56" height="40" rx="3"/>
+  <text class="lbl" x="338.0" y="453" text-anchor="middle">u6</text>
+  <text class="lbl" x="338.0" y="469" text-anchor="middle">azimuth</text>
+  <rect class="cell q" x="368" y="436" width="56" height="40" rx="3"/>
+  <text class="lbl" x="396.0" y="453" text-anchor="middle">u7</text>
+  <text class="lbl" x="396.0" y="469" text-anchor="middle">flight L</text>
+  <rect class="cell q" x="426" y="436" width="56" height="40" rx="3"/>
+  <text class="lbl" x="454.0" y="453" text-anchor="middle">u8</text>
+  <text class="lbl" x="454.0" y="469" text-anchor="middle">strag.</text>
+  <rect class="cell q" x="484" y="436" width="56" height="40" rx="3"/>
+  <text class="lbl" x="512.0" y="453" text-anchor="middle">u9</text>
+  <text class="lbl" x="512.0" y="469" text-anchor="middle">element</text>
+  <rect class="cell q" x="542" y="436" width="56" height="40" rx="3"/>
+  <text class="lbl" x="570.0" y="453" text-anchor="middle">u10</text>
+  <text class="lbl" x="570.0" y="469" text-anchor="middle">impact b</text>
+  <rect class="cell q" x="600" y="436" width="56" height="40" rx="3"/>
+  <text class="lbl" x="628.0" y="453" text-anchor="middle">u11</text>
+  <text class="lbl" x="628.0" y="469" text-anchor="middle">azimuth</text>
+  <rect class="cell q" x="658" y="436" width="56" height="40" rx="3"/>
+  <text class="lbl" x="686.0" y="453" text-anchor="middle">u12</text>
+  <text class="lbl" x="686.0" y="469" text-anchor="middle">flight L</text>
+  <rect class="cell r" x="716" y="436" width="56" height="40" rx="3"/>
+  <text class="lbl" x="744.0" y="453" text-anchor="middle">u13</text>
+  <text class="lbl" x="744.0" y="469" text-anchor="middle">strag.</text>
+  <rect class="cell r" x="774" y="436" width="56" height="40" rx="3"/>
+  <text class="lbl" x="802.0" y="453" text-anchor="middle">u14</text>
+  <text class="lbl" x="802.0" y="469" text-anchor="middle">element</text>
+  <rect class="cell r" x="832" y="436" width="56" height="40" rx="3"/>
+  <text class="lbl" x="860.0" y="453" text-anchor="middle">u15</text>
+  <text class="lbl" x="860.0" y="469" text-anchor="middle">impact b</text>
+  <rect class="cell r" x="890" y="436" width="56" height="40" rx="3"/>
+  <text class="lbl" x="918.0" y="453" text-anchor="middle"></text>
+  <text class="lbl" x="918.0" y="469" text-anchor="middle">…</text>
+  <path d="M20,484 L20,490 L134,490 L134,484" stroke="#64748b" fill="none"/>
+  <text class="m" x="77.0" y="504" text-anchor="middle">start (TRIM: 0x4344a2)</text>
+  <path d="M136,484 L136,490 L366,490 L366,484" stroke="#64748b" fill="none"/>
+  <text class="m" x="251.0" y="504" text-anchor="middle">1st flight + collision</text>
+  <path d="M368,484 L368,490 L656,490 L656,484" stroke="#64748b" fill="none"/>
+  <text class="m" x="512.0" y="504" text-anchor="middle">2nd flight + collision</text>
+  <path d="M658,484 L658,490 L946,490 L946,484" stroke="#64748b" fill="none"/>
+  <text class="m" x="802.0" y="504" text-anchor="middle">3rd …</text>
+  <rect class="cell q" x="20" y="520" width="14" height="14"/><text class="m" x="40" y="531">from the block's point set (row = the ion's place in its block); the generator still advances underneath</text>
+  <rect class="cell r" x="20" y="542" width="14" height="14"/><text class="m" x="40" y="553">from the ion's own L'Ecuyer stream, as without the method</text>
+  <text class="m" x="20" y="580">At normal incidence draws 1–2 move the start along a zero direction (no effect); TRIM's first flight is one monolayer without a draw. Each point is uniform on the cube,</text>
+  <text class="m" x="20" y="596">so each history keeps its distribution (no bias); the 16 histories of a block are dependent, so the standard errors come from block-to-block scatter.</text>
+</svg>

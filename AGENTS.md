@@ -35,7 +35,7 @@ State of this file: AMCSET 1.0.1, 2026-11-27.
    significant comparison with TRIM reference runs (`tools/trim_compare`,
    `docs/VALIDATION.md` §2). Fe → Fe is the priority case; never tune to a
    single case.
-5. **Every change builds and passes the tests** (289 CTest tests on Windows, 288 on Linux: the
+5. **Every change builds and passes the tests** (309 CTest tests on Windows, 308 on Linux: the
    GoogleTest suites and the CLI end-to-end runs). Add a focused test for
    every bug fix or feature.
 6. **One scenario model.** `config::RunConfig` (`run_config.h`) describes a
@@ -374,6 +374,7 @@ in **`docs/HOWTO.md`**.
 | Building, environments, workstation, validation runs, benchmark | `docs/DEVELOPMENT.md` |
 | Recipes for common changes | `docs/HOWTO.md` |
 | GPU backends (OpenCL, HIP, CUDA, Kokkos): kernel, precision, speed, building | `docs/GPU.md` |
+| Convergence statistics, the stopping rule, variance reduction (methods, measurements, which pay) | `docs/STATISTICS.md` (figures in `docs/statistics/figures/`; `tools/variance_reduction/`) |
 | Tests, suites, determinism harness, optional SRIM-data tests | `docs/TESTING.md` |
 | SRIM-mode physics, parameters, TRIM bugs, performance | `docs/SRIM_MODE.md` |
 | Validation: TRIM comparison, measurements, MD, deviations and optional corrections | `docs/VALIDATION.md` (numbers, parameters); `docs/validation/` (the review with figures; redraw with `tools/validation/make_figures.py` after a rerun) |
@@ -465,6 +466,18 @@ in **`docs/HOWTO.md`**.
   (`tools/trim_compare` with `--compute`), a GPU backend run on Linux (the
   build and tests pass there with GCC 15; GCC and Clang compile with
   `-ffp-contract=off`), reading the RGP capture.
+- **Convergence statistics and variance reduction (2026-11-29, not yet
+  committed):** `statistics` (standard errors from the blocks of 16 ions,
+  VOV, FOM, a stopping rule decided in block order) and `variance_reduction`
+  (antithetic pairs, stratified first draws, splitting, and `"auto"`,
+  which picks them for the scenario; opt-in, trim2013 on the CPU) in the
+  library, CLI (`--converge`, `--variance-reduction auto`) and GUI (*Stop
+  when converged* under *Ions*); docs/STATISTICS.md with the measurements
+  of `tools/variance_reduction/` (outputs in `build\variance_reduction\`).
+  Antithetic pairs pay for slow heavy ions, splitting for tails and
+  transmission; Sobol draws and roulette of cascades were measured and
+  removed. Open: timing the methods on an idle machine (the efficiency
+  numbers), and whether the statistics should be on by default.
 - **Not done yet:** a controlled benchmark (`tools\windows\benchmark_vs_trim.bat`
   on an idle machine), validation of the native engine, a Linux CI job.
 

@@ -115,7 +115,11 @@ and `output` in the working directory for a TRIM.IN.
   while it is off.
 - **Calculation**: engine (SRIM mode or the native engine), TRIM's damage
   calculation (quick Kinchin-Pease, full cascades, monolayer steps), number
-  of ions, seed (or *New random seed for every run*: the drawn seed is
+  of ions; for SRIM mode right under it **Stop when converged** (the run ends
+  by itself once the relative standard error of every *Watched* quantity,
+  default range and vacancies, is at most the *Relative error*, e.g. 1 %;
+  *Ions* then reads *Max ions*; *Not before* sets the least ions;
+  `statistics.target_relative_error`, docs/STATISTICS.md); seed (or *New random seed for every run*: the drawn seed is
   shown in the log and recorded in the outputs; continuing keeps it),
   threads; for SRIM mode the *Compute* group: the backend (CPU, OpenCL,
   HIP, CUDA, Kokkos or the reference kernel on the CPU), the device number,
@@ -159,7 +163,19 @@ and `output` in the working directory for a TRIM.IN.
   a target whose deepest test ion stops shallower is made thinner), and *Warn when ions leave through the back* (on by
   default). docs/CLI.md "Checks and warnings" describes the procedure,
   also for the crystal transport (a deep box first, then trimmed to the
-  deepest channeled ion).
+  deepest channeled ion). The group *Statistics and variance reduction*
+  (SRIM mode; not TRIM; docs/STATISTICS.md) has *Report standard errors*
+  (`statistics.enabled`; on by itself with *Stop when converged* or a
+  method) and *Variance reduction*: *Off*, *Automatic* (AMCSET picks the
+  methods that pay for the scenario: antithetic pairs with stratified first
+  draws for slow heavy ions, splitting when *Stop when converged* watches
+  `transmitted`; the log says what it chose and why) or *Manual*, which
+  shows *Antithetic ion pairs*, *Stratified first draws*, *Split at*
+  (depths, e.g. `3500 A, 4500 A`) and the *Copies* per split. Each
+  method's tooltip says where it was measured to pay and how much. After a
+  run with statistics the log lists every quantity with its standard error
+  and the stopping rule's outcome (the CLI's lines), and the tables and
+  plots get *statistics*, *convergence* and *profile_errors*.
 - **Output**: folder and formats (TRIM text, CSV, JSON, Parquet), the depth
   window and number of bins, the optional lists (ion end points, atoms
   leaving the target, collision details for the first N ions, the EXYZ

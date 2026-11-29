@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 700" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5">
+  <title>Blocks of 16 ions, their batch statistics, the merge in block order and the stopping rule</title>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#334155"/>
+    </marker>
+    <style>
+      .h{font-weight:700;font-size:15px;fill:#0f172a}
+      .s{fill:#334155}
+      .m{fill:#475569;font-size:11.5px}
+      .ln{stroke:#334155;stroke-width:1.3;fill:none;marker-end:url(#a)}
+      .merged{fill:#e0e7ff;stroke:#6366f1}
+      .fin{fill:#86efac;stroke:#15803d}
+      .run{fill:#fed7aa;stroke:#ea580c}
+      .drop{fill:#f1f5f9;stroke:#94a3b8;stroke-dasharray:3 3}
+      .box{fill:#f8fafc;stroke:#334155;stroke-width:1.2}
+      .note{fill:#fffbeb;stroke:#d97706;stroke-width:1}
+      .mono{font-family:Consolas, Menlo, monospace;font-size:11.5px;fill:#0f172a}
+    </style>
+  </defs>
+  <rect width="1000" height="700" fill="#ffffff"/>
+  <text class="h" x="20" y="28">1. Every block of 16 ions is one batch: its own tallies, its own block statistics</text>
+
+  <!-- one block -->
+  <rect class="box" x="20" y="44" width="300" height="150" rx="6"/>
+  <text class="s" x="34" y="66" font-weight="600">block b (ions 16b … 16b+15)</text>
+  <g>
+    <rect x="34" y="76" width="16" height="16" fill="#bfdbfe" stroke="#1d4ed8"/>
+    <rect x="52" y="76" width="16" height="16" fill="#bfdbfe" stroke="#1d4ed8"/>
+    <rect x="70" y="76" width="16" height="16" fill="#bfdbfe" stroke="#1d4ed8"/>
+    <rect x="88" y="76" width="16" height="16" fill="#bfdbfe" stroke="#1d4ed8"/>
+    <text class="m" x="110" y="89">… 16 ions, each with its own random streams</text>
+  </g>
+  <text class="m" x="34" y="114">its tallies t_b (TrimTallies) → the block vector</text>
+  <text class="mono" x="34" y="132">x_b = (ions, stopped, Σx, Σx², Σr, backscattered,</text>
+  <text class="mono" x="34" y="148">       transmitted, sputtered, vacancies, …, NRT,</text>
+  <text class="mono" x="34" y="164">       damage energy)   + 6 profiles × bins</text>
+  <text class="m" x="34" y="184">record_block(): a BlockStatistics of one block</text>
+
+  <path class="ln" d="M320,120 L372,120"/>
+
+  <!-- workers -->
+  <rect class="box" x="374" y="44" width="300" height="150" rx="6"/>
+  <text class="s" x="388" y="66" font-weight="600">worker threads finish blocks in any order</text>
+  <rect class="run" x="388" y="80" width="40" height="24" rx="3"/><text class="s" x="408" y="97" text-anchor="middle">9</text>
+  <rect class="fin" x="432" y="80" width="40" height="24" rx="3"/><text class="s" x="452" y="97" text-anchor="middle">11</text>
+  <rect class="fin" x="476" y="80" width="40" height="24" rx="3"/><text class="s" x="496" y="97" text-anchor="middle">8</text>
+  <rect class="run" x="520" y="80" width="40" height="24" rx="3"/><text class="s" x="540" y="97" text-anchor="middle">12</text>
+  <rect class="fin" x="564" y="80" width="40" height="24" rx="3"/><text class="s" x="584" y="97" text-anchor="middle">10</text>
+  <text class="m" x="388" y="128">a finished block waits in "pending" until every</text>
+  <text class="m" x="388" y="144">block before it has been merged (as the tallies);</text>
+  <text class="m" x="388" y="160">so every sum is taken in block order and the</text>
+  <text class="m" x="388" y="176">result is the same for 1 or 64 threads</text>
+
+  <path class="ln" d="M674,120 L726,120"/>
+
+  <!-- merge -->
+  <rect class="box" x="728" y="44" width="252" height="150" rx="6"/>
+  <text class="s" x="742" y="66" font-weight="600">merge (Chan; Pébay), exact</text>
+  <text class="mono" x="742" y="88">δ = x̄_B − x̄_A,  n = n_A + n_B</text>
+  <text class="mono" x="742" y="106">x̄ = x̄_A + δ n_B / n</text>
+  <text class="mono" x="742" y="124">M2 = M2_A + M2_B + δδᵀ n_A n_B / n</text>
+  <text class="mono" x="742" y="142">M3, M4: Pébay (2008)</text>
+  <text class="m" x="742" y="164">no raw power sums: no cancellation</text>
+  <text class="m" x="742" y="180">when the error is 10⁻⁴ of the mean</text>
+
+  <text class="h" x="20" y="232">2. After each merged block: the estimates and their standard errors</text>
+  <rect class="box" x="20" y="246" width="470" height="190" rx="6"/>
+  <text class="s" x="34" y="268" font-weight="600">a quantity is a ratio of block means (delta method)</text>
+  <text class="mono" x="34" y="292">R = x̄_a / x̄_b         (e.g. range = Σx / stopped)</text>
+  <text class="mono" x="34" y="312">var R = (C_aa − 2R C_ab + R² C_bb) / (n x̄_b²)</text>
+  <text class="mono" x="34" y="332">C = M2 / (n − 1)       (covariance of block sums)</text>
+  <text class="mono" x="34" y="352">straggling σ = √(x̄₃/x̄₁ − (x̄₂/x̄₁)²): gradient gᵀCg/n</text>
+  <text class="mono" x="34" y="376">relative error  R_rel = SE / |value|</text>
+  <text class="mono" x="34" y="396">VOV = M4 / M2² − 1/n   (MCNP: &lt; 0.1 trustworthy)</text>
+  <text class="mono" x="34" y="416">FOM = 1 / (R_rel² T)   (constant when converging)</text>
+
+  <rect class="box" x="510" y="246" width="470" height="190" rx="6"/>
+  <text class="s" x="524" y="268" font-weight="600">a profile: every bin is a ratio to the ions</text>
+  <!-- small profile with error bars -->
+  <g stroke="#1d4ed8" fill="#bfdbfe">
+    <rect x="530" y="370" width="22" height="40"/><rect x="552" y="330" width="22" height="80"/>
+    <rect x="574" y="300" width="22" height="110"/><rect x="596" y="290" width="22" height="120"/>
+    <rect x="618" y="310" width="22" height="100"/><rect x="640" y="345" width="22" height="65"/>
+    <rect x="662" y="380" width="22" height="30"/><rect x="684" y="400" width="22" height="10"/>
+  </g>
+  <g stroke="#b91c1c" stroke-width="1.6">
+    <path d="M541,362 L541,378 M563,322 L563,338 M585,292 L585,308 M607,282 L607,298 M629,302 L629,318 M651,336 L651,354 M673,370 L673,390 M695,392 L695,408"/>
+  </g>
+  <line x1="526" y1="410" x2="712" y2="410" stroke="#334155"/>
+  <text class="m" x="530" y="426">depth →   bars: value ± SE per bin</text>
+  <text class="mono" x="724" y="300">R_w = √(Σ_b w_b R_b²)</text>
+  <text class="mono" x="724" y="318">w_b = |v_b| / Σ|v|</text>
+  <text class="m" x="724" y="342">the error of a typical bin,</text>
+  <text class="m" x="724" y="358">weighted by its content;</text>
+  <text class="m" x="724" y="380">peak: the worst bin above</text>
+  <text class="m" x="724" y="396">10 % of the maximum</text>
+
+  <text class="h" x="20" y="474">3. The stopping rule: stop at the first block where every watched error ≤ target</text>
+  <!-- strip of blocks -->
+  <rect class="merged" x="20" y="490" width="360" height="34" rx="4"/>
+  <text class="s" x="200" y="512" text-anchor="middle">blocks 0 … B: merged; rule checked after each one</text>
+  <rect class="fin" x="386" y="490" width="44" height="34" rx="4"/><text class="s" x="408" y="512" text-anchor="middle">B</text>
+  <rect class="drop" x="436" y="490" width="44" height="34" rx="4"/><text class="s" x="458" y="512" text-anchor="middle">B+1</text>
+  <rect class="drop" x="486" y="490" width="44" height="34" rx="4"/><text class="s" x="508" y="512" text-anchor="middle">B+2</text>
+  <rect class="drop" x="536" y="490" width="160" height="34" rx="4"/><text class="s" x="616" y="512" text-anchor="middle">… ion_count: never run</text>
+  <path class="ln" d="M408,552 L408,528"/>
+  <text class="s" x="408" y="568" text-anchor="middle" font-weight="600">rule met after merging B</text>
+  <text class="m" x="436" y="548">blocks B+1, B+2 may already run on other threads: dropped, not merged</text>
+  <rect class="note" x="20" y="584" width="960" height="96" rx="6"/>
+  <text class="s" x="34" y="606">The decision uses only blocks 0 … B, merged in order: the same B for any number of threads, and the run equals a run of 16(B+1) ions.</text>
+  <text class="s" x="34" y="626">It waits for min_ions (default 320) and 20 blocks, so that the block covariance is estimated well enough to stop on.</text>
+  <text class="s" x="34" y="646">targets: any quantity (range, vacancies, sputtered, …) or profile (vacancy_profile, …); a quantity that never happened in any block counts</text>
+  <text class="s" x="34" y="666">as converged (choose min_ions for rare events). ion_count becomes the most ions to run.</text>
+</svg>
