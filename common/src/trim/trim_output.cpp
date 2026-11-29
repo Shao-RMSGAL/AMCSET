@@ -33,6 +33,7 @@
 #include "element_data.h"
 #include "parallel_tasks.h"
 
+#include <cmath>
 #include <cstdio>
 #include <fstream>
 #include <iomanip>
@@ -194,8 +195,9 @@ private:
     o << " Ion Radial  Range = " << sci(t_.radial.mean()) << " A   Straggling = "
       << sci(t_.radial.stddev()) << " A\n";
     o << "====================================================================\n";
-    o << " Transmitted Ions =" << t_.transmitted << ";  Backscattered Ions =" << t_.backscattered
-      << "\n";
+    // (Weighted with variance reduction; the counts otherwise.)
+    o << " Transmitted Ions =" << std::llround(t_.transmitted_w)
+      << ";  Backscattered Ions =" << std::llround(t_.backscattered_w) << "\n";
     o << " (These are not included in Skewne- and Kurtosis below.)\n\n";
     o << " Range Skewne- = " << fmt("%9.4f", t_.range.skewness())
       << "  &= [-(X-Rp)^3]/[N*Straggle^3]\n";
@@ -443,8 +445,8 @@ private:
     o << "Average Straggling    =  " << sci(t_.range.stddev()) << " Angstroms\n";
     o << "Average Vacancy/Ion   =  " << sci(t_.total_vacancies / ions()) << "\n";
     o << "====================================================================\n";
-    o << "Total Backscattered Ions=  " << t_.backscattered << "\n";
-    o << "Total Transmitted Ions  =  " << t_.transmitted << "\n";
+    o << "Total Backscattered Ions=  " << std::llround(t_.backscattered_w) << "\n";
+    o << "Total Transmitted Ions  =  " << std::llround(t_.transmitted_w) << "\n";
     o << "====================================================================\n";
     const double e0 = in_units(c_.ion.energy, electron_volt);
     const auto pct = [&](double v) { return fmt("%7.2f", 100.0 * v / ions() / e0); };
@@ -788,10 +790,10 @@ std::string TrimSimulation::summary_json() const {
     << ", \"radial_straggling_A\": " << json_number(t.radial.stddev())
     << ", \"stopped_ions\": " << json_number(t.range.n) << "},\n";
   j << "  \"backscattered\": {\"count\": " << t.backscattered << ", \"fraction\": "
-    << json_number(t.backscattered / n) << ", \"energy_fraction\": "
+    << json_number(t.backscattered_w / n) << ", \"energy_fraction\": "
     << json_number(t.backscattered_energy / n / e0) << "},\n";
   j << "  \"transmitted\": {\"count\": " << t.transmitted << ", \"fraction\": "
-    << json_number(t.transmitted / n) << ", \"energy_fraction\": "
+    << json_number(t.transmitted_w / n) << ", \"energy_fraction\": "
     << json_number(t.transmitted_energy / n / e0) << "},\n";
   // The quick calculation has no replacement collisions: every vacancy is a
   // displaced atom. (Its own displacement count is the ion's knock-ons.)
@@ -900,6 +902,50 @@ std::string TrimSimulation::summary_json() const {
         << ", \"ions_handed\": " << json_number(m.ions_handed) << "}";
     }
     j << "]},\n";
+  }
+  if (config_.statistics_active()) {
+    // Convergence statistics (not TRIM; docs/STATISTICS.md): every quantity
+    // with its standard error from the scatter of the blocks of 16 ions.
+    const StatisticsReport r = statistics_report();
+    const auto &vr = config_.variance_reduction;
+    j << "  \"statistics\": {\"blocks\": " << json_number(r.blocks) << ", \"ions\": " << json_number(r.ions)
+      << ", \"seconds\": " << json_number(r.seconds);
+    if (r.target_relative_error > 0.0) {
+      j << ", \"stopping_rule\": {\"target_relative_error\": " << json_number(r.target_relative_error)
+        << ", \"targets\": [";
+      for (std::size_t i = 0; i < r.targets.size(); ++i) j << (i ? ", " : "") << "\"" << json_escape(r.targets[i]) << "\"";
+      j << "], \"min_ions\": " << config_.statistics.min_ions << ", \"max_ions\": " << config_.ion_count
+        << ", \"converged\": " << (r.converged ? "true" : "false")
+        << ", \"stopped_early\": " << (r.stopped_early ? "true" : "false") << "}";
+    }
+    if (vr.any()) {
+      j << ", \"variance_reduction\": {\"antithetic\": " << (vr.antithetic ? "true" : "false") << ", \"sampling\": \""
+        << to_string(vr.sampling) << "\", \"sampling_dimensions\": " << vr.sampling_dimensions
+        << ", \"split_depths_A\": [";
+      for (std::size_t i = 0; i < vr.split_depths.size(); ++i) {
+        j << (i ? ", " : "") << json_number(in_units(vr.split_depths[i], angstrom));
+      }
+      j << "], \"split_factor\": " << vr.split_factor << ", \"automatic\": " << (vr.automatic ? "true" : "false")
+        << ", \"choice\": [";
+      for (std::size_t i = 0; i < r.notes.size(); ++i) j << (i ? ", " : "") << "\"" << json_escape(r.notes[i]) << "\"";
+      j << "]}";
+    }
+    j << ", \"quantities\": {";
+    for (std::size_t i = 0; i < r.quantities.size(); ++i) {
+      const auto &q = r.quantities[i];
+      j << (i ? ", " : "") << "\"" << q.key << "\": {\"value\": " << json_number(q.value)
+        << ", \"standard_error\": " << json_number(q.standard_error)
+        << ", \"relative_error\": " << json_number(q.relative_error) << ", \"vov\": " << json_number(q.vov)
+        << ", \"fom\": " << json_number(q.fom) << ", \"unit\": \"" << q.unit << "\"}";
+    }
+    j << "}, \"profiles\": {";
+    for (std::size_t i = 0; i < r.profiles.size(); ++i) {
+      const auto &p = r.profiles[i];
+      j << (i ? ", " : "") << "\"" << p.key << "\": {\"relative_error\": " << json_number(p.relative_error)
+        << ", \"peak_relative_error\": " << json_number(p.peak_relative_error) << ", \"fom\": " << json_number(p.fom)
+        << "}";
+    }
+    j << "}},\n";
   }
   j << "  \"depth_bins\": {\"start_A\": " << json_number(bin_start(0)) << ", \"width_A\": "
     << json_number(bin_width()) << ", \"count\": " << config_.depth_bins << "}\n";

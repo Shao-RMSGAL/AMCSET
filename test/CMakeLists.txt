@@ -22,6 +22,7 @@ add_executable(common-test
     ${PROJECT_SOURCE_DIR}/test/common/tallies_more_test.cpp
     ${PROJECT_SOURCE_DIR}/test/common/physics_test.cpp
     ${PROJECT_SOURCE_DIR}/test/common/trim_test.cpp
+    ${PROJECT_SOURCE_DIR}/test/common/statistics_test.cpp
     ${PROJECT_SOURCE_DIR}/test/common/output_test.cpp
     ${PROJECT_SOURCE_DIR}/test/common/fast_math_test.cpp
     ${PROJECT_SOURCE_DIR}/test/common/diagnostics_test.cpp

@@ -43,6 +43,7 @@ add_library(amcset-common STATIC
     ${PROJECT_SOURCE_DIR}/common/src/trim/single_precision.cpp
     ${PROJECT_SOURCE_DIR}/common/src/trim/trim_tables.cpp
     ${PROJECT_SOURCE_DIR}/common/src/trim/layer_crystal.cpp
+    ${PROJECT_SOURCE_DIR}/common/src/trim/statistics.cpp
     ${PROJECT_SOURCE_DIR}/common/src/trim/target_model.h
     # GPU backends (docs/GPU.md): one kernel source, frameworks loaded at run time
     ${PROJECT_SOURCE_DIR}/common/src/compute/trim_kernel.h

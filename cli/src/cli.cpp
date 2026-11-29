@@ -119,6 +119,14 @@ Options parse_arguments(const std::vector<std::string> &args) {
     else if (a == "--fast" || a == "--fast-math") o.fast_math = true;
     else if (a == "--log") o.log_file = value(a);
     else if (a == "--auto-depth") o.auto_depth = true;
+    else if (a == "--statistics") o.statistics = true;
+    else if (a == "--converge" || a == "--target-error") o.target_error = value(a);
+    else if (a == "--targets") o.targets = value(a);
+    else if (a == "--antithetic") o.antithetic = true;
+    else if (a == "--sampling") o.sampling = value(a);
+    else if (a == "--split") o.split = value(a);
+    else if (a == "--split-factor") o.split_factor = to_count(a, value(a));
+    else if (a == "--variance-reduction" || a == "--vr") o.variance_reduction = value(a);
     else if (a == "--save-config") o.save_config = value(a);
     else if (a == "--ion") o.ion = value(a);
     else if (a == "--ion-mass") o.ion_mass = value(a);
@@ -235,6 +243,56 @@ void apply_options(config::RunConfig &c, const Options &o) {
   if (o.fast_math) c.trim.fast_math = true;
   if (o.correct_nickel) c.trim.stopping_corrections.nickel_ions = true;
   if (o.auto_depth) c.trim.auto_depth.enabled = true;
+  {
+    // Convergence statistics and variance reduction (docs/STATISTICS.md).
+    auto &st = c.trim.statistics;
+    auto &vr = c.trim.variance_reduction;
+    const auto fraction = [](std::string v, const char *flag) {
+      // "0.01" or "1%"
+      const bool pct = !v.empty() && v.back() == '%';
+      if (pct) v.pop_back();
+      try {
+        std::size_t used = 0;
+        const double x = std::stod(v, &used);
+        if (used != v.size()) throw std::invalid_argument(v);
+        return pct ? x / 100.0 : x;
+      } catch (const std::exception &) {
+        throw UsageError(std::string(flag) + ": expected a fraction or a percentage, e.g. 0.01 or 1%");
+      }
+    };
+    const auto parts = [](const std::string &text) {
+      std::vector<std::string> out;
+      std::stringstream ss(text);
+      for (std::string p; std::getline(ss, p, ',');) {
+        const auto b = p.find_first_not_of(" \t");
+        const auto e = p.find_last_not_of(" \t");
+        if (b != std::string::npos) out.push_back(p.substr(b, e - b + 1));
+      }
+      return out;
+    };
+    if (o.statistics) st.enabled = true;
+    if (o.target_error) st.target_relative_error = fraction(*o.target_error, "--converge");
+    if (o.targets) st.targets = parts(*o.targets);
+    if (o.antithetic) vr.antithetic = true;
+    if (o.sampling) {
+      try {
+        vr.sampling = trim::parse_sampling(*o.sampling);
+      } catch (const std::invalid_argument &e) {
+        throw UsageError(std::string("--sampling: ") + e.what());
+      }
+    }
+    if (o.split) {
+      vr.split_depths.clear();
+      for (const auto &d : parts(*o.split)) vr.split_depths.push_back(config::parse_length(d, "--split"));
+    }
+    if (o.split_factor) vr.split_factor = static_cast<unsigned>(std::min<std::size_t>(*o.split_factor, 1u << 20));
+    if (o.variance_reduction) {
+      const std::string m = *o.variance_reduction;
+      if (m == "auto" || m == "automatic") vr.automatic = true;
+      else if (m == "off" || m == "none") vr = trim::VarianceReduction{};
+      else throw UsageError("--variance-reduction: auto or off, got '" + m + "'");
+    }
+  }
   if (o.trajectory_file) {
     c.trim.trajectory_export.file = *o.trajectory_file;
     // The file needs recorded trajectories: every ion unless a number is set.

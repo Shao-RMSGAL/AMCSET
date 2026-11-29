@@ -88,8 +88,10 @@ public:
   std::size_t total() const noexcept { return total_; }
   double elapsed_seconds() const;
   QStringList warnings() const { return warnings_; }
-  //! The last run's GPU report (trim::TrimSimulation::ComputeReport::lines(),
-  //! the CLI's lines); empty after a run on the CPU. Valid in finished().
+  //! The last run's report lines, as the CLI prints them: the GPU report
+  //! (trim::TrimSimulation::ComputeReport::lines(); none on the CPU) and the
+  //! standard errors (StatisticsReport::lines(), with statistics on).
+  //! Valid in finished().
   QStringList compute_lines() const { return compute_lines_; }
 
 signals:

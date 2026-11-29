@@ -20,6 +20,11 @@
 #include "model/quantity_text.h"
 #include "setup/form_binder.h"
 
+#include <QCheckBox>
+#include <QComboBox>
+#include <QLineEdit>
+#include <QStringList>
+#include <QDoubleSpinBox>
 #include <QFileDialog>
 #include <QFormLayout>
 #include <QGroupBox>
@@ -99,6 +104,35 @@ CalculationPanel::CalculationPanel(Scenario *scenario, QWidget *parent)
   cf->addRow(tr("Engine"), engine);
   cf->addRow(tr("Damage"), damage);
   cf->addRow(tr("Ions"), ions);
+  // Stop when converged (statistics.target_relative_error; not TRIM).
+  auto *converge = new QCheckBox(tr("Stop when converged"), calc);
+  converge->setToolTip(
+      tr("End the calculation by itself as soon as the results are precise enough: after every block of 16 "
+         "ions the relative standard error of each watched quantity is checked against the target, and the run "
+         "stops when all are below it. \"Ions\" is then the most to run. The decision is made in block order, so "
+         "a run stops at the same ion every time. The log says when and why it stopped. (Not TRIM; "
+         "statistics.target_relative_error; CLI --converge; docs/STATISTICS.md.)"));
+  auto *target_error = new QDoubleSpinBox(calc);
+  target_error->setRange(0.01, 50.0);
+  target_error->setDecimals(2);
+  target_error->setSingleStep(0.1);
+  target_error->setSuffix(tr(" %"));
+  target_error->setToolTip(tr("The relative standard error to stop at, e.g. 1 % (a profile per bin needs many "
+                              "more ions than a mean value). (statistics.target_relative_error)"));
+  auto *watched = new QLineEdit(calc);
+  watched->setToolTip(tr("Quantities the stop waits for, separated by commas: range, straggling, radial, "
+                         "backscattered, transmitted, sputtered, vacancies, displacements, replacements, "
+                         "ionization, phonons, nrt, damage_energy, or a depth profile: range_profile, "
+                         "vacancy_profile, replacement_profile, ionization_profile, phonon_profile, "
+                         "damage_profile. A quantity that never happens (e.g. sputtering of a deep implant) "
+                         "counts as converged. (statistics.targets)"));
+  auto *min_ions = count_spin(calc, 2'000'000'000);
+  min_ions->setToolTip(tr("The stop is not checked before this many ions (and 20 blocks), so that the error "
+                          "estimate itself is reliable; raise it for rare events. (statistics.min_ions)"));
+  cf->addRow(QString(), converge);
+  cf->addRow(tr("Relative error"), target_error);
+  cf->addRow(tr("Watched"), watched);
+  cf->addRow(tr("Not before"), min_ions);
   cf->addRow(tr("Random seed"), seed);
   cf->addRow(QString(), random_seed);
   cf->addRow(tr("Threads"), threads);
@@ -121,6 +155,51 @@ CalculationPanel::CalculationPanel(Scenario *scenario, QWidget *parent)
                   if (v == 0 && c.trim.source == trim::TrimConfig::Source::beam) throw std::invalid_argument("at least one ion");
                   c.trim.ion_count = static_cast<std::size_t>(v);
                 });
+  binder_->check(converge, tr("Stop when converged"),
+                 [](const config::RunConfig &c) { return c.trim.statistics.target_relative_error > 0.0; },
+                 [target_error](config::RunConfig &c, bool on) {
+                   c.trim.statistics.target_relative_error = on ? target_error->value() / 100.0 : 0.0;
+                 });
+  binder_->dspin(target_error, tr("Relative error"),
+                 [target_error](const config::RunConfig &c) {
+                   const double t = c.trim.statistics.target_relative_error;
+                   return t > 0.0 ? t * 100.0 : target_error->value(); // (off: keep the last value shown)
+                 },
+                 [](config::RunConfig &c, double v) {
+                   if (c.trim.statistics.target_relative_error > 0.0) c.trim.statistics.target_relative_error = v / 100.0;
+                 });
+  binder_->text(watched, tr("Watched quantities"),
+                [](const config::RunConfig &c) {
+                  QStringList l;
+                  for (const auto &k : c.trim.statistics.targets) l << QString::fromStdString(k);
+                  return l.join(", ");
+                },
+                [](config::RunConfig &c, const QString &t) {
+                  std::vector<std::string> keys;
+                  for (const auto &part : t.split(',', Qt::SkipEmptyParts)) {
+                    const std::string k = part.trimmed().toLower().toStdString();
+                    if (!trim::is_statistics_key(k)) throw std::invalid_argument("'" + k + "' is not a quantity");
+                    keys.push_back(k);
+                  }
+                  c.trim.statistics.targets = std::move(keys);
+                });
+  binder_->spin(min_ions, tr("Stop when converged: not before"),
+                [](const config::RunConfig &c) { return static_cast<int>(std::min<std::size_t>(c.trim.statistics.min_ions, 2'000'000'000)); },
+                [](config::RunConfig &c, int v) { c.trim.statistics.min_ions = static_cast<std::size_t>(v); });
+  binder_->custom([cf, ions, converge, target_error, watched, min_ions](const config::RunConfig &c) {
+    const bool srim = c.mode == config::Mode::srim;
+    const bool on = c.trim.statistics.target_relative_error > 0.0;
+    for (QWidget *w : std::initializer_list<QWidget *>{converge, target_error, watched, min_ions}) {
+      w->setVisible(srim);
+      if (QWidget *label = cf->labelForField(w)) label->setVisible(srim);
+    }
+    for (QWidget *w : std::initializer_list<QWidget *>{target_error, watched, min_ions}) w->setEnabled(on);
+    if (auto *label = qobject_cast<QLabel *>(cf->labelForField(ions))) {
+      label->setText(srim && on ? tr("Max ions") : tr("Ions"));
+    }
+    ions->setToolTip(srim && on ? tr("The most ions to run: the calculation stops earlier once converged")
+                                : tr("Number of incident ions (for particle lists: 0 = every line)"));
+  });
   binder_->spin(seed, tr("Seed"), [](const config::RunConfig &c) { return static_cast<int>(c.trim.seed & 0x7fffffff); },
                 [](config::RunConfig &c, int v) { c.trim.seed = static_cast<std::uint32_t>(v); });
   binder_->check(random_seed, tr("Random seed"), [](const config::RunConfig &c) { return c.trim.random_seed; },
@@ -428,6 +507,119 @@ CalculationPanel::CalculationPanel(Scenario *scenario, QWidget *parent)
     test_ions->setEnabled(on);
     margin->setEnabled(on);
     shrink->setEnabled(on);
+  });
+
+  // --- Statistics and variance reduction (SRIM mode; not TRIM) -----------------
+  auto *stat = new QGroupBox(tr("Statistics and variance reduction (SRIM mode)"), this);
+  auto *tf = new QFormLayout(stat);
+  auto *stats_on = new QCheckBox(tr("Report standard errors"), stat);
+  stats_on->setToolTip(
+      tr("Compute the standard error of every main quantity (range, straggling, backscattering, sputtering, "
+         "vacancies, energy deposition, NRT damage) and of every bin of the depth profiles from the scatter of "
+         "the blocks of 16 ions, with MCNP's variance of the variance (VOV; above 0.1 the error itself is not yet "
+         "reliable) and the figure of merit. Shown in the log at the end, in the tables statistics, convergence "
+         "and profile_errors and in the Convergence plot. Changes no result; runs on the CPU. Always on with "
+         "\"Stop when converged\" or a variance-reduction method. (Not TRIM; statistics.enabled; "
+         "docs/STATISTICS.md.)"));
+  auto *vr_mode = new QComboBox(stat);
+  vr_mode->addItems({tr("Off (plain sampling)"), tr("Automatic (chosen for this scenario)"), tr("Manual")});
+  vr_mode->setToolTip(
+      tr("Methods that make the results less noisy for the same number of ions, without changing what they "
+         "converge to (not TRIM; they change the random numbers, so a seed gives another, equally valid result).\n"
+         "Automatic: antithetic pairs with stratified first draws when the ion is slow and heavy for the target "
+         "(reduced energy below 1, e.g. Fe below about 150 keV in Fe, Ar 1 keV in Cu, Au 50 keV in Si), and "
+         "splitting when \"Stop when converged\" watches \"transmitted\". The log says what it chose and why.\n"
+         "Manual: the methods below. Measured gains and losses: docs/STATISTICS.md. "
+         "(variance_reduction.automatic)"));
+  auto *antithetic = new QCheckBox(tr("Antithetic ion pairs"), stat);
+  antithetic->setToolTip(
+      tr("The second ion of each pair draws 1 - u wherever the first drew u, so the pair's first collisions "
+         "mirror each other. Most effective for slow, heavy ions, where a few collisions decide each history: "
+         "1.2 to 1.9 times less variance per ion for vacancies, NRT damage and the energy partition (Ar 1 keV in "
+         "Cu, Au 50 keV in Si, Fe 10-100 keV in Fe). No gain for fast light ions (H, He at MeV). Free: costs no "
+         "time. (variance_reduction.antithetic)"));
+  auto *stratified = new QCheckBox(tr("Stratified first draws"), stat);
+  stratified->setToolTip(
+      tr("The first random numbers of the 16 ions of a block form a Latin hypercube (one per sixteenth of each "
+         "dimension) instead of independent draws. Effective for the slowest ions only (1.1 to 1.4 times less "
+         "variance for Ar 1 keV in Cu, the sputtering of Fe 10 keV in Fe), and best together with antithetic "
+         "pairs (up to 2.3 times for the ionization of Ar 1 keV in Cu). Free. (variance_reduction.sampling: "
+         "stratified)"));
+  auto *split = new QLineEdit(stat);
+  split->setToolTip(
+      tr("Splitting depths, separated by commas (e.g. 3500 A, 4500 A): an ion that first passes one goes on as "
+         "several copies of weight 1/N. Effective for what few ions reach: the transmitted fraction through a "
+         "layer about as thick as the range (1.6 times less variance) and the deep tail of the range and damage "
+         "profiles (2 to 4.6 times beyond the mean range + 2 straggling). Put the depths at about the mean range "
+         "and one straggling beyond. Costs time and does nothing for means and peaks: leave it empty for those. "
+         "(variance_reduction.split_depths)"));
+  split->setPlaceholderText(tr("off"));
+  auto *split_factor = count_spin(stat, 16, 2);
+  split_factor->setToolTip(tr("Copies per split; 2 to 4 were measured (variance_reduction.split_factor)"));
+  vr_mode->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+  vr_mode->setMinimumContentsLength(18);
+  tf->addRow(QString(), stats_on);
+  tf->addRow(tr("Variance reduction"), vr_mode);
+  tf->addRow(QString(), antithetic);
+  tf->addRow(QString(), stratified);
+  tf->addRow(tr("Split at"), split);
+  tf->addRow(tr("Copies"), split_factor);
+  lay->addWidget(stat);
+  binder_->check(stats_on, tr("Report standard errors"),
+                 [](const config::RunConfig &c) { return c.trim.statistics_active(); },
+                 [](config::RunConfig &c, bool on) { c.trim.statistics.enabled = on; });
+  binder_->combo(vr_mode, tr("Variance reduction"),
+                 [](const config::RunConfig &c) {
+                   const auto &v = c.trim.variance_reduction;
+                   return v.automatic ? 1 : (v.any() ? 2 : 0);
+                 },
+                 [](config::RunConfig &c, int i) {
+                   auto &v = c.trim.variance_reduction;
+                   if (i == 0) {
+                     v = trim::VarianceReduction{};
+                   } else if (i == 1) {
+                     v.automatic = true;
+                   } else {
+                     v.automatic = false;
+                     if (!v.any()) v.antithetic = true; // (manual with nothing on would read back as off)
+                   }
+                 });
+  binder_->check(antithetic, tr("Antithetic pairs"), [](const config::RunConfig &c) { return c.trim.variance_reduction.antithetic; },
+                 [](config::RunConfig &c, bool on) { c.trim.variance_reduction.antithetic = on; });
+  binder_->check(stratified, tr("Stratified first draws"),
+                 [](const config::RunConfig &c) {
+                   return c.trim.variance_reduction.sampling == trim::VarianceReduction::Sampling::stratified;
+                 },
+                 [](config::RunConfig &c, bool on) {
+                   c.trim.variance_reduction.sampling =
+                       on ? trim::VarianceReduction::Sampling::stratified : trim::VarianceReduction::Sampling::pseudo;
+                 });
+  binder_->text(split, tr("Splitting depths"),
+                [](const config::RunConfig &c) {
+                  QStringList l;
+                  for (const auto &d : c.trim.variance_reduction.split_depths) l << format_length(d);
+                  return l.join(", ");
+                },
+                [](config::RunConfig &c, const QString &t) {
+                  std::vector<common::length_quantity> depths;
+                  for (const auto &p : t.split(',', Qt::SkipEmptyParts)) depths.push_back(parse_length(p.trimmed()));
+                  c.trim.variance_reduction.split_depths = std::move(depths);
+                });
+  binder_->spin(split_factor, tr("Copies per split"),
+                [](const config::RunConfig &c) { return static_cast<int>(c.trim.variance_reduction.split_factor); },
+                [](config::RunConfig &c, int v) { c.trim.variance_reduction.split_factor = static_cast<unsigned>(v); });
+  binder_->custom([stat, tf, stats_on, antithetic, stratified, split, split_factor](const config::RunConfig &c) {
+    stat->setVisible(c.mode == config::Mode::srim);
+    const auto &v = c.trim.variance_reduction;
+    // The statistics are on by themselves with the stopping rule or a method.
+    stats_on->setEnabled(!(c.trim.statistics.target_relative_error > 0.0) && !v.any());
+    // The manual methods are shown only in manual mode.
+    const bool manual = !v.automatic && v.any();
+    for (QWidget *w : std::initializer_list<QWidget *>{antithetic, stratified, split, split_factor}) {
+      w->setVisible(manual);
+      if (QWidget *label = tf->labelForField(w)) label->setVisible(manual);
+    }
+    split_factor->setEnabled(!v.split_depths.empty());
   });
 
   // --- Bugs of TRIM.exe ----------------------------------------------------------

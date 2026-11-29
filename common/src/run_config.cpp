@@ -969,7 +969,7 @@ RunConfig parse_config(std::string_view json_text, const std::filesystem::path &
   const Reader r(root.as_object(), "");
   r.reject_unknown({"mode", "title", "ion", "layers", "target", "ions", "first_ion", "seed", "threads",
                     "damage", "source", "stopping", "srim_data", "physics", "output", "native",
-                    "auto_depth", "compute", "$schema", "comment", "description"});
+                    "auto_depth", "compute", "statistics", "variance_reduction", "$schema", "comment", "description"});
 
   RunConfig c;
   auto &t = c.trim;
@@ -1129,6 +1129,69 @@ RunConfig parse_config(std::string_view json_text, const std::filesystem::path &
     }
   }
   t.damage = trim::parse_damage_calculation(r.str("damage", trim::to_string(t.damage)));
+  {
+    // Convergence statistics and the stopping rule (not TRIM; docs/STATISTICS.md).
+    const Reader s(r.object("statistics"), "statistics");
+    s.reject_unknown({"enabled", "target_relative_error", "targets", "min_ions"});
+    auto &st = t.statistics;
+    st.enabled = s.flag("enabled", st.enabled);
+    st.target_relative_error = s.num("target_relative_error", st.target_relative_error);
+    st.min_ions = s.count("min_ions", st.min_ions, std::uint64_t{1} << 40);
+    if (const auto *v = s.get("targets"); v != nullptr && !v->is_null()) {
+      st.targets.clear();
+      const auto take = [&](std::string k) {
+        k = trim(k);
+        if (!k.empty()) st.targets.push_back(lower(k));
+      };
+      if (v->is_array()) {
+        for (const auto &x : v->as_array()) {
+          if (!x.is_string()) throw std::invalid_argument("statistics.targets: expected names, e.g. [\"range\", \"vacancies\"]");
+          take(std::string(x.as_string()));
+        }
+      } else if (v->is_string()) {
+        std::stringstream ss{std::string(v->as_string())};
+        for (std::string part; std::getline(ss, part, ',');) take(part);
+      } else {
+        throw std::invalid_argument("statistics.targets: expected a list of names");
+      }
+    }
+  }
+  if (const auto *s = r.get("variance_reduction"); s != nullptr && s->is_string()) {
+    // Short form: "auto" (the automatic choice) or "off".
+    const std::string m = lower(trim(s->as_string()));
+    if (m == "auto" || m == "automatic") t.variance_reduction.automatic = true;
+    else if (m != "off" && m != "none") throw std::invalid_argument("variance_reduction: expected \"auto\", \"off\" or an object");
+  } else {
+    // Variance reduction (not TRIM; off by default).
+    const Reader v(r.object("variance_reduction"), "variance_reduction");
+    if (v.has("roulette_energy") || v.has("roulette_survival")) {
+      throw std::invalid_argument("variance_reduction.roulette_energy: Russian roulette of cascades was removed (it "
+                                  "never paid in the measurements of docs/STATISTICS.md); leave it out");
+    }
+    v.reject_unknown({"automatic", "antithetic", "sampling", "sampling_dimensions", "split_depths", "split_factor"});
+    auto &vr = t.variance_reduction;
+    vr.automatic = v.flag("automatic", vr.automatic);
+    vr.antithetic = v.flag("antithetic", vr.antithetic);
+    try {
+      vr.sampling = trim::parse_sampling(v.str("sampling", trim::to_string(vr.sampling)));
+    } catch (const std::invalid_argument &e) {
+      throw std::invalid_argument("variance_reduction.sampling: " + std::string(e.what()));
+    }
+    vr.sampling_dimensions = static_cast<unsigned>(v.count("sampling_dimensions", vr.sampling_dimensions, 1u << 20));
+    vr.split_factor = static_cast<unsigned>(v.count("split_factor", vr.split_factor, 1u << 20));
+    if (const json::array *a = v.array("split_depths")) {
+      vr.split_depths.clear();
+      for (std::size_t i = 0; i < a->size(); ++i) {
+        const std::string w = "variance_reduction.split_depths." + std::to_string(i);
+        const auto &x = (*a)[i];
+        if (x.is_string()) vr.split_depths.push_back(parse_length(std::string_view(x.as_string()), w));
+        else if (x.is_double()) vr.split_depths.push_back(x.as_double() * angstrom);
+        else if (x.is_int64()) vr.split_depths.push_back(static_cast<double>(x.as_int64()) * angstrom);
+        else if (x.is_uint64()) vr.split_depths.push_back(static_cast<double>(x.as_uint64()) * angstrom);
+        else throw std::invalid_argument(w + ": expected a depth, e.g. \"500 A\"");
+      }
+    }
+  }
   {
     // Automatic target depth (trim::size_target) and the escape warning.
     const Reader a(r.object("auto_depth"), "auto_depth");
@@ -1549,6 +1612,29 @@ json::object to_object(const RunConfig &c) {
     root["compute"] = std::move(co);
   }
   root["damage"] = trim::to_string(t.damage);
+  {
+    // Written whole, so that --set reaches every key.
+    const auto &st = t.statistics;
+    json::object so;
+    so["enabled"] = st.enabled;
+    so["target_relative_error"] = st.target_relative_error;
+    json::array targets;
+    for (const auto &k : st.targets) targets.emplace_back(k);
+    so["targets"] = std::move(targets);
+    so["min_ions"] = st.min_ions;
+    root["statistics"] = std::move(so);
+    const auto &vr = t.variance_reduction;
+    json::object vo;
+    vo["automatic"] = vr.automatic;
+    vo["antithetic"] = vr.antithetic;
+    vo["sampling"] = trim::to_string(vr.sampling);
+    vo["sampling_dimensions"] = vr.sampling_dimensions;
+    json::array depths;
+    for (const auto &d : vr.split_depths) depths.emplace_back(format_length(d));
+    vo["split_depths"] = std::move(depths);
+    vo["split_factor"] = vr.split_factor;
+    root["variance_reduction"] = std::move(vo);
+  }
   if (t.source != trim::TrimConfig::Source::beam) {
     json::object so;
     so["type"] = t.source == trim::TrimConfig::Source::particle_ions ? "ions" : "recoils";

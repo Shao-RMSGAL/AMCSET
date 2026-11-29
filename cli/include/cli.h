@@ -71,6 +71,15 @@ struct Options {
   bool fast_math = false;       //!< --fast (physics.fast_math)
   bool correct_nickel = false;  //!< --correct-nickel (physics.stopping_corrections.nickel_ions; stopping command too)
   bool auto_depth = false;      //!< --auto-depth (auto_depth.enabled)
+  // convergence statistics and variance reduction (statistics.*, variance_reduction.*)
+  bool statistics = false;                     //!< --statistics (statistics.enabled)
+  std::optional<std::string> target_error;     //!< --converge 1% / --target-error 1% (statistics.target_relative_error)
+  std::optional<std::string> targets;          //!< --targets range,vacancies (statistics.targets)
+  bool antithetic = false;                     //!< --antithetic (variance_reduction.antithetic)
+  std::optional<std::string> sampling;         //!< --sampling stratified|pseudo (variance_reduction.sampling)
+  std::optional<std::string> split;            //!< --split "500 A,1 um" (variance_reduction.split_depths)
+  std::optional<std::size_t> split_factor;     //!< --split-factor N (variance_reduction.split_factor)
+  std::optional<std::string> variance_reduction; //!< --variance-reduction auto|off (variance_reduction.automatic)
   std::string log_file;         //!< --log FILE (diagnostic log)
   std::string save_config;
   // output files

@@ -59,6 +59,7 @@
 #include "crystal/crystal.h"
 #include "output/table.h"
 #include "physics/scattering.h"
+#include "trim/statistics.h"
 #include "trim/trim_dat.h"
 #include "physics/stopping.h"
 #include "simulation_engine.h"
@@ -66,6 +67,7 @@
 
 #include <array>
 #include <atomic>
+#include <chrono>
 #include <cmath>
 #include <condition_variable>
 #include <cstdint>
@@ -447,6 +449,20 @@ struct TrimConfig {
    * its recoil slots).
    */
   compute::Options compute;
+  /*!
+   * \brief Convergence statistics and the stopping rule (scenario key
+   * "statistics"; not TRIM; statistics.h, docs/STATISTICS.md). They change no
+   * tally; with a stopping rule ion_count is the largest number of ions.
+   */
+  StatisticsOptions statistics;
+  /*!
+   * \brief Variance-reduction methods (scenario key "variance_reduction";
+   * not TRIM; off by default): antithetic pairs, quasi-random first draws,
+   * splitting, roulette of cascades. trim2013 transport on the CPU only.
+   */
+  VarianceReduction variance_reduction;
+  //! Whether the run computes block statistics (statistics or variance reduction on).
+  bool statistics_active() const noexcept { return statistics.active() || variance_reduction.any(); }
   //! A new seed for every calculation (scenario "seed": "random", CLI
   //! --seed random): TrimSimulation replaces #seed by draw_random_seed()
   //! when it is built; its config() and every output (TDATA.txt,
@@ -1072,6 +1088,13 @@ struct TrimTallies {
   double backscattered_energy = 0.0;
   std::size_t transmitted = 0;
   double transmitted_energy = 0.0;
+  /*!
+   * \brief Backscattered and transmitted ions weighted by the history
+   * weights of variance reduction (splitting); equal to #backscattered and
+   * #transmitted otherwise. The counts are then the copies that left.
+   */
+  double backscattered_w = 0.0;
+  double transmitted_w = 0.0;
   std::vector<double> sputtered;           //!< Per element (atoms)
   std::vector<double> sputtered_energy;    //!< Per element (eV)
   std::vector<double> transmitted_recoils; //!< Per element (atoms)
@@ -1125,8 +1148,20 @@ struct TrimTallies {
   //! Keyed by (layer, grain), both 0-based; only grains an ion met.
   std::map<std::pair<std::uint32_t, std::uint32_t>, GrainTally> grains;
 
+  //! Batch statistics over the blocks (TrimConfig::statistics; empty if off).
+  BlockStatistics stats;
+
   void resize(std::size_t bins, std::size_t elements);
   void add(const TrimTallies &o, std::size_t max_exit_records);
+  /*!
+   * \brief Add \p w times every tally of \p o (variance-reduction weights):
+   * all numbers except #ions and the counts #backscattered, #transmitted
+   * (copies; their weighted values are #backscattered_w, #transmitted_w);
+   * the lists are appended as they are; #stats is not touched.
+   */
+  void add_scaled(const TrimTallies &o, double w, std::size_t max_exit_records);
+  //! Every number 0 and the lists empty, keeping the layout.
+  void zero();
   //! Copy without the per-particle lists (exits, positions, cascades, exyz).
   TrimTallies without_lists() const;
 };
@@ -1268,7 +1303,27 @@ public:
   };
   ComputeReport compute_report() const;
 
+  /*!
+   * \brief The run's uncertainty (TrimConfig::statistics): standard errors
+   * of the main quantities and profiles from the batch statistics of the
+   * merged blocks, and the stopping rule's outcome. Empty (no blocks) when
+   * the statistics are off.
+   */
+  StatisticsReport statistics_report() const;
+  //! Relative errors after growing numbers of ions (statistics on).
+  std::vector<ConvergencePoint> convergence_history() const;
+
 private:
+  void statistics_after_merge(std::size_t merged_blocks); // the stopping rule and the history
+  std::vector<ConvergencePoint> history_;
+  void push_history(const StatisticsReport &r);
+  std::vector<std::string> vr_notes_; // the automatic variance reduction's choice
+
+  double next_history_ions_ = 0.0;
+  std::atomic<bool> converged_{false};
+  std::atomic<bool> stopped_early_{false};
+  std::atomic<std::size_t> stop_blocks_{static_cast<std::size_t>(-1)}; // blocks a converged run keeps
+  std::chrono::steady_clock::time_point run_start_;
   ComputeReport compute_report_;
   mutable std::mutex compute_mutex_;
   void run_block(std::size_t first_ion, std::size_t count, TrimTallies &out,

@@ -29,6 +29,7 @@
 #include <cmath>
 #include <cstdio>
 #include <ctime>
+#include <limits>
 #include <sstream>
 
 namespace amcset {
@@ -146,11 +147,11 @@ output::Dataset make_dataset(const TrimSimulation &sim, const TrimTallies &t) {
   scalar("radial_straggling", "Radial straggling", Dimension::length, "A", t.radial.stddev());
   scalar("stopped_ions", "Ions stopped in the target", Dimension::dimensionless, "1", t.range.n);
   scalar("backscattered_fraction", "Backscattered ions per ion", Dimension::dimensionless, "1",
-         static_cast<double>(t.backscattered) / ions);
+         t.backscattered_w / ions);
   scalar("backscattered_energy_fraction", "Energy backscattered (fraction of incident)",
          Dimension::dimensionless, "1", t.backscattered_energy / ions / e0);
   scalar("transmitted_fraction", "Transmitted ions per ion", Dimension::dimensionless, "1",
-         static_cast<double>(t.transmitted) / ions);
+         t.transmitted_w / ions);
   scalar("transmitted_energy_fraction", "Energy transmitted (fraction of incident)",
          Dimension::dimensionless, "1", t.transmitted_energy / ions / e0);
   scalar("vacancies_per_ion", "Vacancies per ion", Dimension::dimensionless, "1", t.total_vacancies / ions);
@@ -842,6 +843,98 @@ output::Dataset make_dataset(const TrimSimulation &sim, const TrimTallies &t) {
                                       "Ions that entered here and were backscattered, transmitted or handed to MD"));
     tb.columns.push_back(Column::real("stopped_here", "Ions stopped in it", Dimension::dimensionless, "1", stopped));
     d.tables.push_back(std::move(tb));
+  }
+
+  // --- Convergence statistics (not TRIM; docs/STATISTICS.md) ----------------
+  if (c.statistics_active()) {
+    const StatisticsReport r = make_statistics_report(t.stats, e0, sim.elapsed_seconds());
+    {
+      Table tb;
+      tb.key = "statistics";
+      tb.title = "Statistical uncertainty";
+      tb.description = "Every quantity with its standard error from the scatter of the blocks of 16 ions (batch "
+                       "means; " + fmt_g(r.blocks) + " blocks), the relative error, MCNP's variance of the variance "
+                       "(VOV; below 0.1 the error estimate is reliable) and the figure of merit 1/(R^2 T). Profiles: "
+                       "the content-weighted relative error of a bin and the worst bin near the peak";
+      std::vector<std::string> key, label, unit;
+      std::vector<double> value, se, rel, peak, vov, fom;
+      for (const auto &q : r.quantities) {
+        key.push_back(q.key);
+        label.push_back(q.label);
+        unit.push_back(q.unit);
+        value.push_back(q.value);
+        se.push_back(q.standard_error);
+        rel.push_back(q.relative_error);
+        peak.push_back(std::numeric_limits<double>::quiet_NaN());
+        vov.push_back(q.vov);
+        fom.push_back(q.fom);
+      }
+      for (const auto &p : r.profiles) {
+        key.push_back(p.key);
+        label.push_back(p.label);
+        unit.push_back(p.unit);
+        value.push_back(std::numeric_limits<double>::quiet_NaN());
+        se.push_back(std::numeric_limits<double>::quiet_NaN());
+        rel.push_back(p.relative_error);
+        peak.push_back(p.peak_relative_error);
+        vov.push_back(std::numeric_limits<double>::quiet_NaN());
+        fom.push_back(p.fom);
+      }
+      tb.columns.push_back(Column::strings("quantity", "Quantity", key));
+      tb.columns.push_back(Column::strings("label", "Description", label));
+      tb.columns.push_back(Column::real("value", "Value", Dimension::dimensionless, "1", value,
+                                        "In the unit of the unit column (A, eV, per ion or a fraction)"));
+      tb.columns.push_back(Column::real("standard_error", "Standard error", Dimension::dimensionless, "1", se));
+      tb.columns.push_back(Column::real("relative_error", "Relative error", Dimension::dimensionless, "1", rel));
+      tb.columns.push_back(Column::real("peak_relative_error", "Worst bin near the peak", Dimension::dimensionless,
+                                        "1", peak, "Profiles: the largest relative error of the bins above 10 % of the peak"));
+      tb.columns.push_back(Column::real("vov", "VOV", Dimension::dimensionless, "1", vov));
+      tb.columns.push_back(Column::real("fom", "Figure of merit", Dimension::dimensionless, "1", fom,
+                                        "1 / (relative error^2 x run seconds)"));
+      tb.columns.push_back(Column::strings("unit", "Unit", unit));
+      d.tables.push_back(std::move(tb));
+    }
+    if (const auto history = sim.convergence_history(); !history.empty()) {
+      Table tb;
+      tb.key = "convergence";
+      tb.title = "Convergence history";
+      tb.description = "Relative standard error of every quantity and profile after growing numbers of ions "
+                       "(about 20 points per decade); a converging run falls as 1/sqrt(ions)";
+      std::vector<double> ions_col, sec;
+      for (const auto &p : history) {
+        ions_col.push_back(p.ions);
+        sec.push_back(p.seconds);
+      }
+      tb.columns.push_back(Column::real("ions", "Ions", Dimension::dimensionless, "1", ions_col));
+      tb.columns.push_back(Column::real("time", "Time", Dimension::time, "s", sec));
+      std::vector<std::pair<std::string, std::string>> history_keys;
+      for (const auto &q : statistics_quantities()) history_keys.emplace_back(q.key, q.label);
+      for (const auto &q : statistics_profiles()) history_keys.emplace_back(q.key, q.label);
+      for (std::size_t k = 0; k < history_keys.size(); ++k) {
+        std::vector<double> col;
+        for (const auto &p : history) col.push_back(k < p.relative_error.size() ? p.relative_error[k] : 0.0);
+        tb.columns.push_back(Column::real(history_keys[k].first, history_keys[k].second, Dimension::dimensionless, "1", col,
+                                          "relative standard error"));
+      }
+      d.tables.push_back(std::move(tb));
+    }
+    {
+      Table tb;
+      tb.key = "profile_errors";
+      tb.title = "Depth profiles with standard errors";
+      tb.description = "Per ion and depth bin (not divided by the bin width): each profile and its standard error "
+                       "from the scatter of the blocks of 16 ions";
+      tb.columns.push_back(depth_col());
+      for (const auto &p : r.profiles) {
+        const Dimension dim = p.unit == "eV" ? Dimension::energy : Dimension::dimensionless;
+        std::vector<double> v = p.value, e = p.standard_error;
+        v.resize(nb, 0.0);
+        e.resize(nb, 0.0);
+        tb.columns.push_back(Column::real(p.key, p.label, dim, p.unit, v));
+        tb.columns.push_back(Column::real(p.key + "_error", p.label + ": standard error", dim, p.unit, e));
+      }
+      d.tables.push_back(std::move(tb));
+    }
   }
   return d;
 }

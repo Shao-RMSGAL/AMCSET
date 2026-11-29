@@ -89,7 +89,14 @@ Usage:
 
 Options for run/trim/validate:
   -o, --output DIR          Output directory (TRIM-format files, summary.json)
-  -n, --ions N              Number of incident ions
+  -n, --ions N              Number of incident ions (with --converge: the most)
+      --converge R          Stop automatically once converged: as soon as the
+                            relative standard error of range and vacancies (or
+                            --targets) is at most R, e.g. 1% or 0.01
+                            (statistics.target_relative_error). Same as
+                            --target-error. docs/STATISTICS.md
+      --targets LIST        What --converge watches (default range,vacancies;
+                            also e.g. sputtered, transmitted, vacancy_profile)
   -j, --threads N           Worker threads (default: all cores)
       --compute BACKEND     cpu (default) | opencl | hip | cuda | kokkos | reference:
                             run the trim2013 transport on a GPU (compute.backend);
@@ -123,6 +130,20 @@ Options for run/trim/validate:
       --auto-depth          Size the last layer automatically: quick test runs until
                             the deepest of auto_depth.test_ions ions (1000) stops in
                             the last auto_depth.margin (10 %) of the target
+      --statistics          Report the standard error of every main quantity and
+                            depth profile (statistics.enabled; docs/STATISTICS.md)
+      --variance-reduction auto|off
+                            auto: let AMCSET choose the methods that pay for this
+                            scenario (antithetic pairs and stratified first draws
+                            for slow heavy ions, splitting when --targets has
+                            transmitted); off: none (variance_reduction)
+      --antithetic          Antithetic ion pairs: up to 1.9x less variance for the
+                            damage of slow heavy ions (reduced energy below 1)
+      --sampling stratified Latin-hypercube first draws per block of 16 ions; best
+                            together with --antithetic for slow heavy ions
+      --split DEPTHS        Split ions passing these depths ("1 um,2 um") into
+                            --split-factor N copies (default 2) of weight 1/N: for
+                            transmission and the deep tail of the profiles
       --log FILE            Write a diagnostic log (run steps, warnings, errors;
                             crash reports go next to it)
       --set KEY=VALUE       Override any scenario key, e.g. --set "ion.energy=2 MeV"
@@ -241,8 +262,8 @@ void print_summary(const config::RunConfig &cfg, const SimulationEngine &engine,
       std::cout << "  Displacements / ion  " << r.total_displacements / n << "\n";
       std::cout << "  Replacements / ion   " << r.total_replacements / n << "\n";
     }
-    std::cout << std::setprecision(4) << "  Backscattered        " << r.backscattered / n * 100.0
-              << " %   transmitted " << r.transmitted / n * 100.0 << " %\n";
+    std::cout << std::setprecision(4) << "  Backscattered        " << r.backscattered_w / n * 100.0
+              << " %   transmitted " << r.transmitted_w / n * 100.0 << " %\n";
     for (std::size_t i = 0; i < t->element_names().size(); ++i) {
       if (r.sputtered[i] > 0) {
         std::cout << "  Sputtering yield " << t->element_names()[i] << "  " << r.sputtered[i] / n
@@ -254,6 +275,10 @@ void print_summary(const config::RunConfig &cfg, const SimulationEngine &engine,
                 << m.events / n << " per ion (" << m.birth_events / n << " born, " << m.crossing_events / n
                 << " crossing), " << m.energy_eV / n << " eV per ion to MD"
                 << (cfg.trim.md_events.handoff ? " (handed off)" : " (recorded)") << "\n";
+    }
+    if (cfg.trim.statistics_active()) {
+      // Standard errors (docs/STATISTICS.md); the GUI's log shows the same lines.
+      for (const auto &line : t->statistics_report().lines()) std::cout << "  " << line << "\n";
     }
     if (!cfg.trim.output_directory.empty()) {
       std::cout << "  Output written to " << cfg.trim.output_directory << "\n";

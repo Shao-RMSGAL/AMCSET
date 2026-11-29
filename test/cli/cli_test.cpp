@@ -271,6 +271,39 @@ TEST(Cli, OptionsOverrideTheConfiguration) {
   EXPECT_EQ(c.trim.output_directory, "elsewhere");
 }
 
+TEST(Cli, StatisticsAndVarianceReductionOptions) {
+  auto c = parse_config(alloy_json);
+  cli::apply_options(c, cli::parse_arguments(std::vector<std::string>{
+                            "run", "x.json", "--statistics", "--converge", "1.5%", "--targets",
+                            "range, vacancy_profile", "--antithetic", "--sampling", "lhs", "--split", "1 um, 2 um",
+                            "--split-factor", "3"}));
+  const auto &st = c.trim.statistics;
+  EXPECT_TRUE(st.enabled);
+  EXPECT_DOUBLE_EQ(st.target_relative_error, 0.015);
+  EXPECT_EQ(st.targets, (std::vector<std::string>{"range", "vacancy_profile"}));
+  const auto &vr = c.trim.variance_reduction;
+  EXPECT_TRUE(vr.antithetic);
+  EXPECT_EQ(vr.sampling, trim::VarianceReduction::Sampling::stratified);
+  ASSERT_EQ(vr.split_depths.size(), 2u);
+  EXPECT_DOUBLE_EQ(in_units(vr.split_depths[1], angstrom), 20000.0);
+  EXPECT_EQ(vr.split_factor, 3u);
+  EXPECT_FALSE(vr.automatic);
+  // --target-error is the same switch as --converge.
+  cli::apply_options(c, cli::parse_arguments(std::vector<std::string>{"run", "x.json", "--target-error", "0.02"}));
+  EXPECT_DOUBLE_EQ(c.trim.statistics.target_relative_error, 0.02);
+  cli::apply_options(c, cli::parse_arguments(std::vector<std::string>{"run", "x.json", "--variance-reduction", "auto"}));
+  EXPECT_TRUE(c.trim.variance_reduction.automatic);
+  cli::apply_options(c, cli::parse_arguments(std::vector<std::string>{"run", "x.json", "--vr", "off"}));
+  EXPECT_FALSE(c.trim.variance_reduction.any());
+  EXPECT_THROW(cli::apply_options(c, cli::parse_arguments(std::vector<std::string>{"run", "x", "--vr", "maybe"})),
+               cli::UsageError);
+  EXPECT_THROW(cli::parse_arguments(std::vector<std::string>{"run", "x", "--roulette", "1 keV"}), cli::UsageError);
+  EXPECT_THROW(cli::apply_options(c, cli::parse_arguments(std::vector<std::string>{"run", "x", "--target-error", "lots"})),
+               cli::UsageError);
+  EXPECT_THROW(cli::apply_options(c, cli::parse_arguments(std::vector<std::string>{"run", "x", "--sampling", "best"})),
+               cli::UsageError);
+}
+
 TEST(Cli, ComputeOptions) {
   auto c = parse_config(alloy_json);
   const auto o = cli::parse_arguments(std::vector<std::string>{"run", "x.json", "--compute", "opencl", "--device",

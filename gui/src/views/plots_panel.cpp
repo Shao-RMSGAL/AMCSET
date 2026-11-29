@@ -235,6 +235,15 @@ void PlotsPanel::rebuild_list() {
          {"trim_vacancies", "nrt", "kinchin_pease", "arc_dpa"}, false, false, int(S::steps), false});
     add({"rpa", tr("Replacements per atom (rpa)"), "dpa", "depth", {"rpa"}, false, false, int(S::steps), false});
   }
+  if (has("convergence")) { // statistics on (docs/STATISTICS.md)
+    add({"convergence", tr("Convergence: relative standard error"), "convergence", "ions",
+         {"range", "straggling", "backscattered", "sputtered", "vacancies", "nrt", "range_profile", "vacancy_profile"},
+         true, true, int(S::line), false});
+  }
+  if (has("profile_errors")) {
+    add({"profile_errors", tr("Standard errors of the range and vacancy profiles"), "profile_errors", "depth",
+         {"range_profile_error", "vacancy_profile_error"}, false, false, int(S::steps), false});
+  }
   if (has("damage")) {
     add({"damage", tr("Collision events (damage)"), "damage", "depth",
          {"displacements", "vacancies", "replacements", "interstitials"}, false, false, int(S::steps), false});

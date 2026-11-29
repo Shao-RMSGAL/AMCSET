@@ -78,7 +78,29 @@ public:
     s2_ = mul_mod(a2, s2_, m2);
     std::int64_t z = s1_ - s2_;
     if (z < 1) z += m1 - 1;
-    return static_cast<double>(z) * (1.0 / static_cast<double>(m1));
+    const double u = static_cast<double>(z) * (1.0 / static_cast<double>(m1));
+    // Variance reduction only (statistics.h); never taken otherwise.
+    if (special_) return special(u);
+    return u;
+  }
+
+  /*!
+   * \brief Antithetic draws (variance reduction, not TRIM): every deviate u
+   * of the generator is returned as 1 - u, also in (0, 1).
+   */
+  void set_antithetic(bool on) noexcept {
+    anti_ = on;
+    special_ = anti_ || prefix_left_ > 0;
+  }
+  /*!
+   * \brief The next \p n deviates are p[0..n-1] (quasi-random points,
+   * statistics.h; values in (0, 1)) instead of the generator's, which still
+   * advances. \p p must outlive the draws; a copy of the generator shares it.
+   */
+  void set_prefix(const double *p, unsigned n) noexcept {
+    prefix_ = p;
+    prefix_left_ = n;
+    special_ = anti_ || prefix_left_ > 0;
   }
 
   //! Standard normal deviate (Box-Muller; consumes two uniforms).
@@ -92,8 +114,21 @@ public:
   std::int64_t state2() const noexcept { return s2_; }
 
 private:
+  double special(double u) noexcept {
+    if (prefix_left_ > 0) {
+      --prefix_left_;
+      special_ = anti_ || prefix_left_ > 0;
+      return *prefix_++;
+    }
+    return anti_ ? 1.0 - u : u;
+  }
+
   std::int64_t s1_ = 1;
   std::int64_t s2_ = 1;
+  bool special_ = false;
+  bool anti_ = false;
+  unsigned prefix_left_ = 0;
+  const double *prefix_ = nullptr;
 };
 
 //! SplitMix64 mixing function (Steele, Lea & Flood 2014).
@@ -114,6 +149,21 @@ inline LecuyerRandom make_stream(std::uint32_t seed, std::uint64_t ion,
       splitmix64(static_cast<std::uint64_t>(seed) * 0x100000001B3ULL ^
                  splitmix64(ion * 4 + stream));
   return LecuyerRandom(splitmix64(base), splitmix64(base ^ 0xD1B54A32D192ED03ULL));
+}
+
+/*!
+ * \brief Streams of the variance-reduction methods (statistics.h; not TRIM):
+ * stream \p k of the history copy or purpose \p tag (never 0) of ion
+ * \p ion. Derived through a different mixing than make_stream(), so no
+ * (ion, tag, k) gives one of make_stream()'s streams or another's.
+ */
+inline LecuyerRandom make_tagged_stream(std::uint32_t seed, std::uint64_t ion, std::uint64_t tag,
+                                        std::uint64_t k) {
+  const std::uint64_t a = splitmix64(static_cast<std::uint64_t>(seed) ^ 0x6A09E667F3BCC909ULL);
+  const std::uint64_t b = splitmix64(a ^ splitmix64(ion ^ 0xBB67AE8584CAA73BULL));
+  const std::uint64_t c = splitmix64(b ^ splitmix64(tag ^ 0x3C6EF372FE94F82BULL));
+  const std::uint64_t base = splitmix64(c ^ splitmix64(k ^ 0xA54FF53A5F1D36F1ULL));
+  return LecuyerRandom(splitmix64(base), splitmix64(base ^ 0x510E527FADE682D1ULL));
 }
 
 } // namespace trim

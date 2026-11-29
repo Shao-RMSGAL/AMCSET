@@ -381,6 +381,61 @@ void TrimConfig::validate(bool complete) const {
     }
   }
 
+  // --- Statistics and variance reduction (not TRIM) ---------------------------
+  {
+    const auto &st = statistics;
+    if (!(st.target_relative_error >= 0.0 && st.target_relative_error < 1.0)) {
+      fail("statistics.target_relative_error: the relative standard error to stop at, 0 (no stopping rule) to "
+           "below 1 (e.g. 0.01 = 1 %), got " + num_text(st.target_relative_error));
+    }
+    if (st.target_relative_error > 0.0 && st.targets.empty()) {
+      fail("statistics.targets: name at least one quantity for the stopping rule (e.g. range, vacancies)");
+    }
+    for (const auto &k : st.targets) {
+      if (!is_statistics_key(k)) {
+        std::string all;
+        for (const auto &q : statistics_quantities()) all += std::string(all.empty() ? "" : ", ") + q.key;
+        for (const auto &q : statistics_profiles()) all += std::string(", ") + q.key;
+        fail("statistics.targets: '" + k + "' is not a quantity; use " + all);
+      }
+    }
+    const auto &vr = variance_reduction;
+    if (vr.any()) {
+      if (transport != Transport::trim2013) {
+        fail("variance_reduction: the methods work with the trim2013 transport only (physics.transport)");
+      }
+      if (md_events.enabled()) {
+        fail("variance_reduction: not with MD events (output.md_events): weighted histories cannot be handed to MD");
+      }
+    }
+    if (vr.sampling != VarianceReduction::Sampling::pseudo &&
+        (vr.sampling_dimensions < 1 || vr.sampling_dimensions > VarianceReduction::max_sampling_dimensions)) {
+      fail("variance_reduction.sampling_dimensions: 1 to " +
+           std::to_string(VarianceReduction::max_sampling_dimensions) + " stratified draws per ion, got " +
+           std::to_string(vr.sampling_dimensions));
+    }
+    if (!vr.split_depths.empty()) {
+      if (vr.split_factor < 2 || vr.split_factor > VarianceReduction::max_split_factor) {
+        fail("variance_reduction.split_factor: 2 to " + std::to_string(VarianceReduction::max_split_factor) +
+             " copies per split, got " + std::to_string(vr.split_factor));
+      }
+      if (vr.split_depths.size() > VarianceReduction::max_split_depths ||
+          std::pow(static_cast<double>(vr.split_factor), static_cast<double>(vr.split_depths.size())) >
+              VarianceReduction::max_split_copies) {
+        fail("variance_reduction.split_depths: at most " + std::to_string(VarianceReduction::max_split_depths) +
+             " depths, and split_factor^depths at most " + num_text(VarianceReduction::max_split_copies) +
+             " copies of one ion");
+      }
+      for (std::size_t k = 0; k < vr.split_depths.size(); ++k) {
+        const auto &d = vr.split_depths[k];
+        if (!(d > 0.0 * angstrom) || !finite(d) || (k > 0 && !(d > vr.split_depths[k - 1]))) {
+          fail("variance_reduction.split_depths: positive depths in increasing order, got " +
+               num_text(in_units(d, angstrom)) + " A at position " + std::to_string(k + 1));
+        }
+      }
+    }
+  }
+
   // --- Particles, calculation ---------------------------------------------
   if (source == Source::beam) {
     if (ion_count == 0) fail("ions: the number of ions must be positive");
@@ -689,6 +744,9 @@ TrimTallies TrimTallies::without_lists() const {
   t.backscattered_energy = backscattered_energy;
   t.transmitted = transmitted;
   t.transmitted_energy = transmitted_energy;
+  t.backscattered_w = backscattered_w;
+  t.transmitted_w = transmitted_w;
+  t.stats = stats;
   t.sputtered = sputtered;
   t.sputtered_energy = sputtered_energy;
   t.transmitted_recoils = transmitted_recoils;
@@ -789,8 +847,11 @@ void TrimTallies::add(const TrimTallies &o, std::size_t max_exit_records) {
   backscattered_energy += o.backscattered_energy;
   transmitted += o.transmitted;
   transmitted_energy += o.transmitted_energy;
+  backscattered_w += o.backscattered_w;
+  transmitted_w += o.transmitted_w;
   recoils_followed += o.recoils_followed;
   recoil_limit_hits += o.recoil_limit_hits;
+  stats.add(o.stats);
   for (const auto &r : o.exits) {
     if (exits.size() >= max_exit_records) break;
     exits.push_back(r);
@@ -802,6 +863,122 @@ void TrimTallies::add(const TrimTallies &o, std::size_t max_exit_records) {
     if (exyz.size() >= max_exit_records) break;
     exyz.push_back(r);
   }
+}
+
+namespace {
+
+// Every number of a tally that a history weight scales, paired with the
+// same number of \p b: f(a's number, b's number). (Not ions, the counts
+// backscattered and transmitted, the lists, md's transition energies or
+// stats.) add_scaled and zero go through this list, so a new tally needs a
+// line here (TrimTallies.AddScaledByOneIsAdd checks it).
+template <class F> void each_weighted(TrimTallies &a, const TrimTallies &b, F &&f) {
+  const auto vec = [&](std::vector<double> &x, const std::vector<double> &y) {
+    for (std::size_t i = 0; i < x.size() && i < y.size(); ++i) f(x[i], y[i]);
+  };
+  const auto hist = [&](DepthHistogram &x, const DepthHistogram &y) { vec(x.values, y.values); };
+  const auto hists = [&](std::vector<DepthHistogram> &x, const std::vector<DepthHistogram> &y) {
+    for (std::size_t i = 0; i < x.size() && i < y.size(); ++i) hist(x[i], y[i]);
+  };
+  const auto mom = [&](Moments &x, const Moments &y) {
+    f(x.n, y.n);
+    f(x.s1, y.s1);
+    f(x.s2, y.s2);
+    f(x.s3, y.s3);
+    f(x.s4, y.s4);
+  };
+  for (auto h : {&TrimTallies::ion_stopped, &TrimTallies::knock_ons, &TrimTallies::vacancies_by_ion,
+                  &TrimTallies::vacancies_by_recoils, &TrimTallies::replacements, &TrimTallies::displacements,
+                  &TrimTallies::interstitials, &TrimTallies::ionization_by_ion, &TrimTallies::ionization_by_recoils,
+                  &TrimTallies::phonons_by_ion, &TrimTallies::phonons_by_recoils, &TrimTallies::energy_to_recoils,
+                  &TrimTallies::pka_damage_energy, &TrimTallies::nrt_displacements, &TrimTallies::kp_displacements,
+                  &TrimTallies::arc_displacements, &TrimTallies::rpa_replacements}) {
+    hist(a.*h, b.*h);
+  }
+  for (auto h : {&TrimTallies::recoil_stopped, &TrimTallies::vacancies, &TrimTallies::vacancies_removed,
+                  &TrimTallies::energy_absorbed}) {
+    hists(a.*h, b.*h);
+  }
+  for (auto m : {&TrimTallies::range, &TrimTallies::lateral_y, &TrimTallies::lateral_abs_y, &TrimTallies::radial}) {
+    mom(a.*m, b.*m);
+  }
+  for (std::size_t i = 0; i < a.lateral_bins.size() && i < b.lateral_bins.size(); ++i) {
+    for (std::size_t k = 0; k < 5; ++k) f(a.lateral_bins[i][k], b.lateral_bins[i][k]);
+  }
+  for (auto v : {&TrimTallies::sputtered, &TrimTallies::sputtered_energy, &TrimTallies::transmitted_recoils,
+                  &TrimTallies::pka_spectrum, &TrimTallies::recoil_spectrum}) {
+    vec(a.*v, b.*v);
+  }
+  for (std::size_t e = 0; e < a.surface_energy.size() && e < b.surface_energy.size(); ++e) {
+    vec(a.surface_energy[e], b.surface_energy[e]);
+  }
+  for (auto s : {&TrimTallies::total_pka_damage_energy, &TrimTallies::total_nrt, &TrimTallies::total_kp,
+                  &TrimTallies::total_arc, &TrimTallies::total_rpa, &TrimTallies::pka_without_efficiency,
+                  &TrimTallies::total_displacements, &TrimTallies::total_vacancies,
+                  &TrimTallies::total_replacements, &TrimTallies::total_interstitials,
+                  &TrimTallies::total_ionization_ion, &TrimTallies::total_ionization_recoils,
+                  &TrimTallies::total_phonons_ion, &TrimTallies::total_phonons_recoils,
+                  &TrimTallies::total_energy_to_recoils, &TrimTallies::total_binding_energy_loss,
+                  &TrimTallies::backscattered_energy, &TrimTallies::transmitted_energy, &TrimTallies::backscattered_w,
+                  &TrimTallies::transmitted_w, &TrimTallies::recoils_followed, &TrimTallies::recoil_limit_hits}) {
+    f(a.*s, b.*s);
+  }
+  for (std::size_t i = 0; i < a.md.size() && i < b.md.size(); ++i) {
+    auto &x = a.md[i];
+    const auto &y = b.md[i];
+    f(x.events, y.events);
+    f(x.birth_events, y.birth_events);
+    f(x.crossing_events, y.crossing_events);
+    f(x.energy_eV, y.energy_eV);
+    f(x.below_min, y.below_min);
+    f(x.below_min_energy_eV, y.below_min_energy_eV);
+    f(x.ions_handed, y.ions_handed);
+  }
+}
+
+} // namespace
+
+void TrimTallies::add_scaled(const TrimTallies &o, double w, std::size_t max_exit_records) {
+  if (recoil_stopped.size() != o.recoil_stopped.size() || ion_stopped.values.size() != o.ion_stopped.values.size()) {
+    throw std::logic_error("TrimTallies::add_scaled: the tallies are for different targets");
+  }
+  each_weighted(*this, o, [w](double &x, double y) { x += w * y; });
+  for (const auto &[key, g] : o.grains) {
+    auto &mine = grains[key];
+    mine.entered += w * g.entered;
+    mine.entered_stopped += w * g.entered_stopped;
+    mine.depth_sum_A += w * g.depth_sum_A;
+    mine.depth2_sum_A2 += w * g.depth2_sum_A2;
+    mine.stopped_here += w * g.stopped_here;
+  }
+  ions += o.ions;
+  backscattered += o.backscattered;
+  transmitted += o.transmitted;
+  for (const auto &r : o.exits) {
+    if (exits.size() >= max_exit_records) break;
+    exits.push_back(r);
+  }
+  positions.insert(positions.end(), o.positions.begin(), o.positions.end());
+  cascades.insert(cascades.end(), o.cascades.begin(), o.cascades.end());
+  ion_summaries.insert(ion_summaries.end(), o.ion_summaries.begin(), o.ion_summaries.end());
+  for (const auto &r : o.exyz) {
+    if (exyz.size() >= max_exit_records) break;
+    exyz.push_back(r);
+  }
+}
+
+void TrimTallies::zero() {
+  each_weighted(*this, *this, [](double &x, double) { x = 0.0; });
+  ions = 0;
+  backscattered = 0;
+  transmitted = 0;
+  grains.clear();
+  stats = {};
+  exits.clear();
+  positions.clear();
+  cascades.clear();
+  ion_summaries.clear();
+  exyz.clear();
 }
 
 // ---------------------------------------------------------------------------
@@ -1257,6 +1434,43 @@ TrimSimulation::TrimSimulation(TrimConfig config)
                    << (config_.stopping_table.empty() ? "" : " (" + config_.stopping_table + ")")
                    << ", " << std::chrono::duration<double>(std::chrono::steady_clock::now() - t_setup).count()
                    << " s";
+  if (config_.variance_reduction.automatic && config_.transport == TrimConfig::Transport::trim2013) {
+    // Automatic variance reduction (not TRIM; docs/STATISTICS.md): decided
+    // here, before any run, from the ion's reduced energy in the first layer
+    // and, if splitting is wanted, a short pilot run (quick damage, fast
+    // approximations, 640 ions of the same seed: deterministic).
+    const LayerModel &first = m.layers.front();
+    double eps = 0.0;
+    for (std::size_t j = 0; j < first.elements.size(); ++j) {
+      eps += first.elements[j].fraction * m.data[0][0].pairs[j].reduced_energy(config_.ion.energy);
+    }
+    double range_A = 0.0, straggling_A = 0.0;
+    if (automatic_splitting_wanted(config_)) {
+      TrimConfig p = config_;
+      p.variance_reduction = {};
+      p.statistics = {};
+      if (p.source != TrimConfig::Source::particle_recoils) p.damage = DamageCalculation::kinchin_pease;
+      p.fast_math = true;
+      p.ion_count = 640;
+      p.first_ion = 0;
+      p.output_directory.clear();
+      p.trajectory_ions = 0;
+      p.trajectory_export = {};
+      p.md_events = {};
+      p.collision_details_ions = 0;
+      p.exyz_interval = 0.0 * electron_volt;
+      p.record_ion_positions = false;
+      p.record_exiting_atoms = false;
+      p.compute = {};
+      p.random_seed = false;
+      p.auto_depth.enabled = false;
+      TrimSimulation pilot(std::move(p));
+      pilot.run();
+      range_A = pilot.tallies().range.mean();
+      straggling_A = pilot.tallies().range.stddev();
+    }
+    config_.variance_reduction = choose_variance_reduction(config_, eps, range_A, straggling_A, vr_notes_);
+  }
   for (const auto &w : config_.plausibility_warnings()) warnings_.push_back(w);
   if (config_.compute.backend != compute::Backend::cpu) {
     // GPU backends: a run they cannot take goes to the CPU (with a warning).
@@ -1545,6 +1759,16 @@ public:
     for (std::size_t k = 0; k <= nbins_; ++k) edges_[k] = bin0_ + static_cast<double>(k) / inv_w_;
     exyz_interval_eV_ = in_units(cfg.exyz_interval, electron_volt);
     slots_.resize(2);
+    // Variance reduction (not TRIM; off by default). The trim2013 transport only.
+    const auto &vr = cfg.variance_reduction;
+    if (vr.any() && cfg.transport == TrimConfig::Transport::trim2013) {
+      qmc_dims_ = vr.sampling != VarianceReduction::Sampling::pseudo ? vr.sampling_dimensions : 0;
+      vr_streams_ = vr.antithetic || qmc_dims_ > 0;
+      for (const auto &d : vr.split_depths) split_A_.push_back(in_units(d, angstrom));
+      vr_split_ = !split_A_.empty();
+      split_weight_ = 1.0 / static_cast<double>(std::max(1u, vr.split_factor));
+      vr_weights_ = vr_split_;
+    }
   }
 
   void run_ion(std::size_t ion_index, std::vector<CollisionPoint> *trajectory);
@@ -1988,6 +2212,140 @@ private:
   bool track_primary_stop_ = false;
   double primary_stop_x_ = 0.0;
   bool sub_threshold_ = false;     // TRIM's G60C: current mover never displaced
+
+  // --- Variance reduction (TrimConfig::variance_reduction; not TRIM) -------
+  // All off by default: stream() is then make_stream() and nothing below
+  // runs, so the default transport draws and books exactly as before.
+  // Weights: a part of a history with weight w books into a zeroed scratch
+  // tally swapped in for t_ (an O(1) swap), which is folded back with
+  // add_scaled(w). The transport code itself never sees a weight.
+public:
+  //! The block whose ions follow: its first ion and size (the quasi-random
+  //! points and the antithetic pairs are per block).
+  void set_block(std::size_t first, std::size_t count) {
+    block_first_ = first;
+    if (qmc_dims_ > 0) {
+      LecuyerRandom r = make_tagged_stream(cfg_.seed, first, vr_tag_points, 0);
+      block_points(count, qmc_dims_, r, block_points_);
+    }
+  }
+
+private:
+  static constexpr std::uint64_t vr_tag_copy = 1;     // streams of splitting copies (tag | copy << 8)
+  static constexpr std::uint64_t vr_tag_points = 3;   // the randomisation of a block's points
+  bool vr_streams_ = false;  // antithetic pairs or quasi-random first draws
+  bool vr_split_ = false;
+  bool vr_weights_ = false;  // splitting
+  unsigned qmc_dims_ = 0;
+  std::size_t block_first_ = 0;
+  std::vector<double> block_points_;   // the block's points (ions x qmc_dims_)
+  std::uint64_t history_copy_ = 0;     // 0: the history itself; else a splitting copy's number
+  std::uint64_t copies_made_ = 0;
+  std::vector<double> split_A_;        // splitting depths (Angstrom)
+  double split_weight_ = 1.0;          // 1 / split_factor
+  std::size_t next_split_ = 0;         // the next depth this history splits at
+  std::size_t level_ = 0;              // splits taken (scopes entered)
+  struct Copy {
+    Mover mv;
+    int flight_counter = 0;
+    long exyz_next = 0;
+    double last_T_eV = 0.0;
+    std::size_t level = 0;
+    std::size_t next_split = 0;
+    std::uint64_t id = 0;
+  };
+  std::vector<Copy> copies_;           // copies waiting to run (depth first)
+  std::vector<TrimTallies> scopes_;    // scratch tallies per level
+
+  //! Stream \p k of ion \p ion: make_stream(), or with variance reduction the
+  //! antithetic partner's mirrored stream, a copy's own stream, the
+  //! quasi-random prefix of the ion stream.
+  LecuyerRandom stream(std::size_t ion, unsigned k) const {
+    if (!vr_streams_ && history_copy_ == 0) return make_stream(cfg_.seed, ion, k);
+    std::size_t base = ion;
+    bool anti = false;
+    if (cfg_.variance_reduction.antithetic && ion >= block_first_ && (ion - block_first_) % 2 == 1) {
+      base = ion - 1; // the second ion of a pair mirrors the first
+      anti = true;
+    }
+    LecuyerRandom r = history_copy_ == 0 ? make_stream(cfg_.seed, base, k)
+                                         : make_tagged_stream(cfg_.seed, base, vr_tag_copy | (history_copy_ << 8), k);
+    if (anti) r.set_antithetic(true);
+    if (k == 0 && history_copy_ == 0 && qmc_dims_ > 0 && ion >= block_first_) {
+      const std::size_t row = ion - block_first_;
+      if ((row + 1) * qmc_dims_ <= block_points_.size()) r.set_prefix(block_points_.data() + row * qmc_dims_, qmc_dims_);
+    }
+    return r;
+  }
+  //! A new history (before its streams are made).
+  void begin_history() {
+    history_copy_ = 0;
+    if (!vr_weights_) return;
+    copies_made_ = 0;
+    copies_.clear();
+    next_split_ = 0;
+  }
+  //! The end of a history: every weighted part folded into the block's tallies.
+  void end_history() {
+    if (!vr_weights_) return;
+    while (level_ > 0) leave_scope(split_weight_);
+    history_copy_ = 0;
+  }
+  static bool same_layout(const TrimTallies &a, const TrimTallies &b) {
+    return a.ion_stopped.values.size() == b.ion_stopped.values.size() &&
+           a.recoil_stopped.size() == b.recoil_stopped.size() && a.md.size() == b.md.size();
+  }
+  void enter_scope() {
+    ++level_;
+    if (scopes_.size() <= level_) scopes_.resize(level_ + 1);
+    TrimTallies &s = scopes_[level_];
+    if (!same_layout(s, t_)) {
+      s = t_.without_lists();
+      s.zero();
+    }
+    std::swap(t_, s); // t_ is now empty; s holds the level below
+  }
+  void leave_scope(double w) {
+    TrimTallies &s = scopes_[level_];
+    std::swap(t_, s);
+    t_.add_scaled(s, w, cfg_.max_exit_records);
+    s.zero();
+    --level_;
+  }
+  //! Split the ion at \p mv into split_factor copies of weight 1/m: this one
+  //! goes on (with its stream), the others wait in copies_.
+  void split_history(const Mover &mv) {
+    const std::size_t level = level_ + 1;
+    for (unsigned c = 1; c < cfg_.variance_reduction.split_factor; ++c) {
+      copies_.push_back({mv, flight_counter_, exyz_next_, last_T_eV_, level, next_split_ + 1, ++copies_made_});
+    }
+    ++next_split_;
+    enter_scope();
+  }
+  //! Take up the next waiting copy (false: none left, every level folded).
+  bool resume_copy(std::size_t ion_index, Mover &mv, LecuyerRandom &rng, std::vector<CollisionPoint> *trajectory) {
+    if (copies_.empty()) {
+      while (level_ > 0) leave_scope(split_weight_);
+      return false;
+    }
+    const Copy c = copies_.back();
+    copies_.pop_back();
+    while (level_ > c.level) leave_scope(split_weight_);
+    mv = c.mv;
+    flight_counter_ = c.flight_counter;
+    exyz_next_ = c.exyz_next;
+    last_T_eV_ = c.last_T_eV;
+    next_split_ = c.next_split;
+    history_copy_ = c.id;
+    cascades_this_ion_ = 0; // (the copy's cascade streams are its own)
+    rng = stream(ion_index, 0);
+    // A copy is a new path in the trajectory views, starting at the split.
+    mv.parent_track = mv.track;
+    mv.parent_point = CollisionPoint::no_parent;
+    mv.track = ++next_track_;
+    record_point(trajectory, mv, CollisionPoint::Kind::birth);
+    return true;
+  }
 };
 
 void Transporter::record_point(std::vector<CollisionPoint> *trajectory, const Mover &mv,
@@ -2066,6 +2424,7 @@ void Transporter::leave_front(Mover &mv, std::size_t ion_index) {
   const double e = in_units(mv.energy, electron_volt);
   if (mv.is_ion) {
     t_.backscattered += 1;
+    t_.backscattered_w += 1.0;
     t_.backscattered_energy += e;
     if (cfg_.record_exiting_atoms && t_.exits.size() < cfg_.max_exit_records) {
       t_.exits.push_back({'B', ion_index + 1, mv.z, e, 0.0, in_units(mv.y, angstrom),
@@ -2122,6 +2481,7 @@ void Transporter::leave_back(const Mover &mv, std::size_t ion_index) {
   const double e = in_units(mv.energy, electron_volt);
   if (mv.is_ion) {
     t_.transmitted += 1;
+    t_.transmitted_w += 1.0;
     t_.transmitted_energy += e;
   } else {
     t_.transmitted_recoils[mv.tally_element] += 1.0;
@@ -4026,7 +4386,7 @@ void Transporter::start_cascade_2013(const ElementModel &el, std::size_t li, std
   if (restore_rng && !cfg_.bugs.cascade_random_replay) {
     // Fixed: every cascade draws from its own stream.
     LecuyerRandom cascade_rng =
-        make_stream(cfg_.seed, ion_index, static_cast<unsigned>(2 + cascades_this_ion_++));
+        stream(ion_index, static_cast<unsigned>(2 + cascades_this_ion_++));
     recoil_rng_ = &cascade_rng;
     cascade_2013(ion_index, trajectory);
   } else if (restore_rng) {
@@ -4061,7 +4421,8 @@ void Transporter::run_recoil_event_2013(std::size_t ion_index,
   // atom's energy as the transferred energy.
   const ResolvedParticle &rp = m_.sources[ion_index / cfg_.particle_repeat];
   const SourceParticle &sp = rp.particle;
-  LecuyerRandom rng = make_stream(cfg_.seed, ion_index, 0);
+  begin_history();
+  LecuyerRandom rng = stream(ion_index, 0);
   next_track_ = 0;
   details_ = ion_index < cfg_.collision_details_ions;
   const IonStart start = ion_start();
@@ -4111,6 +4472,7 @@ void Transporter::run_recoil_event_2013(std::size_t ion_index,
   if (std::isfinite(primary_stop_x_) && cfg_.bugs.recoil_event_counted_twice) {
     add(t_.ion_stopped, primary_stop_x_, 1.0);
   }
+  end_history();
   ion_summary(ion_index, start);
   t_.ions += 1;
 }
@@ -4135,7 +4497,8 @@ void Transporter::run_ion_2013(std::size_t ion_index, std::vector<CollisionPoint
   recoils_this_ion_ = 0;
   cascades_this_ion_ = 0;
   last_T_eV_ = 0.0;
-  LecuyerRandom rng = make_stream(cfg_.seed, ion_index, 0);
+  begin_history();
+  LecuyerRandom rng = stream(ion_index, 0);
   details_ = ion_index < cfg_.collision_details_ions;
   const IonStart start = ion_start();
   const length_quantity l0 = m_.layers.front().monolayer;
@@ -4192,153 +4555,163 @@ void Transporter::run_ion_2013(std::size_t ion_index, std::vector<CollisionPoint
   double last_b = 0.0;
   double last_s2 = 0.0;
 
-  while (!handed_at_entry) {
-    // NaN never compares below the stop energy or outside the target: the
-    // loop would not end. (Two comparisons per flight.)
-    if (!(mv.energy >= 0.0 * electron_volt) || !std::isfinite(in_units(mv.x, angstrom))) {
-      throw std::runtime_error(
-          "the ion's energy or depth is not a number (E = " + num_text(in_units(mv.energy, electron_volt)) +
-          " eV, x = " + num_text(in_units(mv.x, angstrom)) + " A, direction (" + num_text(mv.cx) + ", " +
-          num_text(mv.cy) + ", " + num_text(mv.cz) + ") after a flight of " + num_text(last_L_A) +
-          " A, electronic loss " + num_text(last_de_eV) + " eV, collision at b = " + num_text(last_b) +
-          ", sin^2(theta/2) = " + num_text(last_s2) + ")");
-    }
-    std::size_t li = m_.layer_index(mv.x);
-    // The ion's stopping power at the start of the flight (EXYZ.txt,
-    // COLLISON.txt and the flight's electronic loss).
-    const common::stopping_power_quantity se = stopping_at(m_.data[0][li].stopping, mv.energy);
-    if (exyz) {
-      // 0x43460b: a record at the start and whenever the energy has dropped
-      // below the next multiple of the interval. A record at the TRIM.IN
-      // energy sets the next one a step lower (Int(E/I) - 1, 0x434745), so
-      // TRIM does not record the first crossing after the start.
-      const double e = in_units(mv.energy, electron_volt);
-      const long step = static_cast<long>(std::floor(e / exyz_interval_eV_));
-      const bool at_start_energy = mv.energy == ion.energy;
-      if (at_start_energy || step < exyz_next_) {
-        record_exyz(ion_index, mv, in_units(se, electron_volt_per_angstrom));
-        exyz_next_ = at_start_energy && cfg_.bugs.exyz_skips_first_step ? step - 1 : step;
+  // Variance reduction (splitting): every copy of a split ion runs this
+  // loop in turn (resume_copy); without it the loop runs once.
+  for (;;) {
+    while (!handed_at_entry) {
+      // NaN never compares below the stop energy or outside the target: the
+      // loop would not end. (Two comparisons per flight.)
+      if (!(mv.energy >= 0.0 * electron_volt) || !std::isfinite(in_units(mv.x, angstrom))) {
+        throw std::runtime_error(
+            "the ion's energy or depth is not a number (E = " + num_text(in_units(mv.energy, electron_volt)) +
+            " eV, x = " + num_text(in_units(mv.x, angstrom)) + " A, direction (" + num_text(mv.cx) + ", " +
+            num_text(mv.cy) + ", " + num_text(mv.cz) + ") after a flight of " + num_text(last_L_A) +
+            " A, electronic loss " + num_text(last_de_eV) + " eV, collision at b = " + num_text(last_b) +
+            ", sin^2(theta/2) = " + num_text(last_s2) + ")");
       }
-    }
-    const energy_quantity e_flight = mv.energy; // at the start of the flight (time, MD events)
-    const length_quantity L = ion_flight_path_2013(mv, li, rng);
-    const energy_quantity de = electronic_loss_2013(mv, li, L, rng, &se);
-    last_L_A = in_units(L, angstrom);
-    last_de_eV = in_units(de, electron_volt);
-    mv.energy -= de;
-    if (mv.energy > ion.energy) mv.energy = ion.energy;
-    if (mv.energy < stop) mv.energy = stop;
-    const double x0 = in_units(mv.x, angstrom);
-    mv.x += L * mv.cx;
-    mv.y += L * mv.cy;
-    mv.zz += L * mv.cz;
-    advance_time(mv, L, e_flight);
-    const double x1 = in_units(mv.x, angstrom);
-    const double de_eV = in_units(de, electron_volt);
-    const bool crosses = !((x0 < w0_ && x1 < w0_) || (x0 > w1_ && x1 > w1_));
-    if (mv.x < 0.0 * angstrom) {
-      if (crosses) {
-        deposit(t_.ionization_by_ion, std::max(x0, 0.0), 0.0, de_eV * (x0 / std::max(x0 - x1, 1e-12)));
-        t_.total_ionization_ion += de_eV * (x0 / std::max(x0 - x1, 1e-12));
+      // Variance reduction: split where the ion first passes a splitting depth.
+      while (vr_split_ && next_split_ < split_A_.size() && in_units(mv.x, angstrom) >= split_A_[next_split_]) {
+        split_history(mv);
       }
-      leave_front(mv, ion_index);
-      record_point(trajectory, mv, CollisionPoint::Kind::exit);
-      finish_exyz();
-      break;
-    }
-    if (mv.x > thickness_) {
-      const double th = in_units(thickness_, angstrom);
-      if (crosses) {
-        const double frac = (th - x0) / std::max(x1 - x0, 1e-12);
-        deposit(t_.ionization_by_ion, x0, th, de_eV * frac);
-        t_.total_ionization_ion += de_eV * frac;
-      }
-      leave_back(mv, ion_index);
-      record_point(trajectory, mv, CollisionPoint::Kind::exit);
-      finish_exyz();
-      break;
-    }
-    li = m_.layer_index(mv.x);
-    const LayerModel &layer = m_.layers[li];
-    const std::size_t j = pick_element(layer, rng);
-    const ElementModel &el = layer.elements[j];
-    const length_quantity p = boost::units::sqrt(rng() / (pi_v * L * layer.density));
-    // The collision sees the energy after the flight's electronic loss.
-    const CollisionPair &pair = m_.data[0][li].pairs[j];
-    const double eps = pair.reduced_energy(mv.energy);
-    last_b = (p / pair.screening_length).value();
-    const auto kin = scatter(pair, mv.energy, eps, last_b);
-    last_s2 = kin.sin2_half_theta;
-    const energy_quantity T = std::min(kin.transferred, mv.energy);
-    double cphi = 1.0;
-    double sphi = 0.0;
-    azimuth(rng, cphi, sphi);
-    turn(mv.cx, mv.cy, mv.cz, kin.cos_projectile, kin.sin_projectile, -cphi, -sphi);
-    mv.energy -= T;
-    record_point(trajectory, mv);
-    const std::uint32_t ion_point = last_point_of(trajectory, mv); // (a cascade may add points after it)
-    if (trajectory != nullptr && !trajectory->empty() && trajectory->back().track == mv.track) {
-      auto &pt = trajectory->back();
-      pt.energy_before_eV = in_units(mv.energy + T, electron_volt);
-      pt.energy_transferred_eV = in_units(T, electron_volt);
-      pt.electronic_loss_eV = in_units(de, electron_volt);
-    }
-    const double T_eV = in_units(T, electron_volt);
-    last_T_eV_ = T_eV;
-
-    // 0x44d4e0: ionization, E2RECOIL (T >= Ed) or ion phonons (T < Ed),
-    // all spread over the flight.
-    if (crosses) {
-      const double a = std::clamp(x0, w0_, w1_);
-      const double b = std::clamp(x1, w0_, w1_);
-      deposit(t_.ionization_by_ion, a, b, de_eV);
-      t_.total_ionization_ion += de_eV;
-      if (T >= el.ed) {
-        deposit(t_.energy_to_recoils, a, b, T_eV);
-        deposit(t_.energy_absorbed[el.tally_index], a, b, T_eV);
-        t_.total_energy_to_recoils += T_eV;
-      } else {
-        deposit(t_.phonons_by_ion, a, b, T_eV);
-        t_.total_phonons_ion += T_eV;
-      }
-    }
-
-    if (in_window(x1)) {
-      if (T < recoil_stop_) {
-        // 0x4575e0 (TRIM books these transfers a second time, as recoil phonons).
-        if (cfg_.bugs.ion_phonons_counted_twice) {
-          add(t_.phonons_by_recoils, x1, T_eV);
-          t_.total_phonons_recoils += T_eV;
-        }
-      } else if (!full) {
-        kp_2013(el, layer, T_eV, x1, ion_index, mv, se);
-      } else {
-        // The primary's direction is turned from the ion's direction after
-        // the collision (DIRCOS with the recoil angle).
-        Mover site = mv;
-        turn(site.cx, site.cy, site.cz, kin.cos_recoil, kin.sin_recoil, cphi, sphi);
-        site.parent_point = last_point_of(trajectory, mv); // (site.track, time, md_mask: the ion's)
-        book_pka(el, x1, layer_damage_energy(layer, T_eV)); // damage models (own tallies only)
-        // Fixed stale-primary bug: a transfer of at most Ed starts no
-        // cascade (it is already in the ion's phonons).
-        if (T > el.ed || cfg_.bugs.stale_primary_energy) {
-          start_cascade_2013(el, li, j, site, T, ion_index, trajectory, rng, restore_rng,
-                             in_units(mv.energy + T, kilo_electron_volt), se);
+      std::size_t li = m_.layer_index(mv.x);
+      // The ion's stopping power at the start of the flight (EXYZ.txt,
+      // COLLISON.txt and the flight's electronic loss).
+      const common::stopping_power_quantity se = stopping_at(m_.data[0][li].stopping, mv.energy);
+      if (exyz) {
+        // 0x43460b: a record at the start and whenever the energy has dropped
+        // below the next multiple of the interval. A record at the TRIM.IN
+        // energy sets the next one a step lower (Int(E/I) - 1, 0x434745), so
+        // TRIM does not record the first crossing after the start.
+        const double e = in_units(mv.energy, electron_volt);
+        const long step = static_cast<long>(std::floor(e / exyz_interval_eV_));
+        const bool at_start_energy = mv.energy == ion.energy;
+        if (at_start_energy || step < exyz_next_) {
+          record_exyz(ion_index, mv, in_units(se, electron_volt_per_angstrom));
+          exyz_next_ = at_start_energy && cfg_.bugs.exyz_skips_first_step ? step - 1 : step;
         }
       }
+      const energy_quantity e_flight = mv.energy; // at the start of the flight (time, MD events)
+      const length_quantity L = ion_flight_path_2013(mv, li, rng);
+      const energy_quantity de = electronic_loss_2013(mv, li, L, rng, &se);
+      last_L_A = in_units(L, angstrom);
+      last_de_eV = in_units(de, electron_volt);
+      mv.energy -= de;
+      if (mv.energy > ion.energy) mv.energy = ion.energy;
+      if (mv.energy < stop) mv.energy = stop;
+      const double x0 = in_units(mv.x, angstrom);
+      mv.x += L * mv.cx;
+      mv.y += L * mv.cy;
+      mv.zz += L * mv.cz;
+      advance_time(mv, L, e_flight);
+      const double x1 = in_units(mv.x, angstrom);
+      const double de_eV = in_units(de, electron_volt);
+      const bool crosses = !((x0 < w0_ && x1 < w0_) || (x0 > w1_ && x1 > w1_));
+      if (mv.x < 0.0 * angstrom) {
+        if (crosses) {
+          deposit(t_.ionization_by_ion, std::max(x0, 0.0), 0.0, de_eV * (x0 / std::max(x0 - x1, 1e-12)));
+          t_.total_ionization_ion += de_eV * (x0 / std::max(x0 - x1, 1e-12));
+        }
+        leave_front(mv, ion_index);
+        record_point(trajectory, mv, CollisionPoint::Kind::exit);
+        finish_exyz();
+        break;
+      }
+      if (mv.x > thickness_) {
+        const double th = in_units(thickness_, angstrom);
+        if (crosses) {
+          const double frac = (th - x0) / std::max(x1 - x0, 1e-12);
+          deposit(t_.ionization_by_ion, x0, th, de_eV * frac);
+          t_.total_ionization_ion += de_eV * frac;
+        }
+        leave_back(mv, ion_index);
+        record_point(trajectory, mv, CollisionPoint::Kind::exit);
+        finish_exyz();
+        break;
+      }
+      li = m_.layer_index(mv.x);
+      const LayerModel &layer = m_.layers[li];
+      const std::size_t j = pick_element(layer, rng);
+      const ElementModel &el = layer.elements[j];
+      const length_quantity p = boost::units::sqrt(rng() / (pi_v * L * layer.density));
+      // The collision sees the energy after the flight's electronic loss.
+      const CollisionPair &pair = m_.data[0][li].pairs[j];
+      const double eps = pair.reduced_energy(mv.energy);
+      last_b = (p / pair.screening_length).value();
+      const auto kin = scatter(pair, mv.energy, eps, last_b);
+      last_s2 = kin.sin2_half_theta;
+      const energy_quantity T = std::min(kin.transferred, mv.energy);
+      double cphi = 1.0;
+      double sphi = 0.0;
+      azimuth(rng, cphi, sphi);
+      turn(mv.cx, mv.cy, mv.cz, kin.cos_projectile, kin.sin_projectile, -cphi, -sphi);
+      mv.energy -= T;
+      record_point(trajectory, mv);
+      const std::uint32_t ion_point = last_point_of(trajectory, mv); // (a cascade may add points after it)
+      if (trajectory != nullptr && !trajectory->empty() && trajectory->back().track == mv.track) {
+        auto &pt = trajectory->back();
+        pt.energy_before_eV = in_units(mv.energy + T, electron_volt);
+        pt.energy_transferred_eV = in_units(T, electron_volt);
+        pt.electronic_loss_eV = in_units(de, electron_volt);
+      }
+      const double T_eV = in_units(T, electron_volt);
+      last_T_eV_ = T_eV;
+
+      // 0x44d4e0: ionization, E2RECOIL (T >= Ed) or ion phonons (T < Ed),
+      // all spread over the flight.
+      if (crosses) {
+        const double a = std::clamp(x0, w0_, w1_);
+        const double b = std::clamp(x1, w0_, w1_);
+        deposit(t_.ionization_by_ion, a, b, de_eV);
+        t_.total_ionization_ion += de_eV;
+        if (T >= el.ed) {
+          deposit(t_.energy_to_recoils, a, b, T_eV);
+          deposit(t_.energy_absorbed[el.tally_index], a, b, T_eV);
+          t_.total_energy_to_recoils += T_eV;
+        } else {
+          deposit(t_.phonons_by_ion, a, b, T_eV);
+          t_.total_phonons_ion += T_eV;
+        }
+      }
+
+      if (in_window(x1)) {
+        if (T < recoil_stop_) {
+          // 0x4575e0 (TRIM books these transfers a second time, as recoil phonons).
+          if (cfg_.bugs.ion_phonons_counted_twice) {
+            add(t_.phonons_by_recoils, x1, T_eV);
+            t_.total_phonons_recoils += T_eV;
+          }
+        } else if (!full) {
+          kp_2013(el, layer, T_eV, x1, ion_index, mv, se);
+        } else {
+          // The primary's direction is turned from the ion's direction after
+          // the collision (DIRCOS with the recoil angle).
+          Mover site = mv;
+          turn(site.cx, site.cy, site.cz, kin.cos_recoil, kin.sin_recoil, cphi, sphi);
+          site.parent_point = last_point_of(trajectory, mv); // (site.track, time, md_mask: the ion's)
+          book_pka(el, x1, layer_damage_energy(layer, T_eV)); // damage models (own tallies only)
+          // Fixed stale-primary bug: a transfer of at most Ed starts no
+          // cascade (it is already in the ion's phonons).
+          if (T > el.ed || cfg_.bugs.stale_primary_energy) {
+            start_cascade_2013(el, li, j, site, T, ion_index, trajectory, rng, restore_rng,
+                               in_units(mv.energy + T, kilo_electron_volt), se);
+          }
+        }
+      }
+      // MD events: the ion's energy may have fallen below an E_c here.
+      if (md_on_ && md_crossing(mv, in_units(e_flight, electron_volt))) {
+        finish_exyz();
+        break; // MD handoff: MD takes the ion from this collision on
+      }
+      if (mv.energy <= stop) {
+        stop_mover(mv, true, ion_index);
+        if (trajectory != nullptr && ion_point < trajectory->size()) (*trajectory)[ion_point].kind = CollisionPoint::Kind::stop;
+        finish_exyz();
+        break;
+      }
     }
-    // MD events: the ion's energy may have fallen below an E_c here.
-    if (md_on_ && md_crossing(mv, in_units(e_flight, electron_volt))) {
-      finish_exyz();
-      break; // MD handoff: MD takes the ion from this collision on
-    }
-    if (mv.energy <= stop) {
-      stop_mover(mv, true, ion_index);
-      if (trajectory != nullptr && ion_point < trajectory->size()) (*trajectory)[ion_point].kind = CollisionPoint::Kind::stop;
-      finish_exyz();
-      break;
-    }
+    if (!vr_split_ || !resume_copy(ion_index, mv, rng, trajectory)) break;
   }
+  end_history();
   ion_summary(ion_index, start);
   t_.ions += 1;
 }
@@ -4356,6 +4729,7 @@ void TrimSimulation::run_block(std::size_t first_ion, std::size_t count, TrimTal
   const bool export_events = exported != nullptr && config_.md_events.enabled();
   const bool export_offsets = exported != nullptr && exports_lattice_offsets(config_);
   if (export_events) tr.set_md_output(&exported->events);
+  tr.set_block(first_ion, count); // (variance reduction: the block's points and pairs)
   for (std::size_t i = first_ion; i < first_ion + count; ++i) {
     if (cancel_.load(std::memory_order_relaxed)) return;
     // Breadcrumb for crash reports: the ion, and the first ion of its block
@@ -4409,6 +4783,22 @@ int TrimSimulation::run() {
   };
   std::map<std::size_t, BlockResult> pending;
   std::size_t next_merge = 0;
+  // Convergence statistics (TrimConfig::statistics; not TRIM): each block's
+  // own statistics, merged in block order with its tallies. A stopping rule
+  // that is met after block B keeps blocks 0..B and drops the rest, so the
+  // result does not depend on the threads either.
+  const bool stats_on = config_.statistics_active();
+  run_start_ = t0;
+  stop_blocks_.store(blocks);
+  converged_.store(false);
+  stopped_early_.store(false);
+  history_.clear();
+  next_history_ions_ = 0.0;
+  std::size_t ions_before = 0;
+  {
+    std::lock_guard<std::mutex> lock(tallies_mutex_);
+    ions_before = tallies_.ions;
+  }
 
   // A GPU backend (TrimConfig::compute) takes every block it can; the CPU
   // workers take the others (cpu_list). Which blocks run where depends only
@@ -4473,7 +4863,7 @@ int TrimSimulation::run() {
   const auto deliver = [&](std::size_t b, BlockResult &&result) {
     std::lock_guard<std::mutex> lock(merge_mutex);
     pending.emplace(b, std::move(result));
-    while (!pending.empty() && pending.begin()->first == next_merge) {
+    while (!pending.empty() && pending.begin()->first == next_merge && next_merge < stop_blocks_.load()) {
       {
         std::lock_guard<std::mutex> tlock(tallies_mutex_);
         tallies_.add(pending.begin()->second.tallies, config_.max_exit_records);
@@ -4482,6 +4872,7 @@ int TrimSimulation::run() {
       if (writers) writers->write(pending.begin()->second.exported);
       pending.erase(pending.begin());
       ++next_merge;
+      if (stats_on) statistics_after_merge(next_merge);
     }
   };
   const auto fail = [&](const char *who) {
@@ -4513,7 +4904,7 @@ int TrimSimulation::run() {
         const std::size_t i = next.fetch_add(1);
         std::size_t b = i;
         if (!use_device) {
-          if (i >= blocks) break;
+          if (i >= blocks || i >= stop_blocks_.load()) break; // (a met stopping rule ends the run)
         } else if (i < cpu_list.size()) {
           b = cpu_list[i];
         } else {
@@ -4529,6 +4920,7 @@ int TrimSimulation::run() {
         const std::size_t first = b * block;
         run_block(first_ion + first, std::min(block, n - first), result.tallies, &activity,
                   writers ? &result.exported : nullptr);
+        if (stats_on) record_block(result.tallies.stats, result.tallies);
         ++done_blocks;
         deliver(b, std::move(result));
       }
@@ -4775,15 +5167,22 @@ int TrimSimulation::run() {
   worker();
   for (auto &t : pool) t.join();
   if (device_thread.joinable()) device_thread.join();
-  // Blocks finished out of order after a cancellation are merged as well.
+  // Blocks finished out of order after a cancellation are merged as well
+  // (not those after a met stopping rule).
+  const std::size_t kept = stop_blocks_.load();
   {
     std::lock_guard<std::mutex> tlock(tallies_mutex_);
-    for (auto &kv : pending) tallies_.add(kv.second.tallies, config_.max_exit_records);
+    for (auto &kv : pending) {
+      if (kv.first < kept) tallies_.add(kv.second.tallies, config_.max_exit_records);
+    }
     transmitted_.store(tallies_.transmitted, std::memory_order_relaxed);
+    if (stopped_early_.load()) completed_.store(tallies_.ions - ions_before);
   }
   if (writers && !error) {
     try {
-      for (auto &kv : pending) writers->write(kv.second.exported);
+      for (auto &kv : pending) {
+        if (kv.first < kept) writers->write(kv.second.exported);
+      }
       writers->finish();
     } catch (...) {
       error = std::current_exception();
@@ -4792,6 +5191,15 @@ int TrimSimulation::run() {
   pending.clear();
   elapsed_seconds_ =
       std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+  if (stats_on && !error) {
+    // The last point of the history, and the rule's verdict on the whole run.
+    const StatisticsReport r = statistics_report();
+    if (history_.empty() || history_.back().ions != r.ions) push_history(r);
+    const auto &st = config_.statistics;
+    if (st.target_relative_error > 0.0 && r.blocks >= 2.0 && r.worst_target(st.targets) <= st.target_relative_error) {
+      converged_.store(true);
+    }
+  }
   if (error) {
     AMCSET_LOG(error) << "SRIM-mode run failed after " << completed_.load() << " particles";
     std::rethrow_exception(error);
@@ -4806,6 +5214,74 @@ int TrimSimulation::run() {
                      << " s";
   }
   return 0;
+}
+
+// ---------------------------------------------------------------------------
+// Convergence statistics (not TRIM)
+// ---------------------------------------------------------------------------
+
+StatisticsReport TrimSimulation::statistics_report() const {
+  StatisticsReport r;
+  {
+    std::lock_guard<std::mutex> lock(tallies_mutex_);
+    r = make_statistics_report(tallies_.stats, in_units(config_.ion.energy, electron_volt), elapsed_seconds_.load());
+  }
+  const auto &st = config_.statistics;
+  r.target_relative_error = st.target_relative_error;
+  if (st.target_relative_error > 0.0) r.targets = st.targets;
+  r.converged = converged_.load();
+  r.stopped_early = stopped_early_.load();
+  r.notes = vr_notes_;
+  return r;
+}
+
+std::vector<ConvergencePoint> TrimSimulation::convergence_history() const {
+  std::lock_guard<std::mutex> lock(tallies_mutex_);
+  return history_;
+}
+
+void TrimSimulation::push_history(const StatisticsReport &r) {
+  ConvergencePoint p;
+  p.ions = r.ions;
+  p.seconds = r.seconds;
+  for (const auto &q : r.quantities) p.relative_error.push_back(q.relative_error);
+  for (const auto &q : r.profiles) p.relative_error.push_back(q.relative_error);
+  std::lock_guard<std::mutex> lock(tallies_mutex_);
+  history_.push_back(std::move(p));
+}
+
+void TrimSimulation::statistics_after_merge(std::size_t merged_blocks) {
+  // Called in block order (under run()'s merge lock): every decision here
+  // depends only on the blocks merged so far.
+  const auto &st = config_.statistics;
+  double ions = 0.0, blocks = 0.0;
+  {
+    std::lock_guard<std::mutex> lock(tallies_mutex_);
+    ions = static_cast<double>(tallies_.ions);
+    blocks = tallies_.stats.blocks;
+  }
+  const bool history = blocks >= 2.0 && ions >= next_history_ions_;
+  const bool rule = st.target_relative_error > 0.0 && ions >= static_cast<double>(st.min_ions) &&
+                    blocks >= static_cast<double>(StatisticsOptions::min_blocks);
+  if (!history && !rule) return;
+  const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - run_start_).count();
+  StatisticsReport r;
+  {
+    std::lock_guard<std::mutex> lock(tallies_mutex_);
+    r = make_statistics_report(tallies_.stats, in_units(config_.ion.energy, electron_volt), seconds);
+  }
+  if (history) {
+    push_history(r);
+    // About 20 points per decade of ions.
+    next_history_ions_ = std::max(ions + 1.0, ions * 1.122);
+  }
+  if (rule && r.worst_target(st.targets) <= st.target_relative_error) {
+    converged_.store(true);
+    if (merged_blocks < stop_blocks_.load()) {
+      stopped_early_.store(true);
+      stop_blocks_.store(merged_blocks);
+    }
+  }
 }
 
 Tallies TrimSimulation::snapshot_tallies() const {

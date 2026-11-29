@@ -90,6 +90,15 @@ public:
       apply(what, [&](config::RunConfig &c) { set(c, v); }, id);
     }));
   }
+  //! A floating-point spin box (e.g. a percentage).
+  void dspin(QDoubleSpinBox *w, const QString &what, std::function<double(const config::RunConfig &)> get,
+             std::function<void(config::RunConfig &, double)> set) {
+    const int id = next_id_++;
+    refreshers_.push_back([w, get](const config::RunConfig &c) { w->setValue(get(c)); });
+    connect(w, &QDoubleSpinBox::valueChanged, this, guarded(nullptr, what, [this, what, set, id](double v) {
+      apply(what, [&](config::RunConfig &c) { set(c, v); }, id);
+    }));
+  }
   //! Anything else that only needs refreshing.
   void custom(std::function<void(const config::RunConfig &)> refresh) { refreshers_.push_back(std::move(refresh)); }
 

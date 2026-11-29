@@ -414,6 +414,10 @@ void RunController::finish() {
                        .arg(cr.cpu_blocks);
       }
       for (const auto &l : cr.lines()) compute_lines_ << QString::fromStdString(l);
+      // Standard errors and the stopping rule (statistics; the CLI's lines too).
+      if (config_.trim.statistics_active()) {
+        for (const auto &l : trim_->statistics_report().lines()) compute_lines_ << QString::fromStdString(l);
+      }
     }
     if (!dir.isEmpty()) message += tr(" Output files in %1.").arg(QFileInfo(dir).absoluteFilePath());
   }

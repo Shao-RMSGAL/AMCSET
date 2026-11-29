@@ -159,6 +159,14 @@ std::string unsupported_reason(const TrimConfig &c) {
            std::to_string(max_exyz_per_block / AMK_BLOCK_IONS) + " on a GPU; writing that many records, not the "
            "transport, would take the time)";
   }
+  if (c.variance_reduction.any()) {
+    return "variance reduction (variance_reduction) runs on the CPU only (the GPU kernel has the trim2013 "
+           "transport without weights, copies or quasi-random draws)";
+  }
+  if (c.statistics.active()) {
+    return "the convergence statistics (statistics) are computed on the CPU only (they need every block's "
+           "tallies, which the GPU merges on the device)";
+  }
   if (c.trajectory_ions == TrimConfig::all_ions) {
     return "trajectories of every ion are recorded on the CPU only (writing the points, not the transport, takes "
            "the time)";
@@ -522,6 +530,8 @@ void unpack_block(const KernelInput &in, const double *T, const double *lists, t
   t.ions = static_cast<std::size_t>(S[AMK_S_IONS]);
   t.backscattered = static_cast<std::size_t>(S[AMK_S_BACKSCATTERED]);
   t.transmitted = static_cast<std::size_t>(S[AMK_S_TRANSMITTED]);
+  t.backscattered_w = S[AMK_S_BACKSCATTERED];
+  t.transmitted_w = S[AMK_S_TRANSMITTED];
   if (lists == nullptr) return;
   const auto n_pos = static_cast<std::size_t>(S[AMK_S_POSITIONS]);
   for (std::size_t i = 0; i < n_pos; ++i) {
