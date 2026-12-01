@@ -6,7 +6,7 @@ it is short on purpose and links to the details. Directory-specific rules
 live in `CLAUDE.md` files next to the code (`common/`, `common/src/trim/`,
 `gui/`, `cli/`, `test/`, `tools/`); they are loaded when you work there.
 
-State of this file: AMCSET 1.0.1, 2026-11-27.
+State of this file: AMCSET 1.1.0, 2026-11-30.
 
 ---
 
@@ -396,7 +396,7 @@ in **`docs/HOWTO.md`**.
 
 ---
 
-## 8. Current state (2026-11-27)
+## 8. Current state (2026-11-30)
 
 - **Git:** branch `develop` (remote `git@github.com:Shao-RMSGAL/AMCSET.git`).
   Everything up to the 1.0 release files and the validation review is
@@ -421,6 +421,12 @@ in **`docs/HOWTO.md`**.
   `--recoil`, GUI; particle sources in the crystal transport), the GUI's
   absolute output folder, and the crystal database (CHANGELOG.md). The
   trim2013 transport is unchanged, so the TRIM validation still holds.
+- **1.1.0 (merged into `main` and tagged `v1.1.0` on 2026-11-30):** the
+  GPU backends, the convergence statistics and stopping rule, variance
+  reduction (opt-in) and the polycrystal additions (CHANGELOG.md). With
+  variance reduction off the trim2013 tallies are unchanged (no exact-tally
+  expectation in `trim_test.cpp` changed since 1.0.1), so the TRIM
+  validation still holds.
 - **Last full validation:** `build/trim_validation/trim3/analysis.txt` on the
   workstation (75 units, 161 TRIM runs, 704 AMCSET runs), summarised in
   `docs/VALIDATION.md` §2.2.

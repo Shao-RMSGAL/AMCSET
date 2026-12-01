@@ -58,6 +58,11 @@
   <releases>
     <release version="@PROJECT_VERSION@" date="@AMCSET_RELEASE_DATE@">
       <description>
+        <p>GPU backends for SRIM mode (OpenCL, HIP, CUDA, Kokkos); convergence statistics with standard errors and a rule that stops a run when it has converged; optional variance reduction; polycrystals: low-angle boundaries in registry, a grain summary, per-grain results, an editor in the GUI and the whole beam spot in the path views.</p>
+      </description>
+    </release>
+    <release version="1.0.1" date="2026-11-27">
+      <description>
         <p>A recoil atom (PKA) inside the target, random seeds, a database of 122 crystals, an automatic target depth that shrinks to the ions; fixes: missing MD crossing events in the crystal transport, GUI results no longer written to the working directory.</p>
       </description>
     </release>
