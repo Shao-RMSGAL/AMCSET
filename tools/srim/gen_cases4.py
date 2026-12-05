@@ -19,7 +19,7 @@
 Usage: python gen_cases4.py <atomdata.json> <out_dir>
   atomdata.json is written by gen_cases.py (step 1 of tools/srim/README.md);
   out_dir (normally <SRIM>/_amcset/trim_cases4) is replaced. Run the cases with
-  run_trim_cases3.ps1 -CaseSet trim_cases4 -OutSet trim4 (results in results/trim4).
+  run_trim_cases.ps1 -CaseSet trim_cases4 -OutSet trim4 (results in results/trim4).
 
 Ni ions in Fe, Ni, Mo and Si at 1-11.5 MeV (where SRIM-2013's Ni stopping is up
 to 40 % below Co's and Cu's), with Co and Cu ions as controls; quick

@@ -19,7 +19,7 @@
 Usage: python gen_cases3.py <atomdata.json> <out_dir>
   atomdata.json is written by gen_cases.py (step 1 of tools/srim/README.md);
   out_dir (normally <SRIM>/_amcset/trim_cases3) is replaced. Run the cases with
-  run_trim_cases3.bat (results in results/trim3) and the TRIM.DAT recoil cases
+  run_trim_cases.ps1 -CaseSet trim_cases3 -OutSet trim3 (results in results/trim3) and the TRIM.DAT recoil cases
   that TRIM holds with a message box with run_held_cases.bat.
 """
 import json, math, os, random, shutil, sys

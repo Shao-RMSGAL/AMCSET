@@ -60,10 +60,12 @@ PROFILES = [('vacancies', 'Vacancy profile (χ² per bin)'), ('ion ranges', 'Ion
 
 
 def z_values(data, quantity):
+    """(z, unit) of one quantity, without ties (no scatter on either side, e.g. no transmitted ion in
+    either program): those are z = 0 by construction and are left out, as in analyze.py's KS test."""
     out = []
     for name, unit in data.items():
         q = unit.get('quantities', {}).get(quantity)
-        if q and q.get('z') is not None and math.isfinite(q['z']):
+        if q and q.get('z') is not None and math.isfinite(q['z']) and (q.get('trim_sd') or q.get('amcset_sd')):
             out.append((q['z'], name))
     return out
 

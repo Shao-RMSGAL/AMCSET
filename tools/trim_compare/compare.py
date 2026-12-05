@@ -27,8 +27,10 @@ produced them. AMCSET_DIR is the output directory of
 summary.json).
 
 The script prints one table of quantities (TRIM, AMCSET, relative
-difference). Vacancies and replacements are integrated from the depth
-tables, because TRIM rounds the totals in VACANCY.txt to integers.
+difference). Vacancies, replacements and the energy shares are integrated
+from the depth tables on both sides (TRIM rounds the totals in VACANCY.txt
+to integers, and the tables hold only the depth window, in TRIM's
+single-precision sums); AMCSET's summary.json totals are the fallback.
 With --tolerance, the exit status is 1 if any of the headline quantities
 (mean range, straggling, vacancies) differ by more than PCT percent.
 """
@@ -36,6 +38,7 @@ import argparse
 import json
 import math
 import os
+import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -79,12 +82,23 @@ def energy_percent(case, column, e0_ev):
 
 
 def sputtered_count(trim_dir):
-    """Number of sputtered atoms listed in TRIM's SPUTTER.txt (0 if none)."""
+    """Number of sputtered atoms listed in TRIM's SPUTTER.txt (0 if none).
+
+    TRIM writes the ion number right after the S in a field of five, so from ion
+    10000 on there is no space between them ("S12345 26 ..."); both forms count."""
     path = os.path.join(trim_dir, 'SPUTTER.txt')
     if not os.path.exists(path):
         return 0
+    rec = re.compile(r'S\s*\d+\s+\d+\s')
     with open(path, errors='replace') as f:
-        return sum(1 for line in f if line.startswith('S ') and len(line.split()) >= 9)
+        return sum(1 for line in f if rec.match(line))
+
+
+def round_sig(value, digits):
+    """value rounded to digits significant digits, as TRIM prints it (None stays None)."""
+    if value is None or not math.isfinite(value) or value == 0:
+        return value
+    return round(value, digits - 1 - int(math.floor(math.log10(abs(value)))))
 
 
 def collect(trim_dir, amcset_dir):
@@ -99,10 +113,20 @@ def collect(trim_dir, amcset_dir):
     def add(name, trim_value, amcset_value, headline=False):
         rows.append((name, trim_value, amcset_value, headline))
 
-    add('mean projected range (A)', r['range'], a['range']['mean_A'], True)
-    add('range straggling (A)', r['straggling'], a['range']['straggling_A'], True)
-    add('lateral range (A)', r['lateral_range'], a['range']['lateral_A'])
-    add('radial range (A)', r['radial_range'], a['range']['radial_A'])
+    # TRIM prints the range moments with four significant digits in RANGE.txt
+    # ("106.0E+03") and the mean range with five in TDATA.txt ("10598.E+01").
+    # Where the runs scatter less than that resolution, every TRIM run prints
+    # the same rounded number (1 MeV H in Ti: 106000 for 105980): the mean
+    # range is taken from TDATA.txt where it is there, and AMCSET's values are
+    # rounded to the digits TRIM printed, so that both have the same resolution.
+    t_range, range_digits = r['range'], 4
+    td_range = case.get('tdata', {}).get('range')
+    if td_range:
+        t_range, range_digits = td_range, 5
+    add('mean projected range (A)', t_range, round_sig(a['range']['mean_A'], range_digits), True)
+    add('range straggling (A)', r['straggling'], round_sig(a['range']['straggling_A'], 4), True)
+    add('lateral range (A)', r['lateral_range'], round_sig(a['range']['lateral_A'], 4))
+    add('radial range (A)', r['radial_range'], round_sig(a['range']['radial_A'], 4))
     add('skewness', r['skewness'], a['range']['skewness'])
     add('kurtosis', r['kurtosis'], a['range']['kurtosis'])
     ions = r['ions'] or 1
@@ -122,17 +146,35 @@ def collect(trim_dir, amcset_dir):
     if os.path.exists(a_tab):
         a_vac = integrated_vacancies({'vacancy': trimout.read_vacancy(a_tab)})[0]
     add('vacancies / ion', vac, a_vac, True)
-    # The totals in VACANCY.txt's header (TRIM rounds them to integers; its
-    # depth table does not always add up to them).
+    # The totals in VACANCY.txt's header (its depth table does not always add up
+    # to them). TRIM prints them as integers ("= 150 /Ion") and AMCSET with six
+    # digits, so AMCSET's value is rounded the same way before the comparison:
+    # otherwise TRIM's rounding (up to 0.5) shows as a difference in large runs.
     if os.path.exists(a_tab):
         a_hdr = trimout.read_vacancy(a_tab)
         t_hdr = case['vacancy']
         if t_hdr.get('total_displacements_per_ion') and t_hdr['total_displacements_per_ion'] >= 100:
-            add('vacancies / ion (header)', t_hdr['total_vacancies_per_ion'], a_hdr['total_vacancies_per_ion'])
+            rnd = lambda v: float(round(v)) if v is not None else None
+            add('vacancies / ion (header)', t_hdr['total_vacancies_per_ion'],
+                rnd(a_hdr['total_vacancies_per_ion']))
             add('displacements / ion (header)', t_hdr['total_displacements_per_ion'],
-                a_hdr['total_displacements_per_ion'])
+                rnd(a_hdr['total_displacements_per_ion']))
+    # The replacement and energy quantities are integrated from AMCSET's own
+    # depth tables, as TRIM's are: the tables hold only what falls inside the
+    # depth window (not, e.g., the loss of an ion's last flight out through the
+    # surface) and carry TRIM's single-precision sums; summary.json's totals do
+    # neither. The totals are the fallback for runs without the TRIM files.
+    a_case = {}
+    for key, name in (('ioniz', 'IONIZ.txt'), ('phonon', 'PHONON.txt'), ('e2recoil', 'E2RECOIL.txt'),
+                      ('novac', 'NOVAC.txt')):
+        if os.path.exists(os.path.join(amcset_dir, name)):
+            a_case[key] = trimout.read_columns(os.path.join(amcset_dir, name), 2)
     if repl is not None and not case['vacancy']['kp_mode']:
-        add('replacements / ion', repl, a['per_ion']['replacements'])
+        a_repl = a['per_ion']['replacements']
+        novac = a_case.get('novac')
+        if novac and len(novac) > 1:
+            a_repl = sum(trimout.integrate(novac[0], c) for c in novac[1:])
+        add('replacements / ion', repl, a_repl)
     sput = sputtered_count(trim_dir)
     if sput:
         add('sputtering yield (atoms/ion)', sput / ions,
@@ -141,16 +183,19 @@ def collect(trim_dir, amcset_dir):
     phon = energy_percent(case, 'phonon', e0)
     e2r = energy_percent(case, 'e2recoil', e0)
     ep = a['energy_percent']
+    a_ioniz = energy_percent(a_case, 'ioniz', e0) or [ep['ionization_ion'], ep['ionization_recoils']]
+    a_phon = energy_percent(a_case, 'phonon', e0) or [ep['phonons_ion'], ep['phonons_recoils']]
+    a_e2r = energy_percent(a_case, 'e2recoil', e0) or [ep['to_recoils_from_ion']]
     if ioniz:
-        add('ionization by ion (%)', ioniz[0], ep['ionization_ion'])
-        if len(ioniz) > 1:
-            add('ionization by recoils (%)', ioniz[1], ep['ionization_recoils'])
+        add('ionization by ion (%)', ioniz[0], a_ioniz[0])
+        if len(ioniz) > 1 and len(a_ioniz) > 1:
+            add('ionization by recoils (%)', ioniz[1], a_ioniz[1])
     if phon:
-        add('phonons by ion (%)', phon[0], ep['phonons_ion'])
-        if len(phon) > 1:
-            add('phonons by recoils (%)', phon[1], ep['phonons_recoils'])
+        add('phonons by ion (%)', phon[0], a_phon[0])
+        if len(phon) > 1 and len(a_phon) > 1:
+            add('phonons by recoils (%)', phon[1], a_phon[1])
     if e2r:
-        add('energy to recoils (%)', e2r[0], ep['to_recoils_from_ion'])
+        add('energy to recoils (%)', e2r[0], a_e2r[0])
     return rows
 
 

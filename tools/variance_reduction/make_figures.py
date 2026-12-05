@@ -16,8 +16,8 @@
 
 """The measured figures of docs/STATISTICS.md, from vr_experiments.py's outputs.
 
-    python tools/variance_reduction/make_figures.py [--grid build/variance_reduction/grid]
-        [--stop build/variance_reduction/stop] [--history build/variance_reduction/history]
+    python tools/variance_reduction/make_figures.py [--grid validation/statistics/grid]
+        [--stop validation/statistics/stop] [--history validation/statistics/history]
         [--out docs/statistics/figures]
 
 Draws vrf.svg (variance reduction per ion, case x method), bias.svg (the z
@@ -123,7 +123,7 @@ def fig_vrf(rows, out):
     fig.suptitle("Variance reduction per ion against plain sampling (12–48 runs per cell)" + chr(10) +
                  "* from the scatter of the runs (±30–60 %); roulette with TRIM's stale primary energy fixed",
                  color=INK, fontsize=11.5, x=0.02, ha="left")
-    fig.savefig(out / "vrf.svg", bbox_inches="tight")
+    fig.savefig(out / "vrf.svg", bbox_inches="tight", metadata={"Date": None})
     plt.close(fig)
 
 
@@ -159,7 +159,7 @@ def fig_bias(rows, out):
     fig.suptitle("Bias: z of every quantity of every case against plain sampling; line: Student's t "
                  "(what unbiased methods give)", color=INK, fontsize=11.5, x=0.02, ha="left")
     fig.tight_layout()
-    fig.savefig(out / "bias.svg", bbox_inches="tight")
+    fig.savefig(out / "bias.svg", bbox_inches="tight", metadata={"Date": None})
     plt.close(fig)
 
 
@@ -184,7 +184,7 @@ def fig_calibration(rows, out):
     ax.set_ylim(0, 2.2)
     ax.set_title("The reported standard errors against the scatter of independent runs (every case and quantity); "
                  "band: 90 % range for 12 runs; bar: median", fontsize=10, loc="left")
-    fig.savefig(out / "calibration.svg", bbox_inches="tight")
+    fig.savefig(out / "calibration.svg", bbox_inches="tight", metadata={"Date": None})
     plt.close(fig)
 
 
@@ -217,7 +217,7 @@ def fig_convergence(history_dir, out):
     fig.suptitle("Convergence history of one run (statistics.enabled): every error falls as 1/√N",
                  color=INK, fontsize=11.5, x=0.02, ha="left")
     fig.tight_layout()
-    fig.savefig(out / "convergence.svg", bbox_inches="tight")
+    fig.savefig(out / "convergence.svg", bbox_inches="tight", metadata={"Date": None})
     plt.close(fig)
 
 
@@ -245,15 +245,15 @@ def fig_stopping(stop_dir, out):
     axes[1].set_xlabel("(stopped run − reference) / combined SE")
     axes[1].set_title("band: ±1.96 (95 % of runs if the errors are right)", fontsize=10, loc="left")
     fig.tight_layout()
-    fig.savefig(out / "stopping.svg", bbox_inches="tight")
+    fig.savefig(out / "stopping.svg", bbox_inches="tight", metadata={"Date": None})
     plt.close(fig)
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--grid", default="build/variance_reduction/grid")
-    p.add_argument("--stop", default="build/variance_reduction/stop")
-    p.add_argument("--history", default="build/variance_reduction/history")
+    p.add_argument("--grid", default="validation/statistics/grid")
+    p.add_argument("--stop", default="validation/statistics/stop")
+    p.add_argument("--history", default="validation/statistics/history")
     p.add_argument("--out", default="docs/statistics/figures")
     a = p.parse_args()
     out = Path(a.out)

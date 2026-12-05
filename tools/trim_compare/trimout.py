@@ -120,6 +120,9 @@ def read_sputter_like(path):
         return recs
     for line in _read(path):
         p = line.split()
+        # From ion 10000 on TRIM writes the kind and the ion number without a space ("S12345").
+        if p and len(p[0]) > 1 and p[0][0] in 'BTS' and p[0][1:].isdigit():
+            p = [p[0][0], p[0][1:]] + p[1:]
         if len(p) >= 10 and p[0] in ('B', 'T', 'S') and p[1].isdigit():
             try:
                 recs.append({'kind': p[0], 'ion': int(p[1]), 'z': int(p[2]), 'energy_eV': float(p[3]),

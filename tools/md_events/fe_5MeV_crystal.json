@@ -1,0 +1,155 @@
+{
+  "mode": "srim",
+  "title": "Fe 5 MeV -> Fe (crystal)",
+  "ion": {
+    "element": "Fe",
+    "mass": "55.935 amu",
+    "energy": "5 MeV",
+    "angle": "0.0 deg"
+  },
+  "layers": [
+    {
+      "name": "Fe",
+      "thickness": "20 um",
+      "gas": false,
+      "compound_correction": 1.0,
+      "elements": [
+        {
+          "element": "Fe",
+          "stoichiometry": 1.0,
+          "mass": "55.847 amu",
+          "Ed": "40 eV",
+          "Eb": "0 eV",
+          "Es": "4.34 eV"
+        }
+      ],
+      "crystal": {
+        "structure": "bcc",
+        "a": "2.859 A",
+        "sublattices": [
+          "Fe"
+        ],
+        "orientation": {
+          "surface": [
+            1,
+            1,
+            1
+          ],
+          "reference": [
+            1,
+            -1,
+            0
+          ]
+        },
+        "temperature": "300.0 K"
+      }
+    }
+  ],
+  "ions": 40,
+  "seed": 20261126,
+  "threads": 0,
+  "damage": "full-cascade",
+  "stopping": {
+    "model": "srim",
+    "table": ""
+  },
+  "srim_data": "",
+  "physics": {
+    "transport": "crystal",
+    "pair_potentials": "none",
+    "scattering": "magic",
+    "electronic_straggling": true,
+    "straggling_distribution": "truncated-gaussian",
+    "free_flight_path": true,
+    "min_energy_transfer": "2 eV",
+    "final_energy": "1 eV",
+    "ion_stop_energy": "0 eV",
+    "recoil_stop_energy": "0 eV",
+    "max_impact_parameter_ws": 0.0,
+    "kp_subtract_binding_energy": false,
+    "surface_atom_depth": "0 A",
+    "max_recoils_per_ion": 0,
+    "fast_math": false,
+    "bethe_bloch": {
+      "effective_charge": true,
+      "density_effect": true
+    },
+    "trim_bugs": "trim"
+  },
+  "output": {
+    "directory": "fe_5MeV_crystal",
+    "depth_window": [
+      "0 A",
+      "6 um"
+    ],
+    "bins": 300,
+    "range_3d": true,
+    "exit_lists": true,
+    "max_exit_records": 1000000,
+    "collision_details": 0,
+    "collision_recoils": false,
+    "trajectories": "all",
+    "trim_single_precision": true,
+    "files": {
+      "formats": [
+        "trim",
+        "json"
+      ],
+      "number_format": {
+        "notation": "general",
+        "digits": 12,
+        "uppercase": true
+      },
+      "csv": {
+        "delimiter": ",",
+        "comments": true
+      },
+      "json": {
+        "pretty": true
+      },
+      "parquet": {
+        "units_in_names": false
+      }
+    },
+    "md_events": {
+      "file": "events.csv",
+      "E_c": [
+        "0.5 keV",
+        "1 keV",
+        "2 keV",
+        "5 keV",
+        "10 keV",
+        "20 keV",
+        "50 keV"
+      ],
+      "E_min": "40 eV",
+      "mode": "record"
+    },
+    "trajectory_file": {
+      "file": "births.csv",
+      "points": "births",
+      "min_energy": "0 eV"
+    }
+  },
+  "native": {
+    "electron": false,
+    "damage_cascade": true,
+    "screening_model": "thomas-fermi",
+    "electronic_stopping_model": "zbl",
+    "custom_electronic_coefficient": 1.0,
+    "custom_electronic_exponent": 100.0,
+    "custom_recoil_electronic_coefficient": 1.0,
+    "custom_recoil_electronic_exponent": 100.0,
+    "custom_nuclear_screening_scale": 1.0,
+    "ion_stop_energy": "40 eV",
+    "displacement_energy": "40 eV",
+    "electron_stop_energy": "40 eV",
+    "angle_divisors": 1000,
+    "flying_distances": 1000,
+    "range": "0 A",
+    "bins": 100,
+    "per_bombardment_output": false,
+    "electron_screening_table": "common/assets/electron_screening_parameters.csv",
+    "mott_table": "common/assets/mott_scattering_parameters.csv"
+  }
+}

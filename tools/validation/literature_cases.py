@@ -145,6 +145,9 @@ def lindhard_yield(e_keV, z, k):
 # --- running AMCSET ----------------------------------------------------------------
 
 
+THREADS = 0  # --threads: worker threads of each AMCSET run (0: all cores)
+
+
 def run(exe, scenario, work, extra=()):
     """Run a scenario (cached in work/), return its summary.json."""
     work.mkdir(parents=True, exist_ok=True)
@@ -155,7 +158,8 @@ def run(exe, scenario, work, extra=()):
                                   files={"formats": ["trim"]})
         sc = work / "scenario.json"
         sc.write_text(json.dumps(scenario, indent=1), encoding="utf-8")
-        r = subprocess.run([str(exe), "run", str(sc), "-q", *extra], capture_output=True, text=True)
+        threads = ("-j", str(THREADS)) if THREADS else ()   # results do not depend on it
+        r = subprocess.run([str(exe), "run", str(sc), "-q", *extra, *threads], capture_output=True, text=True)
         if r.returncode != 0 or not summary.exists():
             sys.exit(f"{work}: amcset failed\n{r.stdout}\n{r.stderr}")
     return json.loads(summary.read_text(encoding="utf-8"))
@@ -698,7 +702,10 @@ def main():
     ap.add_argument("--out", required=True, type=Path)
     ap.add_argument("--only", default=",".join(CASES))
     ap.add_argument("--seeds", type=int, default=4)
+    ap.add_argument("--threads", type=int, default=0, help="worker threads of each AMCSET run (default: all cores)")
     a = ap.parse_args()
+    global THREADS
+    THREADS = a.threads
     runs = a.out / "runs"
     lines = [f"AMCSET against measurements (tools/validation/literature_cases.py, {a.seeds} seeds)", ""]
     for name in a.only.split(","):

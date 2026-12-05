@@ -22,14 +22,17 @@ the validation scripts. Unlike the other tools this one needs matplotlib
     python tools/validation/make_figures.py [--exe build/Release/amcset.exe] [--only NAME,...]
 
 Inputs (defaults relative to the repository root; each figure is skipped with a
-message when its input is missing):
-  build/validation/literature/   literature_cases.py: results.json, ranges.csv, sputtering.csv
+message when its input is missing). The results kept in the repository
+(validation/, see validation/README.md):
+  validation/literature/         literature_cases.py: results.json, ranges.csv, sputtering.csv
+  validation/trim/               analysis.json of the TRIM comparison (--trim)
+  validation/trim_2026-11/trim4_nickel/  fix_effect.txt (--nickel)
+  validation/damage_models/      eb0/damage_functions.csv, mitsi2023/comparison.txt
+  validation/crystal/calibration/  results.txt
+and the larger per-measurement files, which stay in build/ (regenerated in a minute):
   build/validation/stopping/     stopping_reference.py: iaea_ratios.csv
   build/validation/table_scan/   srim_table_scan.py: ratios.csv
   build/validation/sources/data/ NIST pstar_*.txt, astar_*.txt
-  build/trim_validation/         trim3/analysis.json, trim4/analysis.json, trim4_nickel/fix_effect.txt
-  build/damage_models/           eb0/damage_functions.csv, mitsi2023/comparison.txt
-  build/crystal_calibration/     results.txt
 and `amcset stopping` (--exe, with its DLLs on PATH) for stopping curves.
 Output: docs/validation/figures/<name>.svg
 """
@@ -195,8 +198,8 @@ class Inputs:
     def scan(self):
         return read_csv(self.need(self.a.scan / "ratios.csv"))
 
-    def trim(self, name):
-        return json.loads(self.need(self.a.trim / name / "analysis.json").read_text(encoding="utf-8"))
+    def trim(self):
+        return json.loads(self.need(self.a.trim / "analysis.json").read_text(encoding="utf-8"))
 
     def table(self, ion, target, lo, hi, model="srim", fix=False, density=None):
         import stopping_reference as sr
@@ -227,15 +230,10 @@ def pct(v, p):
 @figure("overview")
 def fig_overview(inp):
     rows = []  # (label, group, values)
-    tr = inp.trim("trim3")
-    import doc_tables
-    vals = []
-    for q, _ in doc_tables.QUANTITIES:
-        for u in tr.values():
-            v = u["quantities"].get(q)
-            if v and v.get("diff_percent") is not None and v["trim"]:
-                vals.append(v["amcset"] / v["trim"])
-    rows.append(("TRIM.exe: 1189 quantities, 75 inputs", "Against TRIM.exe", vals))
+    tr = inp.trim()
+    means = [x for _, _, xs in trim_comparisons(tr, "z") for x, _ in xs]
+    vals = [x["amcset"] / x["trim"] for x in means if x["trim"]]  # a TRIM value of 0 has no ratio
+    rows.append((f"TRIM: {len(means)} means, {len(tr)} inputs", "Against TRIM.exe", vals))
     pub = inp.lit()["published_srim"]
     rows.append(("Published SRIM runs (vacancies)", "Against TRIM.exe", [r["vacancies"] / r["paper_vacancies"] for r in pub]))
     ia = inp.iaea()
@@ -277,12 +275,37 @@ def fig_overview(inp):
 # 1. TRIM.exe
 # =========================================================================================
 
+def trim_comparisons(tr, key):
+    """[(quantity, label, [(entry, unit)])] of analysis.json, chosen as analyze.py chooses its pooled
+    numbers ('all z' in analysis.txt), so the figures count what the text quotes: every quantity
+    except the header totals (they repeat vacancies / ion) and without ties (no scatter in either
+    program, z = 0 by construction). key: 'z' (means) or 'z_sd' (run-to-run scatter)."""
+    import doc_tables
+    labels = dict(doc_tables.QUANTITIES)
+    labels.update({"radial range (A)": "Radial range", "skewness": "Range skewness", "kurtosis": "Range kurtosis"})
+    dup = ("vacancies / ion (header)", "displacements / ion (header)")
+    order = []
+    for u in tr.values():
+        for q in u["quantities"]:
+            if q not in order and q not in dup:
+                order.append(q)
+    out = []
+    for q in order:
+        xs = [(u["quantities"][q], name) for name, u in tr.items()
+              if (x := u["quantities"].get(q)) and x.get(key) is not None and math.isfinite(x[key])
+              and (x.get("trim_sd") or x.get("amcset_sd"))]
+        if xs:
+            out.append((q, labels.get(q, q), xs))
+    return out
+
+
 @figure("trim_z")
 def fig_trim_z(inp):
-    import doc_tables
-    tr = inp.trim("trim3")
-    zs = [z for q, _ in doc_tables.QUANTITIES for z, _ in doc_tables.z_values(tr, q)]
-    fig, (a, b) = plt.subplots(1, 2, figsize=(9.0, 3.6), gridspec_kw={"width_ratios": [1, 1.25]})
+    tr = inp.trim()
+    rows = trim_comparisons(tr, "z")
+    zs = [x["z"] for _, _, xs in rows for x, _ in xs]
+    fig, (a, b) = plt.subplots(1, 2, figsize=(9.0, 3.9), gridspec_kw={"width_ratios": [1, 1.25]})
+    fig.subplots_adjust(wspace=0.62)  # room for the quantity names between the panels
     bins = [x * 0.5 - 4.0 for x in range(17)]
     a.hist(zs, bins=bins, color=BLUE, edgecolor=SURF, linewidth=1.5)
     xs = [x / 20.0 - 4.0 for x in range(161)]
@@ -290,12 +313,11 @@ def fig_trim_z(inp):
     a.set_xlabel("z  (AMCSET − TRIM.exe, in standard errors)")
     a.set_ylabel("comparisons")
     a.set_title(f"All {len(zs)} comparisons against a normal distribution")
-    a.text(-3.9, a.get_ylim()[1] * 0.9, "line: normal distribution\nN(0, 1) for the same count", color=INK2, fontsize=7.5,
-           va="top")
+    a.text(0.03, 0.97, "line: N(0, 1)", color=INK2, fontsize=7.5, va="top", transform=a.transAxes)
     labels = []
-    for i, (q, label) in enumerate(doc_tables.QUANTITIES):
-        z = [v for v, _ in doc_tables.z_values(tr, q)]
-        y = len(doc_tables.QUANTITIES) - 1 - i
+    for i, (_, label, xs) in enumerate(rows):
+        z = [x["z"] for x, _ in xs]
+        y = len(rows) - 1 - i
         b.plot(z, [y] * len(z), "o", color=BLUE, ms=3.6, alpha=0.55, mew=0)
         labels.append(label)
     b.axvspan(-2, 2, color=BAND, zorder=0, lw=0)
@@ -307,13 +329,56 @@ def fig_trim_z(inp):
     b.grid(axis="y", visible=False)
     b.set_xlabel("z")
     b.set_title("Per quantity (shaded |z| < 2, lines |z| = 3)")
-    save(fig, "trim_z", "161 TRIM.exe runs of 75 inputs against 704 AMCSET runs (build/trim_validation/trim3/analysis.json). "
-         "The one point beyond 3 is replacements in Xe gas.")
+    runs = sum(len(u["trim_runs"]) for u in tr.values())
+    amc = sum(u.get("amcset_seeds", 0) for u in tr.values())
+    out = sorted((abs(x["z"]), n, q) for q, _, xs in rows for x, n in xs if abs(x["z"]) >= 3)
+    expected = 0.0027 * len(zs)  # two-sided tail of the normal distribution beyond 3
+    note = (f"{len(out)} of {len(zs)} beyond 3 (a normal distribution gives about {expected:.0f}); the largest: "
+            + ", ".join(f"{q} in {n} ({z:.1f})" for z, n, q in out[::-1][:4]) + ".") if out else "None beyond 3."
+    save(fig, "trim_z", f"{runs} TRIM runs of {len(tr)} inputs against {amc} AMCSET runs in SRIM mode with its defaults "
+         f"(every TRIM bug reproduced, no corrections); validation/trim/analysis.json. {note}")
+
+
+@figure("trim_scatter")
+def fig_trim_scatter(inp):
+    """Run-to-run scatter: TRIM's standard deviation over AMCSET's, as an F-test deviate."""
+    import doc_tables
+    tr = inp.trim()
+    rows = [(label, [(x["z_sd"], x["sd_ratio"]) for x, _ in xs]) for _, label, xs in trim_comparisons(tr, "z_sd")]
+    if not rows:
+        raise FileNotFoundError("z_sd in analysis.json (several TRIM runs per input)")
+    zs = [z for _, v in rows for z, _ in v]
+    fig, (a, b) = plt.subplots(1, 2, figsize=(9.0, 3.9), gridspec_kw={"width_ratios": [1, 1.25]})
+    fig.subplots_adjust(wspace=0.62)
+    bins = [x * 0.5 - 4.0 for x in range(17)]
+    a.hist(zs, bins=bins, color=BLUE, edgecolor=SURF, linewidth=1.5)
+    xs = [x / 20.0 - 4.0 for x in range(161)]
+    a.plot(xs, [len(zs) * 0.5 * math.exp(-x * x / 2) / math.sqrt(2 * math.pi) for x in xs], color=INK, lw=1.2)
+    a.set_xlabel("z of the variance ratio (TRIM / AMCSET)")
+    a.set_ylabel("comparisons")
+    a.set_title(f"Run-to-run scatter, {len(zs)} comparisons")
+    labels = []
+    for i, (label, v) in enumerate(rows):
+        y = len(rows) - 1 - i
+        b.plot([r for _, r in v], [y] * len(v), "o", color=BLUE, ms=3.6, alpha=0.55, mew=0)
+        labels.append(label)
+    b.axvline(1.0, color=AXIS, lw=0.9)
+    b.set_xscale("log")
+    b.set_xlim(0.4, 2.5)
+    b.set_xticks([0.5, 0.7, 1, 1.4, 2])
+    b.set_xticklabels(["0.5", "0.7", "1", "1.4", "2"])
+    b.set_yticks(range(len(labels)))
+    b.set_yticklabels(labels[::-1], fontsize=7.5)
+    b.grid(axis="y", visible=False)
+    b.set_xlabel("standard deviation of one run: TRIM / AMCSET")
+    b.set_title("Per quantity")
+    save(fig, "trim_scatter", "Inputs with several runs of both programs; counted fractions with fewer than 20 events "
+         "per run are left out.")
 
 
 @figure("trim_profiles")
 def fig_trim_profiles(inp):
-    tr = inp.trim("trim3")
+    tr = inp.trim()
     fig, ax = plt.subplots(figsize=(6.0, 3.2))
     bins = [0.4 + 0.1 * i for i in range(20)]
     for key, color, label in (("vacancies", BLUE, "vacancy profiles"), ("ion ranges", ORANGE, "ion range profiles")):
@@ -329,7 +394,7 @@ def fig_trim_profiles(inp):
 
 @figure("trim_nickel_batch")
 def fig_trim_nickel(inp):
-    path = inp.need(inp.a.trim / "trim4_nickel" / "fix_effect.txt")
+    path = inp.need(inp.a.nickel / "fix_effect.txt")
     rows = {}
     for line in path.read_text(encoding="utf-8").splitlines():
         m = re.match(r"(\S+_kp|\S+_fc)\s+(.+?)\s{2,}(\S+)\s+(\S+)\s+(\S+)\s+(\S+)\s+(\S+)$", line)
@@ -1166,13 +1231,15 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     b = ROOT / "build"
     ap.add_argument("--exe", type=Path, default=b / "Release" / ("amcset.exe" if sys.platform == "win32" else "amcset"))
-    ap.add_argument("--literature", type=Path, default=b / "validation" / "literature")
+    v = ROOT / "validation"
+    ap.add_argument("--literature", type=Path, default=v / "literature")
     ap.add_argument("--stopping", type=Path, default=b / "validation" / "stopping")
     ap.add_argument("--scan", type=Path, default=b / "validation" / "table_scan")
     ap.add_argument("--nist", type=Path, default=b / "validation" / "sources" / "data")
-    ap.add_argument("--trim", type=Path, default=b / "trim_validation")
-    ap.add_argument("--damage", type=Path, default=b / "damage_models")
-    ap.add_argument("--crystal", type=Path, default=b / "crystal_calibration")
+    ap.add_argument("--trim", type=Path, default=v / "trim", help="the TRIM comparison (its analysis.json) the TRIM figures show")
+    ap.add_argument("--nickel", type=Path, default=v / "trim_2026-11" / "trim4_nickel")
+    ap.add_argument("--damage", type=Path, default=v / "damage_models")
+    ap.add_argument("--crystal", type=Path, default=v / "crystal" / "calibration")
     ap.add_argument("--only", default="")
     ap.add_argument("--png", type=Path, help="also write PNG previews into this folder")
     a = ap.parse_args()

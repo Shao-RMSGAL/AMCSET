@@ -1,10 +1,13 @@
-# Run the TRIM reference cases for AMCSET's SRIM-mode validation.
-# Version 2 also collects the summary files TRIM writes next to TRIM.exe in batch mode
+# Run the TRIM reference cases for AMCSET's SRIM-mode validation: every case folder of -CaseSet
+# (default trim_cases, from gen_cases.py; trim_cases3 from gen_cases3.py, trim_cases4 from
+# gen_cases4.py) in private copies of the SRIM installation, results in results\<OutSet>\<case>\.
+# Besides TRIM's output files it collects the summary files TRIM writes next to TRIM.exe in batch mode
 # (RANGE.txt, VACANCY.txt, NOVAC.txt, IONIZ.txt, PHONON.txt, E2RECOIL.txt, LATERAL.txt, TDATA.txt).
-# A case is complete when results\trim\<case>\RANGE.txt and _done.txt exist. Cases finished by
-# version 1 (run_trim_cases.ps1) without those files are salvaged from the version-1 worker folder
-# when possible, otherwise re-run. At most -MaxProcs TRIM.exe processes run at once (all versions).
-param([int]$Workers = 0, [int]$MaxProcs = 0, [int]$TimeoutHours = 12, [string]$Filter = '*')
+# A case is complete when results\<OutSet>\<case>\RANGE.txt and _done.txt exist; re-running resumes.
+# Cases finished by the first runner without those files are salvaged from its worker folder
+# (work_trim) when possible, otherwise re-run. At most -MaxProcs TRIM.exe processes run at once.
+param([int]$Workers = 0, [int]$MaxProcs = 0, [int]$TimeoutHours = 12, [string]$Filter = '*',
+      [string]$CaseSet = 'trim_cases', [string]$OutSet = 'trim')
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $srim = Split-Path -Parent $root
@@ -12,10 +15,10 @@ if ($Workers -le 0) { $Workers = [Math]::Max(1, [Environment]::ProcessorCount - 
 if ($MaxProcs -le 0) { $MaxProcs = $Workers }
 $work   = Join-Path $root 'work_trim2'
 $work1  = Join-Path $root 'work_trim'
-$out    = Join-Path $root 'results\trim'
-$claim  = Join-Path $work 'claims'
+$out    = Join-Path $root ('results\' + $OutSet)
+$claim  = Join-Path $work $(if ($OutSet -eq 'trim') { 'claims' } elseif ($OutSet -eq 'trim3') { 'claims3' } else { 'claims_' + $OutSet })
 New-Item -ItemType Directory -Force -Path $work, $out, $claim | Out-Null
-$cases = Get-ChildItem (Join-Path $root 'trim_cases') -Directory -Filter $Filter | Sort-Object Name
+$cases = Get-ChildItem (Join-Path $root $CaseSet) -Directory -Filter $Filter | Sort-Object Name
 Write-Host ("TRIM reference cases: {0}, {1} workers, at most {2} TRIM processes" -f $cases.Count, $Workers, $MaxProcs)
 $skip = @('_amcset', 'SRIM Tutorials', 'SRIMHelp', 'SRIMPICS', 'Demo', 'SRIM-Setup', 'SR Module')
 for ($w = 0; $w -lt $Workers; $w++) {
@@ -72,7 +75,7 @@ $worker = {
       foreach ($f in $rootFiles) { $q = Join-Path $wdir $f; if (Test-Path $q) { Copy-Item -Force $q $dest } }
       Copy-Item -Force (Join-Path $wdir 'TRIM.IN') $dest
       if (-not (Test-Path (Join-Path $dest 'RANGE.txt'))) { Set-Content -Path (Join-Path $dest 'RANGE.txt') -Value 'missing: TRIM wrote no RANGE.txt' }
-      Set-Content -Path (Join-Path $dest '_done.txt') -Value ("finished={0} seconds={1:F1} worker={2} end={3} runner=2" -f $finished, $secs, (Split-Path -Leaf $wdir), (Get-Date -Format o))
+      Set-Content -Path (Join-Path $dest '_done.txt') -Value ("finished={0} seconds={1:F1} worker={2} end={3} runner=3" -f $finished, $secs, (Split-Path -Leaf $wdir), (Get-Date -Format o))
       $ran = $true
     }
     if ($pending -eq 0) { break }
@@ -89,9 +92,9 @@ while (($running | Where-Object { $_.State -eq 'Running' }).Count -gt 0) {
   $n = (Get-ChildItem $out -Directory | Where-Object { (Test-Path (Join-Path $_.FullName '_done.txt')) -and (Test-Path (Join-Path $_.FullName 'RANGE.txt')) }).Count
   $np = @(Get-Process -Name TRIM -ErrorAction SilentlyContinue).Count
   Write-Host ("[{0}] {1}/{2} cases complete, {3} TRIM processes" -f (Get-Date -Format T), $n, $cases.Count, $np)
-  Set-Content -Path (Join-Path $out '_progress2.txt') -Value ("{0} {1}/{2} trim_processes={3}" -f (Get-Date -Format o), $n, $cases.Count, $np)
+  Set-Content -Path (Join-Path $out '_progress.txt') -Value ("{0} {1}/{2} trim_processes={3}" -f (Get-Date -Format o), $n, $cases.Count, $np)
   Start-Sleep -Seconds 30
 }
-$running | Receive-Job | Out-File (Join-Path $out '_runner2_log.txt')
-Set-Content -Path (Join-Path $out '_all_done2.txt') -Value (Get-Date -Format o)
+$running | Receive-Job | Out-File (Join-Path $out '_runner_log.txt')
+Set-Content -Path (Join-Path $out '_all_done.txt') -Value (Get-Date -Format o)
 Write-Host "Done."

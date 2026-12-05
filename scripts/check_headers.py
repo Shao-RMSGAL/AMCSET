@@ -25,6 +25,7 @@ EXCLUDED_DIRS = {
     ".git",
     "build",
     "generated",
+    "output",  # run outputs (git-ignored), not source
 }
 
 
