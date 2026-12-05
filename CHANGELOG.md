@@ -1,5 +1,191 @@
 # Changelog
 
+## 1.1.2 — December 2026
+
+### Validation
+
+- New comparison with TRIM (docs/VALIDATION.md §2.0): every reference input
+  (174) rerun 10 times with more ions by trimc, a rebuild of TRIM.exe that
+  writes byte-identical files (270 of 272 TRIM.exe runs reproduced byte for
+  byte; the other two are TRIM.DAT full cascades, which it does not run),
+  1745 TRIM runs and 3540 AMCSET runs with the fixes below, and a follow-up
+  with 4× the ions for every |z| ≥ 3. 2530 of 2549 means within 3σ, z mean
+  −0.015, sd 1.061, Kolmogorov-Smirnov p = 0.43; Fe → Fe 375 of 375. The
+  Xe-gas replacements (+4.6 % in 1.0) agree now (+1.27 %, z 2.6). Left: the
+  bundled tables' four digits (≤ 0.05 % in the stopping) and TRIM's larger
+  run-to-run scatter in Xe gas.
+
+### Fixed (SRIM mode: fidelity to TRIM.exe)
+
+Found by the December 2026 comparison with TRIM (docs/VALIDATION.md §2) and
+by running AMCSET on TRIM's own random-number sequence beside a native
+rebuild of TRIM's calculation, collision by collision.
+
+- **Collision constants.** The trim2013 transport's collision pairs now use
+  TRIM's constants (a = 0.5292 × 0.8853 / (Z1^0.23 + Z2^0.23), e² = 14.41
+  eV·Å; 0x44f8c0) instead of CODATA's; every energy transfer was 0.13–0.17 %
+  low (Fe → Fe 500 keV), which made ranges slightly long and damage and
+  nuclear losses slightly low. No switch: CODATA's constants are no physical
+  improvement at this level.
+- **Tmagic's closest-approach iteration.** TRIM stops it at |ΔR/R| < 0.0003
+  and uses the potential of the step before the last (0x467600); AMCSET's
+  converged formula gave transfers of 100–1000 eV 0.01–0.07 % lower.
+  Reproduced now (`physics::trim2013_magic_sin2_half_theta`, the GPU kernel
+  too), without a switch (far below the magic formula's own accuracy).
+- **Ion leaving the target.** TRIM ends the ion before the tally of the
+  flight that takes it out (IONCYCLE leaves before 0x44d4e0), so that
+  flight's electronic loss is booked nowhere; AMCSET booked the part inside
+  the target, 2 % more ionization by the ion than TRIM for 1 keV Ar into Cu
+  at 75°. Reproduced now; TrimBugs switch `exit_flight_loss_dropped`.
+- **Flights across the edge of a depth window** book only their fraction
+  inside the window (0x45e0f0); AMCSET booked the whole flight inside (about
+  13 eV per ion for 1 MeV H at a 30 Å window's edge).
+- **Electronic stopping between the table's points.** The trim2013
+  transport interpolates the SRIM-2013 tables with a natural cubic spline
+  in log-log and keeps its stopping curve at 250 points per decade; straight
+  lines between the table's points were up to 0.03 % below TRIM's stopping
+  near the maximum (2 MeV He in Fe, collision by collision); now within
+  about 1e-4. The other transports and the native engine are unchanged.
+- **Single-precision tables only where TRIM has them.** TRIM's table weight
+  1/(bin width) is a Single only when the depth window spans a VB Integer
+  (up to 32767 Å, whole numbers; 0x44fc10); wider windows get exact tables.
+  AMCSET emulated single precision for every window, which put VACANCY.txt
+  of 5 MeV Ni into 40000 Å of Fe 1.1 % below its header while TRIM's agreed.
+- **COLLISON.txt** gives the ion's energy at the collision and the stopping
+  at that energy, as TRIM does.
+
+Found by reading a native C rebuild of TRIM.exe's calculation side by side
+with the trim2013 transport:
+
+- **The binding energy of a primary displaced in a full cascade** now comes
+  off E2RECOIL at its depth, as in quick mode and in TRIM; energy to recoils
+  was Eb per displaced primary too high (Fe → Fe 100 keV with Eb = 3 eV:
+  +0.15 %, z = +4.2; now −0.04 %).
+- **TRIM.DAT recoils with the ion's Z** are TRIM's species 1, the ion: no Ed,
+  Eb or Es, the ion's mass and stopping, the vacancy in VACANCY.txt's
+  knock-on column, the stop in RANGE.txt's ion column, no replacement by
+  the primary (switch `recoil_event_counted_twice`, now this general
+  behaviour; atoms of another Z book their stop in their own column). Fe
+  PKAs in Fe: the vacancy column was 0.8 % above TRIM's (z = 7.1), now
+  +0.07 %.
+- **Zero energies in TRIM.IN:** the first target atom's zero Ed becomes 20 eV
+  (its zero Es and Eb stay); a later atom's zero Ed takes the first atom's Ed
+  (not 20 eV).
+- **A recoil's step after crossing an interface** loses energy over the
+  monolayer of the layer it came from, with the new layer's stopping.
+- **The atom struck by a recoil** gets the azimuth φ − π (its lateral
+  direction was mirrored; depth tallies are unchanged).
+- **Constants:** TRIM's atom density ρ · 0.6022 / M (2.3e-5 below CODATA's)
+  and its last universal-screening amplitude 0.02817 (not 0.028171).
+  Not reproduced, being far below any statistics: π = 3.1415926 (1.7e-8)
+  and TRIM's single-precision input values (about 1e-7).
+
+### Added
+
+- A debugging aid for comparisons with TRIM: the environment variable
+  `AMCSET_DEBUG_TRIM_RNG=s1,s2` runs every ion of the trim2013 transport on
+  one random sequence started at TRIM.IN's seeds, as TRIM.exe does, so that
+  histories can be compared with TRIM's collision by collision (one thread,
+  the CPU; docs/TESTING.md).
+- **Compositions by weight.** A layer's elements can be given in weight
+  fractions (wt.%): `layers.N.composition: "weight"` (default `"atomic"`,
+  so existing scenarios are unchanged). The weights are converted to atom
+  fractions with each element's own mass, x_i = (w_i/M_i) / Σ_j (w_j/M_j)
+  (`trim::apply_composition`, the one place); the engines (both), TRIM.IN
+  and TRIM.DAT see atom fractions as before, and the scenario keeps what was
+  entered (`"composition": "weight"` and the weights as `fraction`). A
+  crystal layer's composition is its unit cell's, in atoms: `"weight"` is
+  refused there. GUI: a *Composition* box (at.% / wt.%) above the elements
+  of the selected layer; switching converts the numbers so the material
+  stays the same, and the amount column's tooltip gives both. CLI: the
+  `stopping` command takes `--composition weight` for its `--target`;
+  `amcset validate` lists every element's at.% and wt.%. docs/CLI.md.
+
+### Changed (output defaults)
+
+- **The per-particle lists are off by default.** RANGE_3D.txt (every
+  stopped ion's final position, table `ion_positions`) and the exit lists
+  (BACKSCAT.txt, TRANSMIT.txt, SPUTTER.txt, TRIMOUT.txt, table `exits`)
+  grow with the number of ions and were written by every run; now a
+  scenario asks for them with `output.range_3d: true` and
+  `output.exit_lists: true`, the CLI with the new `--range-3d` and
+  `--exit-lists`, the GUI with the *Particle lists* boxes of the Output tab.
+  Without them the four exit files and RANGE_3D.txt are not written, and
+  the two tables are empty (kept, so output specs naming them stay valid).
+  COLLISON.txt, EXYZ.txt, the trajectory and MD event files were opt-in
+  already. Every fixed-size result (depth tables, VACANCY, IONIZ, TDATA,
+  summary.json, range moments, backscattered/transmitted/sputtered counts
+  and yields) is unchanged and always written. A run from a TRIM.IN follows
+  its disk-file flags as before (Ranges → RANGE_3D; Backscatt, Transmit or
+  Sputtered → the exit lists), so `amcset trim` and the TRIM comparison
+  (`tools/trim_compare`, which reads only the tables and summary.json) give
+  the files the TRIM.IN asks for; a TRIM.IN that asks for no exit list no
+  longer gets the four exit files with headers only. Scenario files written by AMCSET record both keys and are
+  unaffected; hand-written scenarios that relied on the old default need the
+  keys. docs/OUTPUT.md "Per-particle lists are opt-in".
+
+### Fixed (SRIM mode: not TRIM)
+
+- **MD events: the handoff decision used T, not T - Eb.** A recoil moves
+  with T - Eb, but `md_birth` compared T with E_c. With Eb > 0 a recoil with
+  E_c <= T < E_c + Eb was judged "followed" yet started below E_c, so it
+  never crossed E_c and was followed to the end by the BCA (reported for
+  20 keV Fe PKAs with a 20 keV level and Eb = 2 eV: no hand-off at that
+  level, 10.7 events per PKA instead of 1.4).
+  The decision is now made on the energy the recoil moves with (surface
+  atoms: T); the event still carries T. Runs without `md_events`, record
+  mode with Eb = 0 and the GPU kernel (no MD events) are unchanged.
+- **The cascades' own random streams** (with `cascade_random_replay`
+  fixed; the default reproduces TRIM and is unchanged) were derived from
+  `ion * 4 + stream`: cascade 2 of an ion drew the next ion's numbers and
+  cascade k + 4 the next ion's cascade k, so the cascades of a run were
+  correlated. They now have their own derivation, on the CPU and the GPU;
+  streams 0 and 1, and with them every default result, are unchanged.
+
+### Changed (tools)
+
+- `tools/trim_compare/compare.py` integrates AMCSET's own depth tables
+  (IONIZ, PHONON, E2RECOIL, NOVAC) as it integrates TRIM's, instead of
+  summary.json's totals; reads sputtered atoms from ion 10000 on (TRIM
+  writes "S12345" without a space; the yield was 9.6× off).
+  `analyze.py` adds the F test of the run-to-run scatter and a
+  Kolmogorov-Smirnov test of all z, and skips skewness and kurtosis where
+  fewer than 100 ions stop (the range quantities below 20); quantities with
+  no scatter on either side (TRIM.DAT start depths) agree within TRIM's
+  printed digits, and the ion-range profile of TRIM.DAT recoil runs is not
+  compared (its column holds the file's start depths). `compare.py` rounds
+  AMCSET's header totals of VACANCY.txt to integers before comparing them,
+  as TRIM prints them ("= 150 /Ion"; in large runs TRIM's rounding showed
+  as z = 5.5). `campaign.py` gives every unit its own AMCSET seeds:
+  AMCSET's streams depend only on the seed and the ion number, so with the
+  same seeds (101-120) for every unit similar units fluctuated together, and
+  the pooled statistics showed a shift of a few tenths of a percent for
+  heavy ions in full cascades (5σ pooled) that no unit showed on its own.
+  `analyze.py` warns when units share seeds and leaves ties (no scatter on
+  either side) out of the KS test. New `campaign.py` (plan, run, extend, follow-up,
+  export/import to other computers) for large comparisons.
+
+### Repository
+
+- New top-level `validation/`: the inputs and compact results of every
+  validation study (the 174 TRIM.IN and the analyses of the TRIM comparison,
+  the literature, stopping, damage-model, crystal, GPU and statistics
+  results), which the documents quote; no raw runs. The scripts still write
+  their runs into `build/`. `tools/validation/make_figures.py` and
+  `tools/variance_reduction/make_figures.py` read `validation/` by default;
+  the statistics figures carry no date stamp any more.
+- `tools/srim/run_trim_cases.ps1` takes `-CaseSet` and `-OutSet` and
+  replaces `run_trim_cases3.ps1`/`.bat`. The cascade animations moved from
+  `scripts/` to `tools/cascade_animation/`; new `tools/md_events/`
+  (`check_md_events.py`, a consistency check of MD event files, with two
+  example scenarios). `scripts/check_headers.py` skips the git-ignored
+  `output/` folder.
+- Removed code nothing called (no change in behaviour): the native engine's
+  `Ion::collision_diameter`, `Quaternion::conjugate_inplace`,
+  `Bombardment::get_simulation` and `write_tallies_files`;
+  `TrimSimulation::lowest_displacement_energy` and its model member;
+  `compute::block_status`; three unused GUI getters.
+
 ## 1.1.0 — November 2026
 
 ### Added

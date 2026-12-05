@@ -6,7 +6,7 @@ it is short on purpose and links to the details. Directory-specific rules
 live in `CLAUDE.md` files next to the code (`common/`, `common/src/trim/`,
 `gui/`, `cli/`, `test/`, `tools/`); they are loaded when you work there.
 
-State of this file: AMCSET 1.1.0, 2026-11-30.
+State of this file: AMCSET 1.1.2 (prepared, not yet tagged), 2026-12-05.
 
 ---
 
@@ -35,7 +35,7 @@ State of this file: AMCSET 1.1.0, 2026-11-30.
    significant comparison with TRIM reference runs (`tools/trim_compare`,
    `docs/VALIDATION.md` §2). Fe → Fe is the priority case; never tune to a
    single case.
-5. **Every change builds and passes the tests** (309 CTest tests on Windows, 308 on Linux: the
+5. **Every change builds and passes the tests** (327 CTest tests on Windows, 326 on Linux: the
    GoogleTest suites and the CLI end-to-end runs). Add a focused test for
    every bug fix or feature.
 6. **One scenario model.** `config::RunConfig` (`run_config.h`) describes a
@@ -67,7 +67,7 @@ amorphous targets.
 
 | Engine | Code | Status |
 |---|---|---|
-| **SRIM mode** (default) | `trim::TrimSimulation`, `common/src/trim/` | Reproduces SRIM-2013 TRIM statistically: 1031 of 1032 compared quantities within 3σ over 161 TRIM runs; one open difference (replacements in Xe gas, `docs/VALIDATION.md` §2.2). Bundled SRIM-2013 stopping tables, TRIM.IN/TRIM.DAT input, every TRIM output file, CSV/JSON/Parquet output, 11 switchable TRIM bugs, about 50× less machine time than TRIM.exe. |
+| **SRIM mode** (default) | `trim::TrimSimulation`, `common/src/trim/` | Reproduces SRIM-2013 TRIM statistically: over 1745 TRIM runs of 174 inputs, 2530 of 2549 compared means within 3σ, z distributed as a normal (KS p = 0.43; `docs/VALIDATION.md` §2.0). Bundled SRIM-2013 stopping tables, TRIM.IN/TRIM.DAT input, every TRIM output file, CSV/JSON/Parquet output, 12 switchable TRIM bugs, about 50× less machine time than TRIM.exe. |
 | **Native engine** | `common::Simulation`, `common/src/{ion,electron,simulation,...}.cpp` | The original AMCSET binary-collision code (ions and electrons). Physics bugs P1–P6 fixed in 0.1.0; transport results **not validated**. |
 
 Both implement `common::SimulationEngine` (`simulation_engine.h`): `run()`
@@ -161,7 +161,17 @@ resources/icons/            The logo: SVG, PNGs, ICO, MSIX tiles (drawn by scrip
 tools/determinism_harness/  Bit-for-bit regression harness (native engine)
 tools/perf/                 bench.py (speed and bit-identity of a SRIM-mode change), fast_vs_exact.py
                             (physics.fast_math against exact), fuzz_inputs.py, winsample.cpp (profiler)
-scripts/                    check_headers.py (CI), add_headers.sh, make_icons.py, cascade animation (py/jl)
+tools/gpu_compare/          GPU backends against the CPU (compare_backends.py), speed.py, make_figures.py
+tools/variance_reduction/   vr_experiments.py (measurements of docs/STATISTICS.md), make_figures.py,
+                            quasi_random_figure.py
+tools/cascade_animation/    Animations of native-engine cascades (bombardment_<n>.csv; Python and Julia)
+tools/md_events/            check_md_events.py (consistency of an MD event file) and two example scenarios
+scripts/                    check_headers.py (CI), add_headers.sh, make_icons.py
+validation/                 Inputs and compact results of every validation study (TRIM comparison,
+                            literature, stopping, damage, crystals, GPU, statistics); no raw runs.
+                            The documents quote these files; see validation/README.md
+website/                    Sources of the project website (WordPress pages, style, media, build.py);
+                            website/README.md (never upload before the release it describes)
 docs/                       See docs/README.md (index and reading order)
 .github/workflows/          check-headers.yml (Ubuntu), tests.yml (self-hosted Windows),
                             release.yml (packages on GitHub's runners; draft release for a v* tag)
@@ -191,7 +201,7 @@ GoogleTest.
 cmake -S . -B build-noqt -G Ninja -DCMAKE_BUILD_TYPE=Release -DAMCSET_BUILD_GUI=OFF \
       [-DCMAKE_PREFIX_PATH=/path/to/abseil-install]
 cmake --build build-noqt -j
-ctest --test-dir build-noqt --output-on-failure        # 246 tests, 1-2 min
+ctest --test-dir build-noqt --output-on-failure        # 326 tests, a few minutes
 build-noqt/common-test --gtest_filter='Trim*'         # one suite
 ```
 
@@ -378,6 +388,7 @@ in **`docs/HOWTO.md`**.
 | Tests, suites, determinism harness, optional SRIM-data tests | `docs/TESTING.md` |
 | SRIM-mode physics, parameters, TRIM bugs, performance | `docs/SRIM_MODE.md` |
 | Validation: TRIM comparison, measurements, MD, deviations and optional corrections | `docs/VALIDATION.md` (numbers, parameters); `docs/validation/` (the review with figures; redraw with `tools/validation/make_figures.py` after a rerun) |
+| The inputs and results the validation documents quote | `validation/README.md` (one folder per study; no raw runs) |
 | TRIM.exe's algorithm with routine addresses | `docs/TRIM2013_ALGORITHM.md` |
 | CLI commands and the full scenario schema | `docs/CLI.md` |
 | Output files, tables, OutputSpec | `docs/OUTPUT.md` |
@@ -396,12 +407,17 @@ in **`docs/HOWTO.md`**.
 
 ---
 
-## 8. Current state (2026-11-30)
+## 8. Current state (2026-12-05)
 
 - **Git:** branch `develop` (remote `git@github.com:Shao-RMSGAL/AMCSET.git`).
-  Everything up to the 1.0 release files and the validation review is
-  committed and pushed (2026-11-26), the polycrystal work and the GPU
-  backends on 2026-11-27. Commit only when asked; then group the
+  1.1.0 is tagged. 1.1.2 (2026-12-05, committed on `develop`, not yet
+  merged into `main`, tagged or pushed): the December 2026 TRIM comparison
+  and its eleven fidelity fixes, the MD hand-off fix, composition by
+  weight, per-particle lists off by default, the `validation/` folder and
+  the repository clean-up, the website sources (CHANGELOG 1.1.2). The
+  release steps left are in docs/RELEASING.md §2 (merge, tag, push, the
+  workflow's draft release); the website waits for that release
+  (website/README.md). Commit only when asked; then group the
   commits and check `git status` for build outputs first. The data file is under
   GitHub's 50 MB warning size; use Git LFS if it ever grows past it.
 - **Release 1.0:** version 1.0.0, packages, release workflow, signing script
@@ -427,12 +443,20 @@ in **`docs/HOWTO.md`**.
   variance reduction off the trim2013 tallies are unchanged (no exact-tally
   expectation in `trim_test.cpp` changed since 1.0.1), so the TRIM
   validation still holds.
-- **Last full validation:** `build/trim_validation/trim3/analysis.txt` on the
-  workstation (75 units, 161 TRIM runs, 704 AMCSET runs), summarised in
-  `docs/VALIDATION.md` §2.2.
-- **Open physics question:** replacements in Xe gas (+4.6 %, z = 5.0),
-  `docs/VALIDATION.md` §2.2; leading suspect: TRIM's single-precision recoil
-  slots.
+- **Last full validation (December 2026):** inputs and analyses in
+  `validation/trim/` (the TRIM runs on the workstation in
+  `build\trim_validation\trim5\`): 174 units, 1745 TRIM runs by trimc (a
+  byte-identical rebuild of TRIM.exe, never in this repository: its own
+  private folder `C:\Users\natha\Nextcloud\Code\C++\trimc`), 3540 AMCSET runs with every unit's
+  own seeds, a follow-up with 4× the ions; summarised in `docs/VALIDATION.md`
+  §2.0. It found and fixed eleven fidelity differences (CHANGELOG,
+  1.1.2). Units must not share AMCSET seeds (streams depend only on the
+  seed and the ion number; `analyze.py` warns).
+- **Left after it:** the bundled tables' four digits (≤ 0.05 % in the
+  stopping, visible only in thin targets with millions of ions) and TRIM's
+  larger run-to-run scatter in Xe gas (probably the cascade replay
+  correlating TRIM's ions; the means agree now). The earlier Xe-gas
+  replacement difference (+4.6 %) is gone.
 - **Crystals:** phases 1 and 2 of `docs/CRYSTAL_DESIGN.md` are in: unit
   cells, orientation, cell files, `layers.N.crystal`, `amcset cell`, and the
   crystal transport (`physics.transport: crystal`, after Robinson and
@@ -465,7 +489,7 @@ in **`docs/HOWTO.md`**.
   report (`ComputeReport::lines()`, summary.json `compute`). Mixed
   precision was fixed after `tools/gpu_compare` found a bias (docs/GPU.md
   "Precision"); GPU and CPU agree within the statistics (docs/GPU.md "CPU
-  against GPU", outputs in `build\gpu_compare\`). docs/GPU.md has diagrams
+  against GPU", results in `validation/gpu/`). docs/GPU.md has diagrams
   (hand-drawn SVG) and plots and animations drawn by
   `tools/gpu_compare/make_figures.py` in `docs/gpu/figures/`.
   Open: a TRIM comparison of `precision: mixed` and of the GPU backends
@@ -479,7 +503,7 @@ in **`docs/HOWTO.md`**.
   which picks them for the scenario; opt-in, trim2013 on the CPU) in the
   library, CLI (`--converge`, `--variance-reduction auto`) and GUI (*Stop
   when converged* under *Ions*); docs/STATISTICS.md with the measurements
-  of `tools/variance_reduction/` (outputs in `build\variance_reduction\`).
+  of `tools/variance_reduction/` (results in `validation/statistics/`).
   Antithetic pairs pay for slow heavy ions, splitting for tails and
   transmission; Sobol draws and roulette of cascades were measured and
   removed. Open: timing the methods on an idle machine (the efficiency

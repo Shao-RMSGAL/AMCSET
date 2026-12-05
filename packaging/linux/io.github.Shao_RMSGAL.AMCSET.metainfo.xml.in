@@ -58,6 +58,11 @@
   <releases>
     <release version="@PROJECT_VERSION@" date="@AMCSET_RELEASE_DATE@">
       <description>
+        <p>A new validation against TRIM-2013 (1745 TRIM runs of 174 inputs: 2530 of 2549 means within three standard errors) and eleven fixes that bring SRIM mode closer to TRIM.exe; a layer's composition in weight or atomic percent; the per-particle lists (ion end points, backscattered, transmitted and sputtered atoms) are off by default unless a TRIM.IN asks for them; fixes: MD events hand an atom over on the energy it moves with, cascade random streams no longer overlap other ions' streams.</p>
+      </description>
+    </release>
+    <release version="1.1.0" date="2026-11-30">
+      <description>
         <p>GPU backends for SRIM mode (OpenCL, HIP, CUDA, Kokkos); convergence statistics with standard errors and a rule that stops a run when it has converged; optional variance reduction; polycrystals: low-angle boundaries in registry, a grain summary, per-grain results, an editor in the GUI and the whole beam spot in the path views.</p>
       </description>
     </release>
