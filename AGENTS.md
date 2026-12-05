@@ -53,7 +53,9 @@ State of this file: AMCSET 1.1.2, 2026-12-05.
    see its README).
 9. **Keep docs true.** When behaviour, a key, a file format, a command or a
    number quoted in the docs changes, update the owning doc (§7) in the same
-   change.
+   change. Text between `<!-- website:NAME -->` markers is also on the
+   website: keep it plain and its links relative (`python website/build.py
+   check`).
 10. **Do not commit or push unless asked.** Work in progress usually sits
     uncommitted on `develop` (§8).
 
@@ -170,11 +172,14 @@ scripts/                    check_headers.py (CI), add_headers.sh, make_icons.py
 validation/                 Inputs and compact results of every validation study (TRIM comparison,
                             literature, stopping, damage, crystals, GPU, statistics); no raw runs.
                             The documents quote these files; see validation/README.md
-website/                    Sources of the project website (WordPress pages, style, media, build.py);
-                            website/README.md (never upload before the release it describes)
+website/                    The project website, built from the repository: pages/*.md (Markdown that
+                            includes marked regions of README, CHANGELOG and docs), media/, build.py
+                            (check, preview, upload to WordPress); uploaded from main by
+                            .github/workflows/website.yml once the release is published; website/README.md
 docs/                       See docs/README.md (index and reading order)
 .github/workflows/          check-headers.yml (Ubuntu), tests.yml (self-hosted Windows),
                             release.yml (packages on GitHub's runners; draft release for a v* tag)
+                            website.yml (checks the website's pages; uploads them from main)
 ```
 
 Generated or local (all in `.gitignore`): `build*/`, `output/`,
@@ -416,8 +421,11 @@ in **`docs/HOWTO.md`**.
   weight, per-particle lists off by default, the `validation/` folder and
   the repository clean-up, the website sources (CHANGELOG 1.1.2). Left:
   the release workflow's draft release, checked and published by hand
-  (docs/RELEASING.md §2, §6); the website waits for that release
-  (website/README.md). Commit only when asked; then group the
+  (docs/RELEASING.md §2, §6). The website is built from the repository
+  and uploaded from `main` by `.github/workflows/website.yml` once that
+  release is published; it needs the secrets WP_USER and WP_APP_PASSWORD
+  (environment `website`, set on 2026-12-05; website/README.md). The
+  workflow itself is not yet committed; it takes effect once it is on `main`. Commit only when asked; then group the
   commits and check `git status` for build outputs first. The data file is under
   GitHub's 50 MB warning size; use Git LFS if it ever grows past it.
 - **Release 1.0:** version 1.0.0, packages, release workflow, signing script

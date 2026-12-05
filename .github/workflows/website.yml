@@ -1,0 +1,93 @@
+name: Website
+
+# The project website, https://accelerator.engr.tamu.edu/amcset/, is built
+# from this repository (website/README.md): the pages in website/pages/ and
+# the regions of the documents they include.
+#
+#   check    every push and pull request that touches the sources: build every
+#            page offline (a broken include, link or figure fails)
+#   deploy   main, and every published release: upload the pages to WordPress.
+#            It waits while CMakeLists.txt names a version that is not yet the
+#            latest published release (the site describes what users can
+#            download); "Run workflow" with force uploads anyway.
+#
+# deploy needs the secrets WP_USER and WP_APP_PASSWORD (a WordPress
+# application password) in the environment "website"; without them it uploads
+# nothing and says so. It runs on Windows, whose Edge and Segoe UI draw the
+# SVG figures as they were made; the repository variable WEBSITE_RUNNER names
+# another runner (for example self-hosted) if the site refuses GitHub's.
+
+on:
+  push:
+    branches: ['**']
+    paths:
+      - 'website/**'
+      - 'docs/**'
+      - 'README.md'
+      - 'CHANGELOG.md'
+      - 'CMakeLists.txt'
+      - 'LICENSE'
+      - 'CONTRIBUTING.md'
+      - '.github/workflows/website.yml'
+  pull_request:
+    paths:
+      - 'website/**'
+      - 'docs/**'
+      - 'README.md'
+      - 'CHANGELOG.md'
+      - 'CMakeLists.txt'
+      - '.github/workflows/website.yml'
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 'Upload even if the version is not the latest published release'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'release' && 'main' || github.ref }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r website/requirements.txt
+      - name: Build every page
+        run: python website/build.py check
+
+  deploy:
+    needs: check
+    if: >-
+      github.event_name == 'release' ||
+      (github.ref == 'refs/heads/main' &&
+       (github.event_name == 'push' || github.event_name == 'workflow_dispatch'))
+    runs-on: ${{ vars.WEBSITE_RUNNER || 'windows-latest' }}
+    environment: website
+    concurrency:
+      group: website-deploy
+      cancel-in-progress: false
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r website/requirements.txt
+      - name: Upload
+        env:
+          WP_USER: ${{ secrets.WP_USER }}
+          WP_APP_PASSWORD: ${{ secrets.WP_APP_PASSWORD }}
+          GITHUB_TOKEN: ${{ github.token }}
+          FORCE: ${{ inputs.force && '--force' || '' }}
+        shell: bash
+        run: python website/build.py upload $FORCE

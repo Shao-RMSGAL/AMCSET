@@ -15,19 +15,18 @@
 # You should have received a copy of the GNU General Public License along with
 # AMCSET. If not, see <https://www.gnu.org/licenses/>.
 
-"""Fill website/media/ from GUI captures and the repository's figures.
+"""Fill website/media/ from GUI captures (screenshots and videos).
 
 Usage: python website/prepare_media.py CAPTURE_DIR
 CAPTURE_DIR holds shots_fe/, shots_layers/, shots_poly/ (amcset-gui
 --screenshots of the scenarios in website/scenarios/), live.mp4 and
-frame8.png. Needs Pillow, imageio-ffmpeg and Microsoft Edge (for the SVGs).
+frame8.png. Needs Pillow and imageio-ffmpeg. The figures of the documents
+are not copied here: build.py draws them from their SVGs when it uploads.
 """
 
 import os
-import re
 import subprocess
 import sys
-import tempfile
 
 import imageio_ffmpeg
 from PIL import Image
@@ -35,7 +34,6 @@ from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 MEDIA = os.path.join(HERE, "media")
-EDGE = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
 
 SHOTS = {
     "gui-paths-fe": "shots_fe/window.png",
@@ -50,13 +48,6 @@ SHOTS = {
     "gui-spot-views": "shots_poly/paths_spot.png",
     "gui-live-poster": "frame8.png",
 }
-SVGS = {
-    "validation-overview-2026-12": "docs/validation/figures/overview.svg",
-    "validation-trim-z-2026-12": "docs/validation/figures/trim_z.svg",
-    "validation-ranges-2026-12": "docs/validation/figures/ranges_parity.svg",
-    "gpu-speed": "docs/gpu/figures/speed.svg",
-    "statistics-convergence": "docs/statistics/figures/convergence.svg",
-}
 
 
 def save(image, name, width=1600):
@@ -65,27 +56,6 @@ def save(image, name, width=1600):
     image = image.resize((width, round(image.height * width / image.width)),
                          Image.LANCZOS)
   image.save(os.path.join(MEDIA, f"amcset-{name}.png"), optimize=True)
-
-
-def render_svg(source, name):
-  text = open(source, encoding="utf-8").read()
-  box = re.search(r'viewBox="[\d.]+ [\d.]+ ([\d.]+) ([\d.]+)"', text)
-  width, height = float(box.group(1)), float(box.group(2))
-  out_w = 1400
-  out_h = round(height * out_w / width)
-  with tempfile.TemporaryDirectory() as tmp:
-    page = os.path.join(tmp, "p.html")
-    with open(page, "w", encoding="utf-8") as f:
-      f.write('<body style="margin:0;background:#fff"><img style="width:'
-              f'{out_w}px;display:block" src="file:///'
-              f'{source.replace(os.sep, "/")}"></body>')
-    shot = os.path.join(tmp, "s.png")
-    subprocess.run([
-        EDGE, "--headless", "--disable-gpu", f"--user-data-dir={tmp}/profile",
-        "--hide-scrollbars", f"--window-size={out_w},{out_h}",
-        f"--screenshot={shot}", "file:///" + page.replace(os.sep, "/")
-    ], check=True, capture_output=True, timeout=120)
-    save(Image.open(shot), name)
 
 
 def ffmpeg(*arguments):
@@ -98,8 +68,6 @@ def main():
   os.makedirs(MEDIA, exist_ok=True)
   for name, source in SHOTS.items():
     save(Image.open(os.path.join(capture, source)), name)
-  for name, source in SVGS.items():
-    render_svg(os.path.join(ROOT, source), name)
   encode = ["-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "26",
             "-movflags", "+faststart", "-an"]
   ffmpeg("-i", os.path.join(capture, "live.mp4"), "-t", "30", *encode,

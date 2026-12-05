@@ -32,6 +32,57 @@ document stays the reference for the tables and parameters.
 The deviations and the corrections that can be switched on: §9. What is not
 covered yet: §10.
 
+### In brief
+
+The same results in plain words. The project's website shows the marked
+paragraphs (`website/README.md`): keep their numbers with the table above.
+
+**In one line:** <!-- website:trim-headline -->over 1745 TRIM runs of 174
+inputs, 99.25 % of 2549 compared quantities agree within three standard
+errors, and the differences follow the normal distribution of pure
+statistics<!-- /website:trim-headline -->.
+
+<!-- website:trim-summary -->
+Every input of the reference set, 174 in all (ions from hydrogen to gold at
+1 keV to 50 MeV; elements, alloys, compounds, layers, gases and thin foils;
+quick and full-cascade damage; sputtering), was run 10 times by TRIM and 20
+times by AMCSET. Of 2549 compared quantities, 99.25 % agree within three
+standard errors, and the differences follow the normal distribution of pure
+statistics (Kolmogorov–Smirnov p = 0.43). For iron in iron, all 375
+comparisons agree. Every input with a difference beyond three standard
+errors was run again with four times the ions: 277 of 281 comparisons then
+agreed within three. Of the other four, two (1 MeV helium in chromium)
+agreed in a third, independent set of runs; one is about what chance gives
+in 281 comparisons; and one, 0.04 % in the ionization of 1 MeV hydrogen in
+a thin iron foil, comes from the four-digit precision of SRIM's published
+stopping tables.
+<!-- /website:trim-summary -->
+
+<!-- website:trim-runs -->
+**How the TRIM runs were made.** The 1745 TRIM runs of this comparison were
+made with an accelerated rebuild of TRIM's batch calculation, which is not
+part of AMCSET and is not distributed. It was proven to produce
+byte-identical output: it reran 272 runs of SRIM-2013's own TRIM.exe, and
+270 gave identical output files (only the date stamp differs); the two
+inputs it cannot run kept TRIM.exe's runs.
+<!-- /website:trim-runs -->
+
+<!-- website:measurements -->
+- **Electronic stopping** (IAEA database, 38,268 measurements): median
+  ratio 0.996, 81 % within 10 %.
+- **Ranges** in Si and SiO2: median ratio 0.99–1.06. Heavy ions in C, B and
+  SiC come out 12–25 % too short, a known SRIM deficit.
+- **Ni ions:** with SRIM-2013's stopping, peaks are 1.2–1.9 times too deep;
+  an optional correction improves six of ten cases to within 9 %.
+- **Sputtering** above 0.5 keV: median 1.04, 88 % within a factor of 2; no
+  yield near the light-ion thresholds.
+- **Crystals:** a channeling dip and boron peak positions agree with
+  measurements; arsenic channeling tails are 9–20 times too high at 100 nm
+  for a perfect crystal.
+- **Ionization by keV recoils:** 25–32 % low in germanium; from 28 % to
+  three times high in silicon.
+<!-- /website:measurements -->
+
 ## How the cases are rerun
 
 | Section | Command (Windows, after `build\Release\generators\conanrun.bat`) | Results kept in the repository |

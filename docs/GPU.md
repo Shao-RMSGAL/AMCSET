@@ -92,6 +92,17 @@ the device publishes twice a second (see [How a run works](#how-a-run-works)):
 
 ## Which to choose
 
+<!-- website:summary -->
+SRIM mode can run its histories on a GPU through HIP (AMD), CUDA (NVIDIA),
+OpenCL or Kokkos, from either program. HIP and OpenCL have been run on an
+AMD Radeon RX 7900 XTX; **the CUDA backend has not yet been run on NVIDIA
+hardware**. GPU results agree with the CPU's within the statistics.
+
+On that card, 200,000 full cascades of 50 keV Fe in Fe took 6.0 s against
+26.0 s on 16 CPU threads (HIP, mixed precision). **Runs below about 100,000
+ions are usually faster on the CPU.**
+<!-- /website:summary -->
+
 On the workstation (Ryzen 7 7800X3D, RX 7900 XTX), for this use case:
 
 - **AMD GPU: `hip` with `--precision mixed`.** It runs the same kernel

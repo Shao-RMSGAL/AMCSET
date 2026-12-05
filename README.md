@@ -19,15 +19,21 @@ also included electron transport, implementing the methods of
 [L. Shao, *Scientific Reports* 14, 13898 (2024)](https://www.nature.com/articles/s41598-024-64024-5),
 which is yet to be verified against experiment.
 
+<!-- website:electron-note -->
 **Electron transport is not yet verified.** AMCSET can transport electrons
 (native engine), but those results have not been verified against
 experiments. Use another, established electron transport code until a
 release of AMCSET offers experimentally verified electron transport.
+<!-- /website:electron-note -->
 
+<!-- website:crystal-note -->
 **Crystal transport is experimental.** It has been compared against
 experimental data, but has shortcomings: the division of the electronic
-stopping is not calibrated, and some channeling tails are far from
-measurements ([docs/VALIDATION.md](docs/VALIDATION.md)).
+stopping is not calibrated, so the depth of a channeling tail is uncertain,
+and arsenic channeling tails in silicon come out 9–20 times too high at
+100 nm for a perfect crystal
+([validation](docs/VALIDATION.md#6-the-crystal-transport-against-measurements)).
+<!-- /website:crystal-note -->
 
 ## Installing
 

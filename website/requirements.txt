@@ -1,0 +1,2 @@
+# build.py (pages); prepare_media.py also needs Pillow and imageio-ffmpeg.
+Markdown==3.7

@@ -40,7 +40,9 @@ with its defaults (every TRIM bug reproduced, no corrections).
 
 ## 1.2 Integral quantities
 
-![z of every comparison](figures/trim_z.svg)
+<!-- website:trim-z-figure -->
+![Histogram of differences in standard errors following a normal curve, and the same by quantity, almost all within three](figures/trim_z.svg "Differences between AMCSET and TRIM in standard errors. AMCSET ran in its default SRIM mode, as TRIM: every TRIM bug and artifact reproduced, no corrections.")
+<!-- /website:trim-z-figure -->
 
 *Figure 1.1. Left: the z values of the 2549 comparisons of means (every
 quantity except the header totals, which repeat the vacancies; ties, where

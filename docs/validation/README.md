@@ -12,7 +12,9 @@ why.
 the exact numbers of every case. This review is the explanation of them, and
 the figures are drawn from the same output files.
 
-![Every comparison at a glance](figures/overview.svg)
+<!-- website:overview-figure -->
+![Chart of the ratio of AMCSET to each reference. TRIM, published SRIM runs and IAEA stopping have medians near 1.00; Ni peak depths 1.33, or 1.07 with the Ni correction; ranges in Si 1.03 and in C, B and SiC 0.86; sputtering 1.04; recoil ionization 1.39 with wide spread](figures/overview.svg "Every comparison at a glance.")
+<!-- /website:overview-figure -->
 
 *Figure 0. One row per study: the median ratio of AMCSET's result to the
 reference (dot), the middle half of the ratios (bar) and 5-95 % of them

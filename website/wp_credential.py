@@ -15,11 +15,14 @@
 # You should have received a copy of the GNU General Public License along with
 # AMCSET. If not, see <https://www.gnu.org/licenses/>.
 
-"""WordPress application password in the Windows Credential Manager.
+"""WordPress application password: GitHub secrets, or the Windows Credential
+Manager.
 
-The password is typed at a hidden prompt and kept in the generic credential
-"amcset-website-wp" of the current Windows user. It is never printed, logged
-or written to a file.
+The website workflow passes the secrets WP_USER and WP_APP_PASSWORD as
+environment variables of the same names; when both are set they are used.
+Otherwise the password is typed at a hidden prompt (store) and kept in the
+generic credential "amcset-website-wp" of the current Windows user. It is
+never printed, logged or written to a file.
 
 Usage:
   python website/wp_credential.py store    save the user name and password
@@ -31,11 +34,11 @@ import base64
 import ctypes
 import getpass
 import json
+import os
 import re
 import sys
 import urllib.error
 import urllib.request
-from ctypes import wintypes
 
 SITE = "https://accelerator.engr.tamu.edu"
 TARGET = "amcset-website-wp"
@@ -46,36 +49,39 @@ _CRED_PERSIST_LOCAL_MACHINE = 2
 _ERROR_NOT_FOUND = 1168
 
 
-class _Credential(ctypes.Structure):
-  _fields_ = [
-      ("Flags", wintypes.DWORD),
-      ("Type", wintypes.DWORD),
-      ("TargetName", wintypes.LPWSTR),
-      ("Comment", wintypes.LPWSTR),
-      ("LastWritten", wintypes.FILETIME),
-      ("CredentialBlobSize", wintypes.DWORD),
-      ("CredentialBlob", ctypes.POINTER(ctypes.c_ubyte)),
-      ("Persist", wintypes.DWORD),
-      ("AttributeCount", wintypes.DWORD),
-      ("Attributes", ctypes.c_void_p),
-      ("TargetAlias", wintypes.LPWSTR),
-      ("UserName", wintypes.LPWSTR),
-  ]
+if sys.platform == "win32":
+  from ctypes import wintypes
+
+  class _Credential(ctypes.Structure):
+    _fields_ = [
+        ("Flags", wintypes.DWORD),
+        ("Type", wintypes.DWORD),
+        ("TargetName", wintypes.LPWSTR),
+        ("Comment", wintypes.LPWSTR),
+        ("LastWritten", wintypes.FILETIME),
+        ("CredentialBlobSize", wintypes.DWORD),
+        ("CredentialBlob", ctypes.POINTER(ctypes.c_ubyte)),
+        ("Persist", wintypes.DWORD),
+        ("AttributeCount", wintypes.DWORD),
+        ("Attributes", ctypes.c_void_p),
+        ("TargetAlias", wintypes.LPWSTR),
+        ("UserName", wintypes.LPWSTR),
+    ]
 
 
-def _advapi():
-  lib = ctypes.WinDLL("advapi32", use_last_error=True)
-  lib.CredWriteW.argtypes = [ctypes.POINTER(_Credential), wintypes.DWORD]
-  lib.CredWriteW.restype = wintypes.BOOL
-  lib.CredReadW.argtypes = [
-      wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD,
-      ctypes.POINTER(ctypes.POINTER(_Credential))
-  ]
-  lib.CredReadW.restype = wintypes.BOOL
-  lib.CredDeleteW.argtypes = [wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD]
-  lib.CredDeleteW.restype = wintypes.BOOL
-  lib.CredFree.argtypes = [ctypes.c_void_p]
-  return lib
+  def _advapi():
+    lib = ctypes.WinDLL("advapi32", use_last_error=True)
+    lib.CredWriteW.argtypes = [ctypes.POINTER(_Credential), wintypes.DWORD]
+    lib.CredWriteW.restype = wintypes.BOOL
+    lib.CredReadW.argtypes = [
+        wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD,
+        ctypes.POINTER(ctypes.POINTER(_Credential))
+    ]
+    lib.CredReadW.restype = wintypes.BOOL
+    lib.CredDeleteW.argtypes = [wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD]
+    lib.CredDeleteW.restype = wintypes.BOOL
+    lib.CredFree.argtypes = [ctypes.c_void_p]
+    return lib
 
 
 def write_credential(user, password, target=TARGET):
@@ -123,10 +129,27 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
     return None
 
 
+def credential():
+  """(user, password) from the environment or the Credential Manager, or
+  None."""
+  user = os.environ.get("WP_USER", "").strip()
+  password = re.sub(r"\s", "", os.environ.get("WP_APP_PASSWORD", ""))
+  if user and password:
+    return user, password
+  if sys.platform == "win32":
+    return read_credential()
+  return None
+
+
+def have_credential():
+  return credential() is not None
+
+
 def authorization_header():
-  saved = read_credential()
+  saved = credential()
   if saved is None:
-    sys.exit("No saved credential; run: python website/wp_credential.py store")
+    sys.exit("No credential: set WP_USER and WP_APP_PASSWORD, or run "
+             "python website/wp_credential.py store")
   token = base64.b64encode(f"{saved[0]}:{saved[1]}".encode()).decode()
   return "Basic " + token
 

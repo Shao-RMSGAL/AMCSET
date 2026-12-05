@@ -29,7 +29,9 @@ Zhang et al. it is the peak depth.
 
 ## 4.2 Overview
 
-![parity](figures/ranges_parity.svg)
+<!-- website:ranges-figure -->
+![Scatter plot of 350 computed against measured ranges lying close to the diagonal](figures/ranges_parity.svg "Computed against measured ranges, 350 points.")
+<!-- /website:ranges-figure -->
 
 *Figure 4.1. AMCSET's range against the measured one, every point.*
 

@@ -1,9 +1,31 @@
 # Changelog
 
+## Unreleased
+
+### Repository
+
+- **The website is built from the repository.** Its pages are Markdown
+  (`website/pages/*.md`) that take the numbers, notices, figures and "New in
+  version" from marked regions of README.md, CHANGELOG.md and the documents
+  (`<!-- website:NAME -->`), and the figures from the documents' SVGs.
+  `.github/workflows/website.yml` checks every change and uploads the site
+  from `main` once the version is the latest published release
+  (website/README.md; needs the secrets WP_USER and WP_APP_PASSWORD).
+
 ## 1.1.2 — December 2026
 
 Version 1.1.1 was internal and was not officially tagged or released;
 1.1.2 follows 1.1.0 and contains everything since.
+
+### Highlights
+
+<!-- website:highlights -->
+- Validated again against TRIM: 1745 TRIM runs of 174 inputs; the small
+  differences from TRIM.exe it found are fixed.
+- Layer compositions by weight (wt.%) as well as by atoms.
+- Lists that grow with every ion, such as each ion's final position, are no
+  longer written by default, so large runs need less disk space.
+<!-- /website:highlights -->
 
 ### Validation
 
@@ -190,6 +212,16 @@ with the trim2013 transport:
   `compute::block_status`; three unused GUI getters.
 
 ## 1.1.0 — November 2026
+
+### Highlights
+
+<!-- website:highlights -->
+- GPU backends: HIP, CUDA (not yet run on NVIDIA hardware), OpenCL and
+  Kokkos.
+- Standard errors for every result, stopping when converged, and optional
+  variance reduction.
+- Additions for polycrystals.
+<!-- /website:highlights -->
 
 ### Added
 

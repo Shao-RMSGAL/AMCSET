@@ -29,7 +29,10 @@ change the logo).
 1. Version: `project(amcset VERSION x.y.z)` in `CMakeLists.txt` (the programs,
    the Windows version resources, the MSIX, the man pages and the AppStream
    data take it from there) and `version` in `conanfile.py`. Rename the
-   CHANGELOG section `## x.y.z (unreleased)` to the release date. Update the
+   CHANGELOG section `## x.y.z (unreleased)` to the release date, and give
+   it a `### Highlights` list between `<!-- website:highlights -->` and
+   `<!-- /website:highlights -->` (two to four lines for users: the website's
+   "New in version", `website/README.md`). Update the
    `<release>` description in
    `packaging/linux/io.github.Shao_RMSGAL.AMCSET.metainfo.xml.in`.
 2. Check locally: `tools\windows\build_and_test.bat`, the TRIM comparison if
@@ -47,6 +50,10 @@ change the logo).
    uninstall, the AppImage, the CLI tarball on a cluster). Write the release
    notes (the CHANGELOG section), say whether the Windows files are signed,
    and publish the draft.
+6. Publishing the release updates the website: the workflow
+   `.github/workflows/website.yml` builds the pages from `main` and uploads
+   them (it holds back while `main`'s version is not yet the latest published
+   release). Check the pages afterwards (`website/README.md`).
 
 The workflow can also be started by hand (Actions > Release > Run workflow):
 it then builds every package as workflow artifacts, without a release.
