@@ -715,21 +715,6 @@ void write_histogram_csv(const std::filesystem::path &output_path, const Histogr
             << histogram.bins.size() << " bins";
 }
 
-void write_tallies_files(const std::filesystem::path &directory, const Tallies &tallies) {
-  std::filesystem::create_directories(directory);
-  write_histogram_csv(directory / "displacement_histogram.csv", tallies.displacement_histogram, "count");
-  write_histogram_csv(directory / "range_histogram.csv", tallies.range_histogram, "count");
-  write_histogram_csv(directory / "electronic_loss_histogram.csv",
-                      tallies.electronic_energy_loss_histogram, "energy_loss_eV");
-  write_histogram_csv(directory / "nuclear_loss_histogram.csv",
-                      tallies.nuclear_energy_loss_histogram, "energy_loss_eV");
-  write_histogram_csv(directory / "total_loss_histogram.csv",
-                      tallies.total_energy_loss_histogram, "energy_loss_eV");
-  std::ofstream json(directory / "tallies.json");
-  if (!json) throw std::runtime_error("Failed to open " + (directory / "tallies.json").string());
-  json << tallies.to_json();
-}
-
 // The depth histogram is a legacy combined histogram: it receives both the
 // incident particle's final depth and every displacement depth.
 void Bombardment::record_incident(double range_meters) {
@@ -820,7 +805,7 @@ void Bombardment::run_bombardment() try {
   try {
     // Before publishing collision points, optionally write them to
     // <per_bombardment_output_dir>/bombardment_<id>.csv. The column order is
-    // relied upon by scripts/animate_cascade.py and scripts/julia.
+    // relied upon by tools/cascade_animation (animate_cascade.py, julia/).
     auto pts = take_collision_points();
     if (simulation_.get_settings(&Simulation::Settings::save_per_bombardment_info_)) {
       try {

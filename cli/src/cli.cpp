@@ -144,6 +144,9 @@ Options parse_arguments(const std::vector<std::string> &args) {
     else if (a == "--source") o.source = value(a);
     else if (a == "--recoil") o.recoil = value(a);
     else if (a == "--exyz") o.exyz = value(a);
+    else if (a == "--range-3d") o.range_3d = true;
+    else if (a == "--exit-lists") o.exit_lists = true;
+    else if (a == "--composition") o.composition = value(a);
     else if (a == "--trajectory-file") o.trajectory_file = value(a);
     else if (a == "--trajectory-points") o.trajectory_points = value(a);
     else if (a == "--md-events") o.md_events = value(a);
@@ -447,6 +450,10 @@ void apply_options(config::RunConfig &c, const Options &o) {
     if (c.trim.ion.energy < sp.energy) c.trim.ion.energy = sp.energy;
   }
   if (o.exyz) c.trim.exyz_interval = config::parse_energy(*o.exyz, "--exyz");
+  // Per-particle lists (off by default; a TRIM.IN's disk-file flags may
+  // already have turned them on).
+  if (o.range_3d) c.trim.record_ion_positions = true;
+  if (o.exit_lists) c.trim.record_exiting_atoms = true;
 }
 
 bool looks_like_trim_in(const std::string &path) {
@@ -484,6 +491,23 @@ std::vector<std::pair<unsigned, double>> parse_composition(const std::string &sp
   }
   if (out.empty()) throw std::invalid_argument("Empty composition");
   for (auto &p : out) p.second /= total;
+  return out;
+}
+
+std::vector<std::pair<unsigned, double>> parse_composition(const std::string &spec, trim::Composition mode) {
+  auto out = parse_composition(spec);
+  if (mode == trim::Composition::weight) {
+    // The one conversion of weight to atom fractions (natural masses).
+    trim::TargetLayer layer;
+    layer.composition = trim::Composition::weight;
+    for (const auto &[z, w] : out) {
+      auto e = trim::TargetElement::defaults(z);
+      e.weight = w;
+      layer.elements.push_back(e);
+    }
+    trim::apply_composition(layer);
+    for (std::size_t i = 0; i < out.size(); ++i) out[i].second = layer.elements[i].stoichiometry;
+  }
   return out;
 }
 
@@ -527,7 +551,25 @@ int print_stopping_table(const Options &o, std::ostream &out) {
   const auto &ion = Element::by_z(z1);
   const mass_quantity m1 = o.ion_mass.empty() ? ion.most_abundant_isotope_mass()
                                               : config::parse_mass(o.ion_mass, "--ion-mass");
-  const auto comp = parse_composition(o.target);
+  trim::Composition comp_mode = trim::Composition::atomic;
+  try {
+    comp_mode = trim::parse_composition(o.composition);
+  } catch (const std::invalid_argument &e) {
+    throw UsageError(std::string("--composition: ") + e.what());
+  }
+  const auto comp = parse_composition(o.target, comp_mode);
+  // The target as given; by weight also its atom fractions.
+  std::string target_text = o.target;
+  if (comp_mode == trim::Composition::weight) {
+    target_text += " by weight (atom fractions";
+    for (std::size_t k = 0; k < comp.size(); ++k) {
+      char buf[64];
+      std::snprintf(buf, sizeof buf, "%s%s:%.6g", k ? "," : " ", std::string(Element::by_z(comp[k].first).symbol()).c_str(),
+                    comp[k].second);
+      target_text += buf;
+    }
+    target_text += ")";
+  }
   mass_quantity mean_mass = 0.0 * kilogram;
   std::vector<physics::StoppingComponent> layer;
   for (const auto &[z, f] : comp) {
@@ -578,7 +620,7 @@ int print_stopping_table(const Options &o, std::ostream &out) {
     }
     if (o.ntypes > 1) types.assign(o.ntypes, types.front());
     out << "# AMCSET " << AMCSET_VERSION << ": electronic stopping for LAMMPS fix electron/stopping (metal units)\n";
-    out << "# target " << o.target << ", " << in_units(density, gram_per_cubic_centimeter) << " g/cm3, "
+    out << "# target " << target_text << ", " << in_units(density, gram_per_cubic_centimeter) << " g/cm3, "
         << in_units(n, per_cubic_angstrom) << " atoms/A3, model " << physics::to_string(model) << "\n";
     out << "# column 1: kinetic energy (eV); then N*S_e (eV/Angstrom) of atom type";
     for (std::size_t k = 0; k < types.size(); ++k) {
@@ -638,7 +680,7 @@ int print_stopping_table(const Options &o, std::ostream &out) {
   const auto steps = static_cast<std::size_t>(std::ceil(decades * o.per_decade));
   const char sep = o.csv ? ',' : ' ';
   out << "# AMCSET stopping table: " << ion.symbol() << " (" << (m1 / atomic_mass_unit).value()
-      << " amu) in " << o.target << ", density "
+      << " amu) in " << target_text << ", density "
       << in_units(density, gram_per_cubic_centimeter) << " g/cm3, model "
       << physics::to_string(model) << (pots ? ", SRIM pair nuclear stopping" : "") << "\n";
   out << "# energy_keV" << sep << "S_electronic" << sep << "S_nuclear" << sep << "S_total" << sep

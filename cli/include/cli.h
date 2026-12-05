@@ -92,6 +92,9 @@ struct Options {
   std::optional<std::string> source;        //!< --source beam|ions|recoils
   std::optional<std::string> recoil;        //!< --recoil ELEMENT,ENERGY,DEPTH[,COSX,COSY,COSZ]
   std::optional<std::string> exyz;          //!< --exyz "10 keV"
+  // per-particle lists, off by default (they grow with the number of ions)
+  bool range_3d = false;    //!< --range-3d: RANGE_3D.txt, table ion_positions (output.range_3d)
+  bool exit_lists = false;  //!< --exit-lists: BACKSCAT/TRANSMIT/SPUTTER/TRIMOUT.txt, table exits (output.exit_lists)
   // trajectory and MD event files (output.trajectory_file, output.md_events)
   std::optional<std::string> trajectory_file;   //!< --trajectory-file FILE
   std::optional<std::string> trajectory_points; //!< --trajectory-points all|births
@@ -103,6 +106,7 @@ struct Options {
   std::string ion;
   std::string ion_mass;
   std::string target;
+  std::string composition = "atomic"; //!< --composition atomic|weight: the fractions of --target
   std::string density;
   std::string from = "10 keV";
   std::string to = "10 MeV";
@@ -144,6 +148,13 @@ bool looks_like_trim_in(const std::string &path);
  * \throws std::invalid_argument
  */
 std::vector<std::pair<unsigned, double>> parse_composition(const std::string &spec);
+/*!
+ * \brief parse_composition() with the fractions given as \p mode says: by
+ * weight they are converted to atom fractions with the natural masses
+ * (trim::apply_composition).
+ * \throws std::invalid_argument
+ */
+std::vector<std::pair<unsigned, double>> parse_composition(const std::string &spec, trim::Composition mode);
 
 //! The `stopping` command: SR-Module-like table to \p out.
 int print_stopping_table(const Options &options, std::ostream &out);

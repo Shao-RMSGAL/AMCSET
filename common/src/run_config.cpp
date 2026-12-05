@@ -1021,15 +1021,26 @@ RunConfig parse_config(std::string_view json_text, const std::filesystem::path &
     if (!(*layers)[i].is_object()) throw std::invalid_argument(lw + ": expected an object");
     const Reader lr((*layers)[i].as_object(), lw);
     lr.reject_unknown({"name", "thickness", "width_A", "density", "density_g_cm3", "gas",
-                       "compound_correction", "elements", "crystal"});
+                       "compound_correction", "composition", "elements", "crystal"});
     trim::TargetLayer layer;
     layer.width = lr.quantity("thickness", "width_A", angstrom, 0.0 * angstrom,
                               [](std::string_view s, const std::string &w) { return parse_length(s, w); });
     layer.gas = lr.flag("gas", false);
     layer.compound_correction = lr.num("compound_correction", 1.0);
+    // How the elements' amounts are given: atoms (default) or weight.
+    try {
+      layer.composition = trim::parse_composition(lr.str("composition", "atomic"));
+    } catch (const std::invalid_argument &e) {
+      throw std::invalid_argument(lr.where("composition") + ": " + e.what());
+    }
+    const bool by_weight = layer.composition == trim::Composition::weight;
     const json::array *els = lr.array("elements");
     // With a crystal the elements may be left out: they are the unit cell's.
     const bool has_crystal = lr.has("crystal") && !lr.get("crystal")->is_null();
+    if (has_crystal && by_weight) {
+      throw std::invalid_argument(lr.where("composition") + ": a crystal layer takes its composition (numbers "
+                                  "of atoms) from its unit cell; use \"atomic\" or leave it out");
+    }
     if ((!els || els->empty()) && !has_crystal) {
       throw std::invalid_argument(lw + ".elements: at least one element is required");
     }
@@ -1042,7 +1053,10 @@ RunConfig parse_config(std::string_view json_text, const std::filesystem::path &
                          "Ed", "Ed_eV", "Eb", "Eb_eV", "Es", "Es_eV", "trim_atom", "damage_efficiency"});
       const unsigned z = element_z(er);
       auto el = trim::TargetElement::defaults(z, 1.0);
-      el.stoichiometry = er.num("stoichiometry", er.num("fraction", 1.0));
+      // The amount: atoms, or with "composition": "weight" the relative mass
+      // (converted to atom fractions below, by trim::apply_composition).
+      const double amount = er.num("stoichiometry", er.num("fraction", 1.0));
+      (by_weight ? el.weight : el.stoichiometry) = amount;
       stoichiometry_given.push_back(er.has("stoichiometry") || er.has("fraction"));
       el.name = er.str("name", el.name);
       const auto pe = [](std::string_view s, const std::string &w) { return parse_energy(s, w); };
@@ -1068,6 +1082,8 @@ RunConfig parse_config(std::string_view json_text, const std::filesystem::path &
       }
       layer.elements.push_back(el);
     }
+    // Weight fractions -> atom fractions, with each element's own mass.
+    trim::apply_composition(layer);
     layer.name = lr.str("name", "");
     const bool density_given = lr.has("density") || lr.has("density_g_cm3");
     // Default density: the element's own for single-element layers.
@@ -1555,12 +1571,20 @@ json::object to_object(const RunConfig &c) {
     lo["density"] = format_density(l.density);
     lo["gas"] = l.gas;
     lo["compound_correction"] = l.compound_correction;
+    // (Written only for weight: atomic files stay as they were.)
+    const bool by_weight = l.composition == trim::Composition::weight;
+    if (by_weight) lo["composition"] = trim::to_string(l.composition);
     json::array els;
     for (const auto &e : l.elements) {
       json::object eo;
       eo["element"] = std::string(Element::by_z(e.z).symbol());
       if (!e.name.empty() && e.name != Element::by_z(e.z).symbol()) eo["name"] = e.name;
-      eo["stoichiometry"] = e.stoichiometry;
+      // What was entered: the relative mass by weight, the atoms otherwise.
+      if (by_weight) {
+        eo["fraction"] = e.weight;
+      } else {
+        eo["stoichiometry"] = e.stoichiometry;
+      }
       eo["mass"] = format_mass(e.mass);
       eo["Ed"] = format_energy(e.displacement_energy);
       eo["Eb"] = format_energy(e.lattice_binding_energy);

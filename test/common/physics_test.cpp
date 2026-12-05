@@ -257,6 +257,39 @@ StoppingTable synthetic_table(unsigned z1, double m1_amu, unsigned z2) {
 
 } // namespace
 
+TEST(StoppingTable, CubicSplineFollowsACurvedTable) {
+  // A power law is a straight line in log-log: the spline keeps it exact.
+  auto t = synthetic_table(1, 1.0, 26);
+  t.make_spline();
+  const mass_quantity m = 1.0 * atomic_mass_unit;
+  EXPECT_NEAR(in_units(t.electronic(50.0 * kilo_electron_volt, m, true), srim_stopping_unit),
+              10.0 * std::sqrt(50.0), 1e-9);
+  // A stopping-like maximum, ln S = -(ln E - ln 30)^2 / 8, tabulated at 10
+  // points per decade: midway between points straight lines are ~0.07 % low
+  // (h^2/8 times the curvature 1/4), the spline within 1e-5 away from the
+  // ends (its natural end condition costs accuracy in the end intervals).
+  StoppingTable c;
+  c.z1 = 2;
+  c.m1 = m;
+  c.z2 = 26;
+  auto f = [](double le) { return -(le - std::log(30.0)) * (le - std::log(30.0)) / 8.0; };
+  for (int i = 0; i <= 40; ++i) {
+    const double le = std::log(std::pow(10.0, i / 10.0));
+    c.log_energy.push_back(le);
+    c.log_electronic.push_back(f(le));
+    c.log_nuclear.push_back(0.0);
+  }
+  c.make_spline();
+  for (const double e : {4.4, 17.8, 33.5, 141.0}) {
+    const double le = std::log(e);
+    const double exact = std::exp(f(le));
+    const double lin = in_units(c.electronic(e * kilo_electron_volt, m), srim_stopping_unit);
+    const double cub = in_units(c.electronic(e * kilo_electron_volt, m, true), srim_stopping_unit);
+    EXPECT_NEAR(cub / exact, 1.0, 1e-5) << e;
+    EXPECT_LT(std::abs(cub / exact - 1.0), 0.2 * std::abs(lin / exact - 1.0)) << e;
+  }
+}
+
 TEST(StoppingTable, LogLogInterpolationAndExtrapolation) {
   const auto t = synthetic_table(1, 1.0, 26);
   const mass_quantity m = 1.0 * atomic_mass_unit;
@@ -497,6 +530,8 @@ TEST(Scattering, ExtremeImpactParametersGiveFiniteAngles) {
       for (const auto method : {ScatteringMethod::magic, ScatteringMethod::integral}) {
         const double s2 = trim_sin2_half_theta(f, eps, b, method);
         EXPECT_TRUE(std::isfinite(s2) && s2 >= 0.0 && s2 <= 1.0) << "eps " << eps << " b " << b << ": " << s2;
+        const double t2 = trim2013_magic_sin2_half_theta(f, eps, b);
+        EXPECT_TRUE(std::isfinite(t2) && t2 >= 0.0 && t2 <= 1.0) << "Tmagic: eps " << eps << " b " << b << ": " << t2;
         double sh = -1.0, ch = -1.0;
         fast_half_angle(pair, eps, b, method, sh, ch);
         EXPECT_TRUE(std::isfinite(sh) && std::isfinite(ch) && sh >= 0.0 && sh <= 1.0 && ch >= 0.0 && ch <= 1.0)
@@ -507,6 +542,22 @@ TEST(Scattering, ExtremeImpactParametersGiveFiniteAngles) {
   EXPECT_EQ(magic_sin2_half_theta(f, 5.7, 5000.0), 0.0);
   EXPECT_EQ(magic_sin2_half_theta(f, 5.7, 3495.35), 0.0); // denormal potential
   EXPECT_EQ(magic_sin2_half_theta(f, 1e-3, 1e9), 0.0);
+}
+
+// TRIM's Tmagic (0x467600) stops its closest-approach iteration at
+// |dR/R| < 0.0003 and keeps the potential of the previous iterate: for Fe on
+// Fe at 480 keV (eps 2.728 with TRIM's pair constants) a transfer of ~400 eV
+// (b 2.148) comes out 0.04 % above the converged magic formula, ~4.5 keV
+// (b 1.06) the same. Collision by collision against trimc these are the
+// differences a run with TRIM's random numbers shows.
+TEST(Scattering, TrimMagicStopsItsIterationEarly) {
+  const auto f = ScreeningFunction::universal();
+  const double eps = 2.7279537;
+  const double far = trim2013_magic_sin2_half_theta(f, eps, 2.148) / magic_sin2_half_theta(f, eps, 2.148);
+  EXPECT_GT(far, 1.0003);
+  EXPECT_LT(far, 1.0005);
+  const double near = trim2013_magic_sin2_half_theta(f, eps, 1.06) / magic_sin2_half_theta(f, eps, 1.06);
+  EXPECT_NEAR(near, 1.0, 2e-5);
 }
 
 TEST(Scattering, HeadOnCollisionTransfersTheMaximum) {

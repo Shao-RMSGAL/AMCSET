@@ -98,9 +98,15 @@ OutputPanel::OutputPanel(Scenario *scenario, std::function<std::shared_ptr<const
   auto *lists = new QGroupBox(tr("Particle lists"), this);
   auto *lf = new QFormLayout(lists);
   auto *range3d = new QCheckBox(tr("Ion end points (RANGE_3D)"), lists);
-  range3d->setToolTip(tr("Final position of every ion that stops in the target"));
+  range3d->setToolTip(tr("Final position of every ion that stops in the target (RANGE_3D.txt, table "
+                         "ion_positions, the plot of final ion positions). Off by default: the list grows "
+                         "with the number of ions; the range distribution and its moments do not need it. "
+                         "TRIM: disk file \"Ranges\" (output.range_3d)"));
   auto *exits = new QCheckBox(tr("Atoms leaving the target"), lists);
-  exits->setToolTip(tr("Backscattered and transmitted ions and sputtered atoms (BACKSCAT, TRANSMIT, SPUTTER)"));
+  exits->setToolTip(tr("Backscattered and transmitted ions and sputtered atoms (BACKSCAT, TRANSMIT, SPUTTER, "
+                       "TRIMOUT.txt, table exits). Off by default: the lists grow with the number of ions; the "
+                       "backscattered, transmitted and sputtered counts and yields do not need them. TRIM: disk "
+                       "files \"Backscatt\", \"Transmit\", \"Sputtered\" (output.exit_lists)"));
   auto *coll = new QSpinBox(lists);
   coll->setRange(0, 2'000'000'000);
   coll->setSpecialValueText(tr("off"));

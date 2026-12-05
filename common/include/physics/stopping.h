@@ -102,6 +102,16 @@ struct StoppingCorrections {
    * (2025)). Ni recoils take it too.
    */
   bool nickel_ions = false;
+  /*!
+   * \brief Interpolate the SRIM tables with a natural cubic spline of ln S_e
+   * against ln E instead of straight lines. Not a correction of SRIM's
+   * values: TRIM.exe evaluates its stopping on a fine grid of its own
+   * (1000 points), while straight lines between the tables' points (about
+   * 25 per decade) fall below the curve where it bends, near the stopping
+   * maximum (2 MeV He in Fe: 0.03 % low, compared collision by collision
+   * with TRIM). SRIM mode sets it; not counted by any().
+   */
+  bool cubic_tables = false;
 
   bool any() const noexcept { return nickel_ions; }
   bool operator==(const StoppingCorrections &) const = default;
@@ -182,6 +192,9 @@ struct StoppingTable {
   std::vector<double> log_energy;    //!< ln(E / keV), increasing
   std::vector<double> log_electronic; //!< ln(S_e / srim_stopping_unit)
   std::vector<double> log_nuclear;    //!< ln(S_n / srim_stopping_unit)
+  //! Second derivatives of the natural cubic spline of log_electronic against
+  //! log_energy (made by the loaders; empty: electronic() interpolates linearly).
+  std::vector<double> spline_electronic;
 
   //! Lowest and highest tabulated energies (for the table mass).
   energy_quantity min_energy() const;
@@ -193,10 +206,14 @@ struct StoppingTable {
    *
    * Below the table, S_e is extrapolated proportional to the velocity; above
    * it, the last value is returned (callers that need high energies use
-   * StoppingCurve, which continues with Bethe-Bloch).
+   * StoppingCurve, which continues with Bethe-Bloch). Between the points
+   * straight lines in ln S against ln E, or with \p cubic the natural cubic
+   * spline (spline_electronic; StoppingCorrections::cubic_tables).
    */
   stopping_cross_section_quantity electronic(energy_quantity energy,
-                                             mass_quantity mass) const;
+                                             mass_quantity mass, bool cubic = false) const;
+  //! Fill spline_electronic from log_energy and log_electronic.
+  void make_spline();
   //! Tabulated nuclear stopping cross section (table mass only).
   stopping_cross_section_quantity nuclear(energy_quantity energy) const;
 };

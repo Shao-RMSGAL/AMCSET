@@ -118,12 +118,17 @@ public:
     t.push_back([this, dir] { write_e2recoil(dir / "E2RECOIL.txt"); });
     t.push_back([this, dir] { write_lateral(dir / "LATERAL.txt"); });
     t.push_back([this, dir] { write_tdata(dir / "TDATA.txt"); });
-    t.push_back([this, dir] { write_exits(dir / "BACKSCAT.txt", 'B', "File of Backscattered Ions"); });
-    t.push_back([this, dir] { write_exits(dir / "TRANSMIT.txt", 'T', "File of Transmitted Ions/Recoils"); });
-    t.push_back([this, dir] { write_exits(dir / "SPUTTER.txt", 'S', "File of Sputtered Atoms"); });
-    t.push_back([this, dir] {
-      write_exits(dir / "TRIMOUT.txt", 0, "File of Transmitted / Backscattered / Sputtered Atoms");
-    });
+    // The per-particle lists grow with the number of ions: written only when
+    // asked for (output.exit_lists, output.range_3d; for a TRIM.IN, its
+    // disk-file flags).
+    if (c_.record_exiting_atoms) {
+      t.push_back([this, dir] { write_exits(dir / "BACKSCAT.txt", 'B', "File of Backscattered Ions"); });
+      t.push_back([this, dir] { write_exits(dir / "TRANSMIT.txt", 'T', "File of Transmitted Ions/Recoils"); });
+      t.push_back([this, dir] { write_exits(dir / "SPUTTER.txt", 'S', "File of Sputtered Atoms"); });
+      t.push_back([this, dir] {
+        write_exits(dir / "TRIMOUT.txt", 0, "File of Transmitted / Backscattered / Sputtered Atoms");
+      });
+    }
     if (c_.exyz_interval > 0.0 * electron_volt) t.push_back([this, dir] { write_exyz(dir / "EXYZ.txt"); });
     if (c_.record_ion_positions) t.push_back([this, dir] { write_range3d(dir / "RANGE_3D.txt"); });
     if (c_.collision_details_ions > 0) t.push_back([this, dir] { write_collisions(dir / "COLLISON.txt"); });
@@ -135,11 +140,18 @@ private:
   double ions() const { return std::max<double>(1.0, static_cast<double>(t_.ions)); }
   double width() const { return sim_.bin_width(); }
   //! A count-table bin as TRIM.exe prints it: summed in single precision in
-  //! steps of 1 / (bin width) (see trim/single_precision.h), unless the
-  //! configuration asks for exact tables. \p removed of \p count were
-  //! subtracted again (replacements).
+  //! steps of 1 / (bin width) (see trim/single_precision.h) where TRIM's
+  //! weight is a Single for this window, unless the configuration asks for
+  //! exact tables. \p removed of \p count were subtracted again (replacements).
   double counted(double count, double removed = 0.0) const {
-    return c_.single_precision_tables ? trim_table_count(count, removed, width()) : count;
+    return single_ ? trim_table_count(count, removed, width()) : count;
+  }
+  bool single_tables() const {
+    if (!c_.single_precision_tables) return false;
+    std::vector<double> widths;
+    for (const auto &l : sim_.effective_layers()) widths.push_back(in_units(l.width, angstrom));
+    return trim_tables_in_single_precision(in_units(c_.window_start, angstrom), in_units(c_.window_end, angstrom),
+                                           widths);
   }
   double depth_label(std::size_t i) const { return sim_.bin_start(i) + width(); }
 
@@ -667,6 +679,7 @@ private:
   const TrimSimulation &sim_;
   const TrimConfig &c_;
   const TrimTallies &t_;
+  const bool single_ = single_tables();
 };
 
 std::string json_escape(const std::string &s) {

@@ -201,18 +201,6 @@ length_quantity Ion::free_flying_path_length(mass_quantity m_1, mass_quantity m_
   return L;
 }
 
-length_quantity Ion::collision_diameter(dimensionless_quantity z_1,
-                                        dimensionless_quantity z_2,
-                                        mass_quantity rd_mass,
-                                        velocity_quantity speed) const {
-  auto result =
-      4.0 * z_1 * z_2 * coulomb_energy_length / (rd_mass * speed * speed);
-  VLOG(2) << "Collision diameter given z_1 " << z_1 << ", z_2 " << z_2
-          << " reduced mass " << rd_mass << ", and speed " << speed << " is "
-          << result;
-  return result;
-}
-
 length_quantity Ion::closest_approach(dimensionless_quantity z_1,
                                       dimensionless_quantity z_2,
                                       energy_quantity cm_energy,

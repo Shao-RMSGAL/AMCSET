@@ -48,6 +48,7 @@
 #include "trim/trim_dat.h"
 #include "trim/trim_in.h"
 #include "trim/trim_tables.h"
+#include "../../common/src/trim/target_model.h" // TrimSimulation::target_model() (internal type)
 
 #include <chrono>
 #include <thread>
@@ -176,6 +177,27 @@ TEST(TrimRandom, StreamsAreIndependentPerIon) {
   EXPECT_EQ(x(), y());
 }
 
+TEST(TrimRandom, CascadeStreamsAreNoOtherIonsStreams) {
+  // The cascades' own streams (2 + cascade number, with cascade_random_replay
+  // fixed) once mixed ion * 4 + stream: cascade 2 of ion i was ion i + 1's
+  // stream, cascade k + 4 its cascade k. Every (ion, stream) must be its own.
+  std::set<std::pair<std::int64_t, std::int64_t>> states;
+  for (std::uint64_t ion = 0; ion < 200; ++ion) {
+    for (unsigned stream = 0; stream < 40; ++stream) {
+      auto r = make_stream(716381, ion, stream);
+      r();
+      states.insert({r.state1(), r.state2()});
+    }
+  }
+  EXPECT_EQ(states.size(), 200u * 40u);
+  // Streams 0 and 1 keep their derivation (every default result depends on them).
+  auto ion0 = make_stream(716381, 7, 0);
+  auto old0 = LecuyerRandom(splitmix64(splitmix64(716381ULL * 0x100000001B3ULL ^ splitmix64(7 * 4 + 0))),
+                            splitmix64(splitmix64(716381ULL * 0x100000001B3ULL ^ splitmix64(7 * 4 + 0)) ^
+                                       0xD1B54A32D192ED03ULL));
+  EXPECT_EQ(ion0(), old0());
+}
+
 // ---------------------------------------------------------------------------
 // Kinchin-Pease (quick calculation)
 // ---------------------------------------------------------------------------
@@ -269,7 +291,40 @@ TEST(TrimBugs, EachFixChangesWhatItShould) {
   EXPECT_TRUE(b.all_reproduced());
   b.set_all(false);
   for (const auto &m : TrimBugs::members()) EXPECT_FALSE(b.*(m.second)) << m.first;
-  EXPECT_EQ(TrimBugs::members().size(), 11u);
+  EXPECT_EQ(TrimBugs::members().size(), 12u);
+
+  // The exit flight's electronic loss: TRIM books it nowhere; fixed, the part
+  // inside the target is ionization. Nothing else changes (same random numbers).
+  {
+    auto p = fe_on_fe(10.0, DamageCalculation::kinchin_pease, 200);
+    p.layers.back().width = 40.0 * angstrom; // most ions leave through the back
+    TrimSimulation dropped(p);
+    dropped.run();
+    p.bugs.exit_flight_loss_dropped = false;
+    TrimSimulation booked(p);
+    booked.run();
+    const auto &d = dropped.tallies();
+    const auto &k = booked.tallies();
+    ASSERT_GT(d.transmitted, 0u);
+    EXPECT_GT(k.total_ionization_ion, d.total_ionization_ion);
+    EXPECT_DOUBLE_EQ(k.total_vacancies, d.total_vacancies);
+    EXPECT_DOUBLE_EQ(k.total_phonons_ion, d.total_phonons_ion);
+  }
+
+  // The trim2013 transport's collision pairs carry TRIM's constants (0x44f8c0):
+  // a = 0.5292 x 0.8853 / (Z1^0.23 + Z2^0.23) A and eps = a E M2 / (Z1 Z2
+  // 14.41 eV A (M1 + M2)); CODATA's (physics::CollisionPair) give a reduced
+  // energy 0.08 % higher and transfers 0.13-0.17 % lower (Fe -> Fe 500 keV,
+  // collision by collision against TRIM).
+  {
+    TrimSimulation s(fe_on_fe(100.0, DamageCalculation::kinchin_pease, 1));
+    const auto &pair = s.target_model().data[0][0].pairs[0];
+    const double a = 0.5292 * 0.8853 / (2.0 * std::pow(26.0, 0.23));
+    EXPECT_NEAR(in_units(pair.screening_length, angstrom) / a, 1.0, 1e-12);
+    const double m2_share = (pair.m2 / (pair.m1 + pair.m2)).value(); // 56Fe ion, Fe's mean mass in the target
+    EXPECT_NEAR(pair.reduced_energy(1.0 * kilo_electron_volt) / (a * m2_share * 1000.0 / (26.0 * 26.0 * 14.41)),
+                1.0, 1e-12);
+  }
 
   // Replacements: with the fix the interstitials no longer exceed the
   // vacancies by the replacements.
@@ -517,6 +572,48 @@ TEST(TrimEngine, ResultsDoNotDependOnThreadCount) {
   EXPECT_EQ(a.backscattered, b.backscattered);
 }
 
+//! Sets an environment variable for the lifetime of the object (and removes it after).
+struct ScopedEnv {
+  std::string name;
+  ScopedEnv(const char *n, const char *value) : name(n) { set(value); }
+  ~ScopedEnv() { set(nullptr); }
+  void set(const char *value) {
+#ifdef _WIN32
+    _putenv_s(name.c_str(), value != nullptr ? value : "");
+#else
+    if (value != nullptr) setenv(name.c_str(), value, 1); else unsetenv(name.c_str());
+#endif
+  }
+};
+
+// AMCSET_DEBUG_TRIM_RNG (a debugging aid, docs/TESTING.md): every ion draws from one
+// sequence started at TRIM's seeds, so the result depends on those seeds only, not on
+// AMCSET's seed or the thread count, and differs from a run with AMCSET's own streams.
+TEST(TrimEngine, TrimSequenceHookRunsOneSequence) {
+  auto c = fe_on_fe(20.0, DamageCalculation::full_cascade, 40);
+  TrimSimulation own(c);
+  own.run();
+  ScopedEnv env("AMCSET_DEBUG_TRIM_RNG", "72134,12345");
+  c.threads = 4;
+  TrimSimulation a(c);
+  a.run();
+  c.threads = 1;
+  c.seed += 7;
+  TrimSimulation b(c);
+  b.run();
+  env.set("72135,12345");
+  TrimSimulation d(c);
+  d.run();
+  bool warned = false;
+  for (const auto &w : a.warnings()) warned = warned || w.find("AMCSET_DEBUG_TRIM_RNG") != std::string::npos;
+  EXPECT_TRUE(warned);
+  EXPECT_DOUBLE_EQ(a.tallies().range.s1, b.tallies().range.s1);
+  EXPECT_DOUBLE_EQ(a.tallies().total_vacancies, b.tallies().total_vacancies);
+  EXPECT_DOUBLE_EQ(a.tallies().total_ionization_recoils, b.tallies().total_ionization_recoils);
+  EXPECT_NE(a.tallies().range.s1, own.tallies().range.s1);
+  EXPECT_NE(a.tallies().range.s1, d.tallies().range.s1);
+}
+
 TEST(TrimEngine, SeedChangesTheResult) {
   auto c = fe_on_fe(20.0, DamageCalculation::kinchin_pease, 40);
   TrimSimulation a(c);
@@ -643,6 +740,7 @@ TEST(TrimEngine, Trim2013SputteringFollowsTrim) {
   // surface barrier.
   auto c = fe_on_fe(1.0, DamageCalculation::full_cascade, 400, 200.0);
   c.layers[0].elements[0].surface_binding_energy = 4.34 * electron_volt;
+  c.record_exiting_atoms = true; // (the lists are off by default)
   TrimSimulation s(c);
   s.run();
   const auto &t = s.tallies();
@@ -694,8 +792,9 @@ TEST(TrimEngine, PerElementDisplacementEnergyMatters) {
 }
 
 TEST(TrimEngine, ZeroEnergiesOfLaterAtomsAreReplacedAsInTrim) {
-  // TRIM.exe sets Ed <= 0 to 20 eV, Es <= 0 to 4 eV and Eb <= 0 to 2 eV for
-  // its target atoms 2..n, not for atom 1 (TDATA.txt shows the result).
+  // TRIM.exe gives its first target atom Ed = 20 eV for Ed <= 0 and keeps its
+  // Es and Eb; atoms 2..n get the first atom's Ed for Ed <= 0, 4 eV for Es <= 0
+  // and 2 eV for Eb <= 0 (TDATA.txt shows the result).
   auto c = fe_on_fe(20.0, DamageCalculation::kinchin_pease, 1);
   auto cr = TargetElement::defaults(24, 0.5);
   cr.displacement_energy = 0.0 * electron_volt;
@@ -708,7 +807,7 @@ TEST(TrimEngine, ZeroEnergiesOfLaterAtomsAreReplacedAsInTrim) {
   const auto &cr_used = s.effective_layers()[0].elements[1];
   EXPECT_DOUBLE_EQ(in_units(fe_used.lattice_binding_energy, electron_volt), 0.0);
   EXPECT_DOUBLE_EQ(in_units(fe_used.surface_binding_energy, electron_volt), 0.0);
-  EXPECT_DOUBLE_EQ(in_units(cr_used.displacement_energy, electron_volt), 20.0);
+  EXPECT_DOUBLE_EQ(in_units(cr_used.displacement_energy, electron_volt), 40.0); // Fe's
   EXPECT_DOUBLE_EQ(in_units(cr_used.surface_binding_energy, electron_volt), 4.0);
   EXPECT_DOUBLE_EQ(in_units(cr_used.lattice_binding_energy, electron_volt), 2.0);
   ASSERT_EQ(s.warnings().size(), 1u);
@@ -722,6 +821,7 @@ TEST(TrimEngine, ZeroEnergiesOfLaterAtomsAreReplacedAsInTrim) {
   d.layers[0].elements[1].trim_atom = 1;
   TrimSimulation t(d);
   EXPECT_EQ(t.element_names().front(), "Cr");
+  EXPECT_DOUBLE_EQ(in_units(t.effective_layers()[0].elements[1].displacement_energy, electron_volt), 20.0);
   EXPECT_DOUBLE_EQ(in_units(t.effective_layers()[0].elements[1].lattice_binding_energy, electron_volt), 0.0);
   EXPECT_DOUBLE_EQ(in_units(t.effective_layers()[0].elements[0].lattice_binding_energy, electron_volt), 2.0);
 }
@@ -768,6 +868,41 @@ TEST(TrimTables, SinglePrecisionSumsMatchStepByStepAddition) {
   EXPECT_NEAR(trim_table_count(480000.0, 0.0, 180.0) / 480000.0, 1.0065, 0.0002);
   // Small counts stay (nearly) exact.
   EXPECT_NEAR(trim_table_count(37.0, 0.0, 180.0), 37.0, 1e-4);
+}
+
+TEST(TrimTables, FlightsAcrossTheWindowEdgeBookTheirInsideFraction) {
+  // 1 MeV H through Fe, depth windows of 30 and 60 A at the surface: the ion
+  // loses nearly the same energy per A over both, so the ionization tallied in
+  // the window doubles. A flight that crosses the window's end books only its
+  // part inside (TRIM 0x45e0f0); booking it whole added about 13 eV per ion
+  // (part of the shortest flight at the edge) and gave a ratio of 1.966.
+  auto tally = [](double window_A) {
+    auto c = fe_on_fe(1000.0, DamageCalculation::full_cascade, 400, 2000.0);
+    c.ion = IonBeam::defaults(1, 1000.0 * kilo_electron_volt);
+    c.window_end = window_A * angstrom;
+    c.electronic_straggling = false; // the loss of a flight is S(E) L exactly
+    TrimSimulation s(c);
+    s.run();
+    double sum = 0.0;
+    for (const double v : s.tallies().ionization_by_ion.values) sum += v;
+    return sum;
+  };
+  const double ratio = tally(60.0) / tally(30.0);
+  EXPECT_NEAR(ratio, 2.0, 0.01);
+}
+
+TEST(TrimTables, SinglePrecisionOnlyForAnIntegerWindow) {
+  // TRIM's table weight is a Single only when the window span is a VB Integer
+  // (whole number up to 32767 A); 5 MeV Ni into 40000 A of Fe got exact tables
+  // from TRIM (VACANCY.txt integral = header within 0.003 %).
+  EXPECT_TRUE(trim_tables_in_single_precision(0.0, 0.0, {18000.0}));
+  EXPECT_TRUE(trim_tables_in_single_precision(0.0, 0.0, {10000.0, 13000.0}));
+  EXPECT_TRUE(trim_tables_in_single_precision(0.0, 32767.0, {50000.0}));
+  EXPECT_FALSE(trim_tables_in_single_precision(0.0, 0.0, {40000.0}));
+  EXPECT_FALSE(trim_tables_in_single_precision(0.0, 0.0, {20000.0, 20000.0})); // sum overflows into a Long
+  EXPECT_FALSE(trim_tables_in_single_precision(0.0, 0.0, {2500.5}));           // a Double
+  EXPECT_FALSE(trim_tables_in_single_precision(0.0, 0.0, {3.0e7}));
+  EXPECT_FALSE(trim_tables_in_single_precision(100.0, 40000.0, {50000.0}));
 }
 
 TEST(TrimEngine, CollisionDetailsListCascadeAtoms) {
@@ -831,6 +966,8 @@ TEST(TrimEngine, CancellationStopsEarly) {
 TEST(TrimEngine, WritesTrimFormatOutputs) {
   auto c = fe_on_fe(10.0, DamageCalculation::full_cascade, 20);
   c.collision_details_ions = 2;
+  c.record_ion_positions = true; // the per-particle lists are off by default
+  c.record_exiting_atoms = true;
   TrimSimulation s(c);
   s.run();
   const auto dir = temp_dir("trim_outputs");
@@ -849,6 +986,59 @@ TEST(TrimEngine, WritesTrimFormatOutputs) {
   const auto json = s.summary_json();
   EXPECT_NE(json.find("\"vacancies\""), std::string::npos);
   EXPECT_NE(json.find("\"mean_A\""), std::string::npos);
+}
+
+// The per-particle lists grow with the number of ions: off by default, so
+// neither recorded nor written; the tallies (range moments, counts) remain.
+TEST(TrimEngine, PerParticleListsAreOffByDefault) {
+  EXPECT_FALSE(TrimConfig{}.record_ion_positions);
+  EXPECT_FALSE(TrimConfig{}.record_exiting_atoms);
+  auto c = fe_on_fe(2.0, DamageCalculation::full_cascade, 32);
+  c.layers[0].elements[0].surface_binding_energy = 4.34 * electron_volt; // (some sputtering)
+  TrimSimulation s(c);
+  s.run();
+  EXPECT_TRUE(s.tallies().positions.empty());
+  EXPECT_TRUE(s.tallies().exits.empty());
+  EXPECT_GT(s.tallies().range.n, 0.0);
+  const auto dir = temp_dir("trim_no_lists");
+  s.write_outputs(dir);
+  for (const char *f : {"RANGE.txt", "VACANCY.txt", "TDATA.txt", "summary.json"}) {
+    EXPECT_TRUE(std::filesystem::exists(dir / f)) << f;
+  }
+  for (const char *f : {"RANGE_3D.txt", "BACKSCAT.txt", "TRANSMIT.txt", "SPUTTER.txt", "TRIMOUT.txt",
+                        "COLLISON.txt", "EXYZ.txt"}) {
+    EXPECT_FALSE(std::filesystem::exists(dir / f)) << f;
+  }
+  // The tables stay (empty), so output specs that name them remain valid.
+  const auto d = make_dataset(s);
+  ASSERT_NE(d.find("ion_positions"), nullptr);
+  EXPECT_EQ(d.find("ion_positions")->rows(), 0u);
+  ASSERT_NE(d.find("exits"), nullptr);
+  EXPECT_EQ(d.find("exits")->rows(), 0u);
+}
+
+// TRIM.IN's disk-file flags decide the lists: Ranges -> RANGE_3D, any of
+// Backscatt, Transmit, Sputtered -> the exit lists.
+TEST(TrimIn, DiskFileFlagsTurnTheListsOn) {
+  auto c = fe_on_fe(10.0, DamageCalculation::kinchin_pease, 20);
+  for (int ranges = 0; ranges < 2; ++ranges) {
+    for (int sputter = 0; sputter < 2; ++sputter) {
+      TrimInExtras x = extras_for(c);
+      x.ranges_file = ranges != 0;
+      x.backscatter_file = x.transmit_file = false;
+      x.sputter_file = sputter != 0;
+      std::ostringstream out;
+      write_trim_in(out, c, x);
+      std::istringstream in(out.str());
+      const auto back = parse_trim_in(in);
+      EXPECT_EQ(back.record_ion_positions, ranges != 0);
+      EXPECT_EQ(back.record_exiting_atoms, sputter != 0);
+      // and a written TRIM.IN asks for what the configuration records
+      const auto again = extras_for(back);
+      EXPECT_EQ(again.ranges_file, ranges != 0);
+      EXPECT_EQ(again.sputter_file, sputter != 0);
+    }
+  }
 }
 
 TEST(TrimEngine, SnapshotTalliesFeedTheGui) {
@@ -987,6 +1177,32 @@ TEST(TrimDat, IonSourceRunsEveryValidLine) {
   EXPECT_GT(s.tallies().range.mean(), 300.0);
 }
 
+TEST(TrimDat, RecoilWithTheIonsZIsTakenAsTheIon) {
+  // TRIM gives a TRIM.DAT atom the first species with its Z, and the ion is
+  // species 1: Fe atoms in Fe with an Fe ion book their vacancy in the
+  // knock-on column (two entries per event there) and their stop in the
+  // ion's column of RANGE.txt. Fixed: a target atom like any other.
+  auto c = fe_on_fe(50.0, DamageCalculation::full_cascade, 0, 5000.0);
+  c.source = TrimConfig::Source::particle_recoils;
+  auto list = sample_particles(26, 40, 2e4, 4000.0);
+  for (auto &p : list.particles) p.x += 500.0 * angstrom;
+  c.particles = list.particles;
+  TrimSimulation as_ion(c);
+  as_ion.run();
+  c.bugs.recoil_event_counted_twice = false;
+  TrimSimulation as_atom(c);
+  as_atom.run();
+  const auto sum = [](const DepthHistogram &h) {
+    double s = 0.0;
+    for (const double v : h.values) s += v;
+    return s;
+  };
+  EXPECT_DOUBLE_EQ(sum(as_atom.tallies().knock_ons), 40.0);
+  EXPECT_DOUBLE_EQ(sum(as_ion.tallies().knock_ons), 80.0);
+  EXPECT_DOUBLE_EQ(sum(as_atom.tallies().ion_stopped), 40.0); // the events' starts only
+  EXPECT_GT(sum(as_ion.tallies().ion_stopped), 70.0);         // and where the atoms stop
+}
+
 TEST(TrimDat, RecoilSourceMakesCascadesWithoutAnIon) {
   for (auto damage : {DamageCalculation::kinchin_pease, DamageCalculation::full_cascade,
                       DamageCalculation::monolayer}) {
@@ -1079,6 +1295,7 @@ TEST(TrimEngine, ExyzRecordsTheIonEveryInterval) {
 
 TEST(TrimEngine, ContinuingGivesTheSameResultsAsOneRun) {
   auto c = fe_on_fe(50.0, DamageCalculation::full_cascade, 40);
+  c.record_exiting_atoms = true; // compare the exit lists too
   TrimSimulation whole(c);
   whole.run();
   auto first = c;
@@ -1200,6 +1417,7 @@ TEST(TrimEngine, FastMathIsRecordedInTheOutputs) {
 // block start the same way.
 TEST(TrimEngine, FirstIonRerunsTheSameIons) {
   auto c = fe_on_fe(10.0, DamageCalculation::full_cascade, 48);
+  c.record_ion_positions = true;
   TrimSimulation full(c);
   full.run();
   c.first_ion = 16;
@@ -1441,6 +1659,7 @@ TEST(TrimAutoDepth, EstimateCoversTheDeepestIons) {
   auto c = fe_on_fe(100.0, DamageCalculation::kinchin_pease, 300, 1e5);
   const double path = in_units(estimate_penetration(c), angstrom);
   const double estimate = in_units(estimate_deepest(c), angstrom);
+  c.record_ion_positions = true;
   TrimSimulation sim(c);
   sim.run();
   const auto &p = sim.tallies().positions;
@@ -1693,6 +1912,62 @@ TEST(TrimMdEvents, HandoffConservesTheEnergy) {
   EXPECT_LE(std::abs(total - 1.0), std::abs(reference - 1.0) + 1e-4) << "reference " << reference;
   EXPECT_LT(t.recoils_followed, full.tallies().recoils_followed);
   EXPECT_LT(t.total_vacancies, full.tallies().total_vacancies);
+}
+
+// With a binding energy a recoil moves with T - Eb. The handoff decision is
+// made on that energy: a transfer in [E_c, E_c + Eb) is handed to MD, not
+// followed to its end (it would never cross E_c later). The event carries T
+// and the BCA books no Eb for what MD takes.
+TEST(TrimMdEvents, HandoffDecidesOnTheEnergyTheRecoilMovesWith) {
+  const double e0 = 20000.0;
+  auto c = md_case(20.0, 60);
+  c.layers[0].elements[0].lattice_binding_energy = 30.0 * electron_volt;
+  TrimSimulation full(c);
+  full.run();
+  const double reference = energy_balance(full, e0);
+  c.md_events.file = "events.csv";
+  c.output_directory = temp_dir("md_handoff_eb").string();
+  c.md_events.transition_energies = {1000.0 * electron_volt};
+  c.md_events.handoff = true;
+  TrimSimulation h(c);
+  h.run();
+  const auto &t = h.tallies();
+  const double md_share = t.md[0].energy_eV / (e0 * static_cast<double>(t.ions));
+  const double total = energy_balance(h, e0) + md_share;
+  EXPECT_NEAR(total, 1.0, 2e-3) << "BCA " << energy_balance(h, e0) << " + MD " << md_share;
+  EXPECT_LE(std::abs(total - 1.0), std::abs(reference - 1.0) + 1e-3) << "reference " << reference;
+  EXPECT_GT(t.md[0].birth_events, 0.0);
+}
+
+// A TRIM.DAT recoil of exactly E_c, with Eb = 2 eV (every bug fixed): it
+// moves with E_c - 2 eV, so it is handed over as one birth event carrying
+// T = E_c. (Decided on T instead, it was followed and never handed over.)
+TEST(TrimMdEvents, SourceRecoilAtEcIsHandedOver) {
+  auto c = md_case(30.0, 2);
+  c.source = TrimConfig::Source::particle_recoils;
+  for (int i = 0; i < 2; ++i) {
+    SourceParticle sp;
+    sp.z = 26;
+    sp.energy = 20000.0 * electron_volt;
+    sp.x = 1500.0 * angstrom;
+    sp.cos_x = 1.0;
+    c.particles.push_back(sp);
+  }
+  c.ion_count = 2;
+  c.md_events.file = "e.csv";
+  c.output_directory = temp_dir("md_source_ec").string();
+  c.outputs.formats.clear();
+  c.record_ion_positions = false;
+  c.md_events.transition_energies = {20000.0 * electron_volt};
+  c.md_events.handoff = true;
+  TrimSimulation s(c);
+  s.run();
+  const auto &m = s.tallies().md[0];
+  EXPECT_EQ(m.birth_events, 2.0);
+  EXPECT_EQ(m.events, 2.0);
+  EXPECT_NEAR(m.energy_eV, 40000.0, 1e-6);
+  EXPECT_EQ(s.tallies().total_displacements, 0.0); // the BCA followed nothing
+  EXPECT_EQ(s.tallies().total_binding_energy_loss, 0.0);
 }
 
 // The recorded points: one birth per track, parents that exist and have

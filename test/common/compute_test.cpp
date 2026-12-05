@@ -54,6 +54,9 @@ TrimConfig fe_on_fe(double energy_keV, DamageCalculation damage, std::size_t ion
   c.damage = damage;
   c.ion_count = ions;
   c.threads = 2;
+  // The per-particle lists (off by default) are compared too.
+  c.record_ion_positions = true;
+  c.record_exiting_atoms = true;
   return c;
 }
 
@@ -76,6 +79,9 @@ TrimConfig ar_on_oxide(double energy_keV, DamageCalculation damage, std::size_t 
   c.damage = damage;
   c.ion_count = ions;
   c.threads = 2;
+  // The per-particle lists (off by default) are compared too.
+  c.record_ion_positions = true;
+  c.record_exiting_atoms = true;
   return c;
 }
 

@@ -22,12 +22,14 @@
 
 #include <QWidget>
 
+class QComboBox;
 class QLabel;
 class QTableView;
 
 namespace amcset {
 namespace gui {
 
+class FormBinder;
 class Scenario;
 class LayerTableModel;
 class ElementTableModel;
@@ -59,6 +61,9 @@ private:
   QTableView *element_view_;
   QLabel *summary_;
   QLabel *element_title_;
+  //! The selected layer's composition: at.% (atoms) or wt.% (weight).
+  QComboBox *composition_ = nullptr;
+  FormBinder *binder_ = nullptr;
 };
 
 } // namespace gui

@@ -283,7 +283,8 @@ KernelInput make_kernel_input(const TrimConfig &cfg, const trim::TargetModel &m,
            (b.ion_phonons_counted_twice ? AMK_BUG_ION_PHONONS_TWICE : 0) |
            (b.cascade_random_replay ? AMK_BUG_CASCADE_REPLAY : 0) |
            (b.recoil_event_counted_twice ? AMK_BUG_RECOIL_EVENT_TWICE : 0) |
-           (b.exyz_skips_first_step ? AMK_BUG_EXYZ_SKIPS_FIRST : 0);
+           (b.exyz_skips_first_step ? AMK_BUG_EXYZ_SKIPS_FIRST : 0) |
+           (b.exit_flight_loss_dropped ? AMK_BUG_EXIT_FLIGHT_LOSS : 0);
   P.recoil_events = cfg.source == TrimConfig::Source::particle_recoils && cfg.damage != trim::DamageCalculation::monolayer ? 1 : 0;
   P.straggling = cfg.electronic_straggling ? 1 : 0;
   P.integral = cfg.scattering == physics::ScatteringMethod::integral ? 1 : 0;
@@ -421,10 +422,6 @@ std::size_t lane_bytes(const KernelInput &in) {
 // ---------------------------------------------------------------------------
 // Block tallies back
 // ---------------------------------------------------------------------------
-
-int block_status(const KernelInput &in, const double *T) {
-  return static_cast<int>(T[amk_off_scalars(in.params.nbins, in.params.n_tally) + AMK_S_STATUS]);
-}
 
 namespace {
 

@@ -153,6 +153,7 @@ typedef std::int32_t amk_i32;
 #define AMK_BUG_CASCADE_REPLAY 64
 #define AMK_BUG_RECOIL_EVENT_TWICE 128
 #define AMK_BUG_EXYZ_SKIPS_FIRST 256
+#define AMK_BUG_EXIT_FLIGHT_LOSS 512
 
 //! KParams::mode (DamageCalculation).
 #define AMK_MODE_KP 1
@@ -355,7 +356,7 @@ typedef struct {
   double x, y, zz, cx, cy, cz, energy;
   amk_i32 species, z, tally_element, layer_hint, element_hint, origin_layer;
   amk_i32 primary; //!< a TRIM.DAT recoil event's own atom (the CPU's track 1), carried by the moving copy
-  amk_i32 pad;
+  amk_i32 ion_species; //!< a TRIM.DAT atom taken as the ion (Mover::ion_species)
 } KMover;
 
 //! LecuyerRandom (trim/random.h).
@@ -409,6 +410,7 @@ typedef struct {
   amk_i64 flight_counter;
   amk_i64 primary_displaced;
   amk_i64 sub_threshold;
+  amk_i64 primary_as_ion; // the next amk_start_cascade's primary is a TRIM.DAT atom taken as the ion
   amk_i64 cascades_this_ion;
   amk_i64 recoils_this_ion;
   amk_i64 ion_index;
@@ -455,8 +457,13 @@ AMK_FN amk_u64 amk_splitmix64(amk_u64 x) {
   x = (x ^ (x >> 27)) * 0x94D049BB133111EBULL;
   return x ^ (x >> 31);
 }
+// trim::make_stream: streams 0 and 1 mix ion * 4 + stream; the cascades' own
+// streams (2 and up) are mixed separately, so that none is another ion's.
 AMK_FN KRng amk_make_stream(amk_u64 seed, amk_u64 ion, amk_u64 stream) {
-  const amk_u64 base = amk_splitmix64((seed * 0x100000001B3ULL) ^ amk_splitmix64(ion * 4 + stream));
+  const amk_u64 key = stream < 2 ? amk_splitmix64(ion * 4 + stream)
+                                 : amk_splitmix64(amk_splitmix64(ion ^ 0x2545F4914F6CDD1DULL) ^
+                                                  (stream * 0xC2B2AE3D27D4EB4FULL));
+  const amk_u64 base = amk_splitmix64((seed * 0x100000001B3ULL) ^ key);
   const amk_u64 a = amk_splitmix64(base);
   const amk_u64 b = amk_splitmix64(base ^ 0xD1B54A32D192ED03ULL);
   KRng g;
@@ -580,19 +587,38 @@ AMK_FN double amk_closest_approach(AMK_G const KPair *f, double eps, double b) {
   }
   return r;
 }
-AMK_FN double amk_magic_sin2(AMK_G const KPair *f, double eps, double b) {
+// physics::trim2013_magic_sin2_half_theta (Tmagic, 0x467600: at most 14 Newton
+// steps to |dR/R| < 0.0003, the potential of the last iterate, C3 = 0.0071222).
+AMK_FN double amk_magic_sin2_trim(AMK_G const KPair *f, double eps, double b) {
   const double C1 = 0.99229;
   const double C2 = 0.011615;
-  const double C3 = 0.007122;
+  const double C3 = 0.0071222;
   const double C4 = 9.3066;
   const double C5 = 14.813;
+  const double tiny = 1e-8;
   if (b <= 0.0) return 1.0;
-  const double r0 = amk_closest_approach(f, eps, b);
-  double ph0 = 0.0;
-  double dph0 = 0.0;
-  amk_phi_dphi(f, r0, &ph0, &dph0);
-  const double v = ph0 / r0;
-  const double v1 = dph0 / r0 - v / r0;
+  double r = b;
+  double rr = -2.7 * AMK_LOG(AMK_FABS(eps * b) + tiny);
+  if (rr > b) {
+    rr = -2.7 * AMK_LOG(AMK_FABS(eps * rr) + tiny);
+    if (rr > b) r = rr;
+  }
+  double v = 0.0;
+  double v1 = 0.0;
+  for (int n = 1; n < 15;) {
+    if (r > 200.0) r = 200.0;
+    double ph = 0.0;
+    double dph = 0.0;
+    amk_phi_dphi(f, r, &ph, &dph);
+    v = ph / r;
+    v1 = dph / r - v / r;
+    const double fn = b * b / r + v * r / eps - r;
+    const double dfn = -b * b / (r * r) + (v + v1 * r) / eps - 1.0;
+    const double q = fn / dfn;
+    r -= q;
+    if (++n >= 15) break;
+    if (AMK_FABS(q / r) < 0.0003) break;
+  }
   const double rho = -2.0 * (eps - v) / v1;
   if (!(AMK_FABS(rho) <= 1.7976931348623157e308)) return 0.0;
   const double sqe = AMK_SQRT(eps);
@@ -601,8 +627,8 @@ AMK_FN double amk_magic_sin2(AMK_G const KPair *f, double eps, double b) {
   const double gam = (C4 + eps) / (C5 + eps);
   const double A = 2.0 * alpha * eps * AMK_POW_FAST(b, beta);
   const double G = 1.0 / (gam * (AMK_SQRT(1.0 + A * A) - A));
-  const double delta = A * (r0 - b) / (1.0 + G);
-  const double cos_half = (b + rho + delta) / (r0 + rho);
+  const double delta = A * (r - b) / (1.0 + G);
+  const double cos_half = (b + rho + delta) / (r + rho);
   const double s2 = 1.0 - cos_half * cos_half;
   return amk_clamp(s2, 0.0, 1.0);
 }
@@ -718,7 +744,7 @@ AMK_FN double amk_sin2_half_theta(AMK_G const KParams *P, AMK_G const KPair *f, 
 #if defined(AMK_MIXED)
   return amk_magic_sin2_f(f, eps, b);
 #else
-  return amk_magic_sin2(f, eps, b);
+  return amk_magic_sin2_trim(f, eps, b);
 #endif
 }
 
@@ -1089,10 +1115,14 @@ AMK_FN void amk_spectra(KCtx *c, double er, int pka) {
   }
 }
 
-AMK_FN void amk_displace(KCtx *c, AMK_G const KElement *el, double x, int by_ion, double T_eV) {
+AMK_FN void amk_displace(KCtx *c, AMK_G const KElement *el, double x, int by_ion, double T_eV, int vacancy_as_ion) {
   amk_hadd(c, AMK_H_DISPLACEMENTS, x, 1.0);
   *amk_scalar(c, AMK_S_DISPLACEMENTS) += 1.0;
-  amk_eadd(c, AMK_E_VACANCIES, el->tally_index, x, 1.0);
+  if (vacancy_as_ion) {
+    amk_hadd(c, AMK_H_KNOCK_ONS, x, 1.0); // TRIM's row 1 (displace_2013)
+  } else {
+    amk_eadd(c, AMK_E_VACANCIES, el->tally_index, x, 1.0);
+  }
   *amk_scalar(c, AMK_S_VACANCIES) += 1.0;
   if (by_ion) amk_hadd(c, AMK_H_KNOCK_ONS, x, 1.0);
   const double er = amk_max(T_eV - el->eb_eV, 1.0);
@@ -1170,7 +1200,11 @@ AMK_FN void amk_recoil_stop(KCtx *c, amk_i64 k) {
       *amk_scalar(c, AMK_S_PHON_RECOILS) += eb;
     }
   }
-  amk_eadd(c, AMK_E_RECOIL_STOPPED, r->tally_element, x, 1.0);
+  if (r->ion_species) {
+    amk_hadd(c, AMK_H_ION_STOPPED, x, 1.0); // a TRIM.DAT atom taken as the ion (recoil_stop_2013)
+  } else {
+    amk_eadd(c, AMK_E_RECOIL_STOPPED, r->tally_element, x, 1.0);
+  }
   if (replaced && !(P->bugs & AMK_BUG_REPLACEMENT_INTERSTITIAL)) return;
   amk_hadd(c, AMK_H_INTERSTITIALS, x, 1.0);
   *amk_scalar(c, AMK_S_INTERSTITIALS) += 1.0;
@@ -1277,7 +1311,7 @@ AMK_FN void amk_cascade_step(KCtx *c) {
     }
     if (r->energy >= el->ed) {
       if (amk_in_window(P, x)) {
-        amk_displace(c, el, x, 0, AMK_EV(P, r->energy));
+        amk_displace(c, el, x, 0, AMK_EV(P, r->energy), 0);
       } else {
         *amk_scalar(c, AMK_S_DISPLACEMENTS) += 1.0;
         *amk_scalar(c, AMK_S_VACANCIES) += 1.0;
@@ -1317,14 +1351,15 @@ AMK_FN void amk_cascade_step(KCtx *c) {
   }
   if (x < 0.0) {
     AMK_G const KElement *el = c->elements + c->layers[r->origin_layer].first_element + r->element_hint;
+    const double es = r->ion_species ? 0.0 * P->ev : el->es; // species 1 has no Es
     const double normal = r->energy * r->cx * r->cx;
     amk_surface_arrival(c, r);
-    if (normal < el->es) {
+    if (normal < es) {
       r->cx = -r->cx;
       r->x = 1e-4 * P->ang;
       x = 1e-4;
     } else {
-      const double out = amk_max(r->energy - el->es, 0.0 * P->ev);
+      const double out = amk_max(r->energy - es, 0.0 * P->ev);
       const double eo = AMK_EV(P, out);
       *amk_array(c, AMK_A_SPUTTERED, r->tally_element) += 1.0;
       *amk_array(c, AMK_A_SPUTTERED_E, r->tally_element) += eo;
@@ -1344,7 +1379,8 @@ AMK_FN void amk_cascade_step(KCtx *c) {
   }
   const amk_i64 li = amk_layer_index(c, r->x);
   r->layer_hint = (amk_i32)li;
-  double de = amk_electronic_loss(c, r->species, r->energy, li, c->layers[li].monolayer, rng, 0, 0.0);
+  // over the step just taken (the monolayer of the layer it came from, 0x435bad)
+  double de = amk_electronic_loss(c, r->species, r->energy, li, l0, rng, 0, 0.0);
   if (de > r->energy) de = r->energy;
   {
     const double ev = AMK_EV(P, de);
@@ -1391,6 +1427,7 @@ AMK_FN void amk_cascade_step(KCtx *c) {
   moved.energy = amk_max(r->energy - T - de, 0.0 * P->ev);
   amk_rotate(&moved.cx, &moved.cy, &moved.cz, kin.cos_projectile, kin.sin_projectile, -cphi, -sphi);
   struck.species = (amk_i32)el->species;
+  struck.ion_species = 0;
   struck.z = (amk_i32)el->z;
   struck.tally_element = (amk_i32)el->tally_index;
   struck.layer_hint = (amk_i32)li;
@@ -1399,7 +1436,7 @@ AMK_FN void amk_cascade_step(KCtx *c) {
   struck.energy = T;
   struck.primary = 0;
   if (P->bugs & AMK_BUG_STRUCK_ATOM_DIRECTION) {
-    amk_rotate_about_x(&struck.cx, &struck.cy, &struck.cz, kin.cos_recoil, kin.sin_recoil, cphi, sphi);
+    amk_rotate_about_x(&struck.cx, &struck.cy, &struck.cz, kin.cos_recoil, kin.sin_recoil, -cphi, -sphi);
   } else {
     amk_rotate(&struck.cx, &struck.cy, &struck.cz, kin.cos_recoil, kin.sin_recoil, cphi, sphi);
   }
@@ -1428,7 +1465,13 @@ AMK_FN void amk_start_cascade(KCtx *c, AMK_G const KElement *el, amk_i64 li, amk
   const double x1 = AMK_A(P, site->x);
   const double T_eV = AMK_EV(P, T);
   AMK_G KMover *r = c->slots + 1;
-  r->species = (amk_i32)el->species;
+  // A TRIM.DAT atom taken as the ion: species 1, with no Ed or Eb (start_cascade_2013 with ion_like).
+  const int as_ion = (int)c->primary_as_ion;
+  const double ed = as_ion ? 0.0 * P->ev : el->ed;
+  const double eb = as_ion ? 0.0 * P->ev : el->eb;
+  const double eb_eV = as_ion ? 0.0 : el->eb_eV;
+  r->species = as_ion ? 0 : (amk_i32)el->species;
+  r->ion_species = as_ion;
   r->z = (amk_i32)el->z;
   r->tally_element = (amk_i32)el->tally_index;
   r->layer_hint = (amk_i32)li;
@@ -1442,17 +1485,19 @@ AMK_FN void amk_start_cascade(KCtx *c, AMK_G const KElement *el, amk_i64 li, amk
   r->cz = site->cz;
   r->primary = (amk_i32)c->track_primary;
   c->sub_threshold = 0;
-  if (T > el->ed) {
+  if (T > ed) {
     c->primary_displaced = 1;
     if (amk_in_window(P, x1)) {
-      amk_displace(c, el, x1, 1, T_eV);
+      amk_displace(c, el, x1, 1, T_eV, as_ion);
+      amk_hadd(c, AMK_H_E2RECOIL, x1, -eb_eV); // the primary's binding energy (IONCYCLE)
+      *amk_scalar(c, AMK_S_E2RECOIL) -= eb_eV;
     } else {
       *amk_scalar(c, AMK_S_DISPLACEMENTS) += 1.0;
       *amk_scalar(c, AMK_S_VACANCIES) += 1.0;
     }
     *amk_scalar(c, AMK_S_RECOILS_FOLLOWED) += 1.0;
-    r->energy = amk_max(T - el->eb, 0.0 * P->ev);
-    *amk_scalar(c, AMK_S_BINDING) += el->eb_eV;
+    r->energy = amk_max(T - eb, 0.0 * P->ev);
+    *amk_scalar(c, AMK_S_BINDING) += eb_eV;
   } else {
     c->primary_displaced = 0; // the slot keeps its energy from the previous cascade
   }
@@ -1546,9 +1591,6 @@ AMK_FN void amk_ion_end(KCtx *c) {
 //! The end of run_recoil_event_2013.
 AMK_FN void amk_recoil_event_end(KCtx *c) {
   c->track_primary = 0;
-  if (c->has_primary_stop && (c->P->bugs & AMK_BUG_RECOIL_EVENT_TWICE)) {
-    amk_hadd(c, AMK_H_ION_STOPPED, c->primary_stop_x, 1.0);
-  }
   c->has_primary_stop = 0;
   amk_ion_end(c);
 }
@@ -1582,7 +1624,7 @@ AMK_FN void amk_recoil_event_begin(KCtx *c, amk_i64 ion_index) {
   site.element_hint = 0;
   site.origin_layer = 0;
   site.primary = 0;
-  site.pad = 0;
+  site.ion_species = 0;
   const double x = AMK_A(P, sp->x);
   const double T = sp->energy;
   const double T_eV = AMK_EV(P, T);
@@ -1592,16 +1634,20 @@ AMK_FN void amk_recoil_event_begin(KCtx *c, amk_i64 ion_index) {
   if (T >= P->recoil_stop && P->mode != AMK_MODE_KP) {
     amk_book_pka(c, el, x, amk_layer_damage_energy(c->layers + sp->layer, T_eV));
   }
+  // An atom with the ion's Z is taken as the ion (run_recoil_event_2013).
+  const int as_ion = (P->bugs & AMK_BUG_RECOIL_EVENT_TWICE) && el->z == P->ion_z && P->mode != AMK_MODE_KP;
   if (T < P->recoil_stop) {
     amk_hadd(c, AMK_H_PHON_BY_RECOILS, x, T_eV);
     *amk_scalar(c, AMK_S_PHON_RECOILS) += T_eV;
   } else if (P->mode == AMK_MODE_KP) {
     amk_kp(c, el, c->layers + sp->layer, T_eV, x);
-  } else if (T <= el->ed && !(P->bugs & AMK_BUG_STALE_PRIMARY)) {
+  } else if (T <= (as_ion ? 0.0 * P->ev : el->ed) && !(P->bugs & AMK_BUG_STALE_PRIMARY)) {
     amk_hadd(c, AMK_H_PHON_BY_RECOILS, x, T_eV);
     *amk_scalar(c, AMK_S_PHON_RECOILS) += T_eV;
   } else {
+    c->primary_as_ion = as_ion;
     amk_start_cascade(c, el, sp->element_layer, sp->element, &site, T, 0);
+    c->primary_as_ion = 0;
     return; // the lane runs the cascade, then amk_recoil_event_end
   }
   amk_recoil_event_end(c);
@@ -1622,7 +1668,7 @@ AMK_FN void amk_ion_begin(KCtx *c, amk_i64 ion_index) {
   mv->element_hint = 0;
   mv->origin_layer = 0;
   mv->primary = 0;
-  mv->pad = 0;
+  mv->ion_species = 0;
   c->ion_index = ion_index;
   c->recoils_this_ion = 0;
   c->cascades_this_ion = 0;
@@ -1710,8 +1756,10 @@ AMK_FN void amk_ion_step(KCtx *c) {
   const double de_eV = AMK_EV(P, de);
   const int crosses = !((x0 < P->w0 && x1 < P->w0) || (x0 > P->w1 && x1 > P->w1));
   const amk_i64 h_ion = amk_off_single(P->nbins, AMK_H_ION_BY_ION);
+  // TRIM books the exit flight's electronic loss nowhere (exit_flight_loss_dropped).
+  const int book_exit = crosses && !(P->bugs & AMK_BUG_EXIT_FLIGHT_LOSS);
   if (mvp->x < 0.0 * P->ang) {
-    if (crosses) {
+    if (book_exit) {
       amk_deposit(c, h_ion, amk_max(x0, 0.0), 0.0, de_eV * (x0 / amk_max(x0 - x1, 1e-12)));
       *amk_scalar(c, AMK_S_IONIZ_ION) += de_eV * (x0 / amk_max(x0 - x1, 1e-12));
     }
@@ -1732,7 +1780,7 @@ AMK_FN void amk_ion_step(KCtx *c) {
   }
   if (mvp->x > P->thickness) {
     const double th = P->thickness_A;
-    if (crosses) {
+    if (book_exit) {
       const double frac = (th - x0) / amk_max(x1 - x0, 1e-12);
       amk_deposit(c, h_ion, x0, th, de_eV * frac);
       *amk_scalar(c, AMK_S_IONIZ_ION) += de_eV * frac;
@@ -1765,8 +1813,9 @@ AMK_FN void amk_ion_step(KCtx *c) {
   c->last_T_eV = T_eV;
 
   if (crosses) {
-    const double a = amk_clamp(x0, P->w0, P->w1);
-    const double b = amk_clamp(x1, P->w0, P->w1);
+    // The whole flight; amk_deposit keeps the part inside the window (0x45e0f0).
+    const double a = x0;
+    const double b = x1;
     amk_deposit(c, h_ion, a, b, de_eV);
     *amk_scalar(c, AMK_S_IONIZ_ION) += de_eV;
     if (T >= el->ed) {
@@ -1842,9 +1891,10 @@ AMK_FN void amk_block_begin(KCtx *c, AMK_G double *tallies, AMK_G double *lists,
     m.element_hint = 0;
     m.origin_layer = 0;
     m.primary = 0;
-    m.pad = 0;
+    m.ion_species = 0;
     c->slots[s] = m;
   }
+  c->primary_as_ion = 0;
   c->status = AMK_OK;
   c->flight_counter = 0;
   c->primary_displaced = 0;
@@ -1924,6 +1974,7 @@ AMK_FN void amk_lane_load(KCtx *c, AMK_G const KLane *s) {
   c->flight_counter = s->flight_counter;
   c->primary_displaced = s->primary_displaced;
   c->sub_threshold = s->sub_threshold;
+  c->primary_as_ion = 0; // set and cleared within one amk_recoil_event_begin
   c->cascades_this_ion = s->cascades_this_ion;
   c->recoils_this_ion = s->recoils_this_ion;
   c->max_k = s->max_k;

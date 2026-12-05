@@ -680,10 +680,10 @@ CalculationPanel::CalculationPanel(Scenario *scenario, QWidget *parent)
           "statistics for the totals (below 1 %), but correlated cascades make TRIM's run-to-run scatter "
           "larger.")},
       {&trim::TrimBugs::zero_energy_defaults_skip_first_atom, tr("Zero energies kept for the first atom"),
-       tr("TRIM replaces a zero displacement, surface or lattice binding energy by 20, 4 and 2 eV for target "
-          "atoms 2 to n, but its loop (0x44efc0) skips the first atom, which keeps zeros.\nFixed: every atom "
-          "with a zero energy gets TRIM's default.\nEffect of the fix: only for inputs with zero energies; for "
-          "the first atom a zero Ed displaces every struck atom.")},
+       tr("TRIM (0x44efc0) gives the first target atom a displacement energy of 20 eV if it is zero, but keeps "
+          "its zero surface and lattice binding energies; atoms 2 to n get the first atom's displacement energy "
+          "and 4 and 2 eV for zero values.\nFixed: every atom with a zero energy gets 20, 4 and 2 eV.\nEffect "
+          "of the fix: only for inputs with zero energies.")},
       {&trim::TrimBugs::integer_layer_z, tr("Layer atomic number rounded"),
        tr("TRIM rounds the layer's mean atomic number at every element (z = CInt(c Z + z), 0x44f8c0) for the "
           "ion's flight path, straggling and the quick calculation.\nFixed: the stoichiometric mean.\nEffect of "
@@ -692,10 +692,19 @@ CalculationPanel::CalculationPanel(Scenario *scenario, QWidget *parent)
        tr("TRIM sets the next EXYZ record a step too low after the record at the start (0x434745), so the "
           "first crossing of an energy step is not written.\nFixed: every crossing is written.\nEffect: EXYZ.txt "
           "only.")},
-      {&trim::TrimBugs::recoil_event_counted_twice, tr("TRIM.DAT recoil events counted twice"),
-       tr("TRIM's code 6 counts every event twice in the ion column of RANGE.txt (where the atom starts and "
-          "where it stops).\nFixed: once, where it starts.\nEffect: the ion range table of TRIM.DAT recoil runs "
-          "only (halved).")},
+      {&trim::TrimBugs::recoil_event_counted_twice, tr("TRIM.DAT recoil with the ion's Z taken as the ion"),
+       tr("TRIM gives a TRIM.DAT recoil (code 6) the first species with its atomic number (0x449330); with the "
+          "ion's Z that is the ion. The atom then has no Ed, Eb or Es, moves with the ion's mass and stopping, "
+          "books its vacancy in VACANCY.txt's knock-on column and its stop in RANGE.txt's ion column (so each "
+          "event is there twice), and makes no replacement.\nFixed: a target atom like any other.\nEffect of "
+          "the fix: e.g. Fe recoils in Fe with an Fe ion: one vacancy per event moves from the knock-on to the "
+          "vacancy column, replacements about +0.5 %.")},
+      {&trim::TrimBugs::exit_flight_loss_dropped, tr("Exit flight's ionization dropped"),
+       tr("When a flight takes the ion out of the target (backscattered or transmitted), TRIM leaves its ion "
+          "loop (IONCYCLE, 0x433fd0) before the flight's tally (0x44d4e0): the flight's electronic loss is "
+          "taken from the ion but booked nowhere.\nFixed: the part of the flight inside the target is booked "
+          "as ionization by the ion.\nEffect of the fix: ionization by the ion higher where many ions leave, "
+          "e.g. +2 % for 1 keV Ar into Cu at 75 degrees.")},
   };
   for (const auto &row : rows) {
     auto *cb = new QCheckBox(row.label, bugs_);

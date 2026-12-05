@@ -52,12 +52,20 @@ if(AMCSET_BUILD_CLI)
   add_test(NAME cli.elements COMMAND amcset elements Fe)
   set_tests_properties(cli.elements PROPERTIES PASS_REGULAR_EXPRESSION "Fe")
   add_test(NAME cli.stopping COMMAND amcset stopping --ion H --target Fe --from "1 MeV" --to "1 MeV")
+  # A target given by weight (--composition weight): SiO2 is one Si to two O.
+  add_test(NAME cli.stopping_weight COMMAND amcset stopping --ion H --target "Si:46.7435,O:53.2565"
+           --composition weight --density "2.32 g/cm3" --from "1 MeV" --to "1 MeV")
+  set_tests_properties(cli.stopping_weight PROPERTIES PASS_REGULAR_EXPRESSION "by weight \\(atom fractions Si:0\\.3333")
   add_test(NAME cli.template_save COMMAND amcset template srim -o ${_cli_out}/scenario.json)
   add_test(NAME cli.validate COMMAND amcset validate ${_cli_out}/scenario.json)
   set_tests_properties(cli.validate PROPERTIES DEPENDS cli.template_save)
   add_test(NAME cli.run_srim
            COMMAND amcset run ${_cli_out}/scenario.json -n 5 -j 2 -q -o ${_cli_out}/srim)
   set_tests_properties(cli.run_srim PROPERTIES DEPENDS cli.template_save)
+  # The per-particle lists are off by default; the options turn them on.
+  add_test(NAME cli.run_lists
+           COMMAND amcset run ${_cli_out}/scenario.json -n 5 -j 2 -q --range-3d --exit-lists -o ${_cli_out}/lists)
+  set_tests_properties(cli.run_lists PROPERTIES DEPENDS cli.template_save)
   add_test(NAME cli.convert_trim_in
            COMMAND amcset convert ${_cli_out}/scenario.json ${_cli_out}/TRIM.IN)
   set_tests_properties(cli.convert_trim_in PROPERTIES DEPENDS cli.template_save)

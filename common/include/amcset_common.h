@@ -271,11 +271,6 @@ struct Quaternion {
   Quaternion normalize_copy() const;
 
   /*!
-   * \brief Conjugate the Quaternion.
-   */
-  Quaternion &conjugate_inplace();
-
-  /*!
    * \brief Create and return a conjugated Quaternion.
    */
   Quaternion conjugate_copy() const;
@@ -858,15 +853,6 @@ private:
                                    dimensionless_quantity reduced_energy) const;
 
   /*!
-   * \brief Classical collision diameter 4 Z1 Z2 e^2 / (m_c v^2).
-   * \note Currently unused.
-   */
-  length_quantity collision_diameter(dimensionless_quantity z_1,
-                                     dimensionless_quantity z_2,
-                                     mass_quantity m_c,
-                                     velocity_quantity v_0) const;
-
-  /*!
    * \brief Distance of closest approach r0, solving
    * 1 - V(r0)/E_cm - (b/r0)^2 = 0 by Newton iteration with a bisection
    * fallback when a sign change is detected.
@@ -1216,11 +1202,6 @@ public:
    */
   ParticleDataLeaf &get_data_leaf() { return data_leaf_; };
   const ParticleDataLeaf &get_data_leaf() const { return data_leaf_; };
-
-  /*!
-   * \brief Returns a reference to the simulation
-   */
-  Simulation &get_simulation() { return simulation_; };
 
 private:
   Simulation &simulation_;

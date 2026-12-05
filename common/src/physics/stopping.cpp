@@ -268,8 +268,29 @@ energy_quantity StoppingTable::max_energy() const {
   return std::exp(log_energy.back()) * kilo_electron_volt;
 }
 
+void StoppingTable::make_spline() {
+  // Natural cubic spline (zero second derivative at both ends) through
+  // (ln E, ln S_e); the tridiagonal system solved by the Thomas algorithm.
+  const std::size_t n = log_energy.size();
+  spline_electronic.assign(n, 0.0);
+  if (n < 3 || log_electronic.size() != n) return;
+  std::vector<double> u(n, 0.0);
+  for (std::size_t i = 1; i + 1 < n; ++i) {
+    const double sig = (log_energy[i] - log_energy[i - 1]) / (log_energy[i + 1] - log_energy[i - 1]);
+    const double p = sig * spline_electronic[i - 1] + 2.0;
+    spline_electronic[i] = (sig - 1.0) / p;
+    const double d = (log_electronic[i + 1] - log_electronic[i]) / (log_energy[i + 1] - log_energy[i]) -
+                     (log_electronic[i] - log_electronic[i - 1]) / (log_energy[i] - log_energy[i - 1]);
+    u[i] = (6.0 * d / (log_energy[i + 1] - log_energy[i - 1]) - sig * u[i - 1]) / p;
+  }
+  spline_electronic[n - 1] = 0.0;
+  for (std::size_t k = n - 1; k-- > 0;) {
+    spline_electronic[k] = spline_electronic[k] * spline_electronic[k + 1] + u[k];
+  }
+}
+
 stopping_cross_section_quantity
-StoppingTable::electronic(energy_quantity energy, mass_quantity mass) const {
+StoppingTable::electronic(energy_quantity energy, mass_quantity mass, bool cubic) const {
   if (energy <= 0.0 * electron_volt) return 0.0 * srim_stopping_unit;
   // Same velocity <=> same energy per mass.
   const energy_quantity scaled = energy * (m1 / mass).value();
@@ -281,6 +302,19 @@ StoppingTable::electronic(energy_quantity energy, mass_quantity mass) const {
   }
   if (le > log_energy.back()) {
     return std::exp(log_electronic.back()) * srim_stopping_unit;
+  }
+  if (cubic && spline_electronic.size() == log_energy.size() && log_energy.size() >= 3) {
+    const auto it = std::upper_bound(log_energy.begin(), log_energy.end(), le);
+    std::size_t i = static_cast<std::size_t>(it - log_energy.begin());
+    if (i == 0) i = 1;
+    if (i >= log_energy.size()) i = log_energy.size() - 1;
+    const double h = log_energy[i] - log_energy[i - 1];
+    const double a = (log_energy[i] - le) / h;
+    const double b = 1.0 - a;
+    const double y = a * log_electronic[i - 1] + b * log_electronic[i] +
+                     ((a * a * a - a) * spline_electronic[i - 1] + (b * b * b - b) * spline_electronic[i]) * h *
+                         h / 6.0;
+    return std::exp(y) * srim_stopping_unit;
   }
   return std::exp(interp(log_energy, log_electronic, le)) * srim_stopping_unit;
 }
@@ -369,6 +403,7 @@ StoppingTable make_table(unsigned z1, double m1_amu, unsigned z2, bool gas,
     t.log_electronic.push_back(safe_log(se[i]));
     t.log_nuclear.push_back(safe_log(sn[i]));
   }
+  t.make_spline();
   return t;
 }
 
@@ -670,7 +705,8 @@ component_stopping(ElectronicStoppingModel model,
       // StoppingCorrections::nickel_ions: the geometric mean of the
       // neighbours Co and Cu at the velocity of this Ni projectile (the
       // tables scale the lookup energy by their own mass over m1).
-      const StoppingCorrections none;
+      StoppingCorrections none;
+      none.cubic_tables = corrections.cubic_tables;
       const auto co = component_stopping(model, database, 27, m1, z2, gas, energy, electron_density, bethe, none);
       const auto cu = component_stopping(model, database, 29, m1, z2, gas, energy, electron_density, bethe, none);
       return std::sqrt((co / srim_stopping_unit).value() * (cu / srim_stopping_unit).value()) * srim_stopping_unit;
@@ -687,7 +723,7 @@ component_stopping(ElectronicStoppingModel model,
     const energy_quantity table_top = table->max_energy() * (m1 / table->m1).value();
     if (energy > table_top) {
       const auto i_value = Element::by_z(z2).mean_excitation_energy();
-      const auto s_top = table->electronic(table_top, m1);
+      const auto s_top = table->electronic(table_top, m1, corrections.cubic_tables);
       const auto bb_top =
           bethe_bloch_stopping(z1, m1, z2, i_value, table_top, electron_density, bethe);
       const auto bb = bethe_bloch_stopping(z1, m1, z2, i_value, energy, electron_density, bethe);
@@ -696,7 +732,7 @@ component_stopping(ElectronicStoppingModel model,
       }
       return s_top;
     }
-    return table->electronic(energy, m1);
+    return table->electronic(energy, m1, corrections.cubic_tables);
   }
   }
   return 0.0 * srim_stopping_unit;

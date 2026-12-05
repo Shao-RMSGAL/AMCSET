@@ -153,6 +153,7 @@ TargetElement TargetElement::defaults(unsigned z, double stoichiometry) {
   e.z = z;
   e.mass = el.natural_mass();
   e.stoichiometry = stoichiometry;
+  e.weight = stoichiometry;
   e.displacement_energy = default_displacement_energy;
   e.lattice_binding_energy = default_lattice_binding_energy;
   e.surface_binding_energy = el.sublimation_energy();
@@ -229,7 +230,8 @@ std::vector<std::pair<const char *, bool TrimBugs::*>> TrimBugs::members() {
           {"zero_energy_defaults_skip_first_atom", &TrimBugs::zero_energy_defaults_skip_first_atom},
           {"integer_layer_z", &TrimBugs::integer_layer_z},
           {"exyz_skips_first_step", &TrimBugs::exyz_skips_first_step},
-          {"recoil_event_counted_twice", &TrimBugs::recoil_event_counted_twice}};
+          {"recoil_event_counted_twice", &TrimBugs::recoil_event_counted_twice},
+          {"exit_flight_loss_dropped", &TrimBugs::exit_flight_loss_dropped}};
 }
 
 void TrimBugs::set_all(bool reproduce) {
@@ -345,6 +347,9 @@ void TrimConfig::validate(bool complete) const {
       if (!(e.stoichiometry >= 0.0) || !std::isfinite(e.stoichiometry)) {
         fail(ew + ": the stoichiometry must be >= 0 and finite, got " + num_text(e.stoichiometry));
       }
+      if (l.composition == Composition::weight && (!(e.weight >= 0.0) || !std::isfinite(e.weight))) {
+        fail(ew + ": the weight fraction must be >= 0 and finite, got " + num_text(e.weight));
+      }
       const auto check_energy = [&](energy_quantity v, double max_eV, const char *what) {
         if (!(v >= 0.0 * electron_volt) || !finite(v)) {
           fail(ew + ": " + what + " must be >= 0 and finite, got " + eV(v));
@@ -366,6 +371,25 @@ void TrimConfig::validate(bool complete) const {
       check_energy(e.lattice_binding_energy, max_binding_energy_eV, "the lattice binding energy Eb");
       check_energy(e.surface_binding_energy, max_binding_energy_eV, "the surface binding energy Es");
       sum += e.stoichiometry;
+    }
+    if (l.composition == Composition::weight) {
+      // Weight fractions: the atom fractions the engines use must be the ones
+      // apply_composition() derives from them (not TRIM).
+      double weight_sum = 0.0;
+      for (const auto &e : l.elements) weight_sum += e.weight;
+      if (!(weight_sum > 0.0)) fail(where + ": the weight fractions must sum to a positive value");
+      TargetLayer derived; // (the elements only: a crystal's grain map can be large)
+      derived.composition = l.composition;
+      derived.elements = l.elements;
+      apply_composition(derived);
+      for (std::size_t k = 0; k < l.elements.size(); ++k) {
+        const double want = derived.elements[k].stoichiometry;
+        if (!(std::abs(l.elements[k].stoichiometry / sum - want) <= 1e-9 * std::max(want, 1e-300) + 1e-15)) {
+          fail(where + ", element " + std::to_string(k + 1) + ": the stoichiometry " +
+               num_text(l.elements[k].stoichiometry) + " is not the atom fraction of the weight fractions (" +
+               num_text(want) + "); call trim::apply_composition after changing a weight-mode layer");
+        }
+      }
     }
     if (!(sum > 0.0)) fail(where + ": the stoichiometries must sum to a positive value");
     for (const auto &e : l.elements) mean_mass += (e.stoichiometry / sum) * e.mass;
@@ -616,9 +640,14 @@ std::string TrimConfig::describe() const {
     const auto &l = layers[i];
     s << "  Layer " << i + 1 << " '" << l.name << "': " << in_units(l.width, angstrom)
       << " A, " << in_units(l.density, gram_per_cubic_centimeter) << " g/cm3"
-      << (l.gas ? " (gas)" : "") << "\n";
-    for (const auto &e : l.elements) {
-      s << "    " << Element::by_z(e.z).symbol() << " x" << e.stoichiometry
+      << (l.gas ? " (gas)" : "") << (l.composition == Composition::weight ? ", composition by weight" : "")
+      << "\n";
+    const auto at = atom_fractions(l);
+    const auto wt = weight_fractions(l);
+    for (std::size_t k = 0; k < l.elements.size(); ++k) {
+      const auto &e = l.elements[k];
+      s << "    " << Element::by_z(e.z).symbol() << " x" << e.stoichiometry << " (" << 100.0 * at[k] << " at.%, "
+        << 100.0 * wt[k] << " wt.%)"
         << "  M=" << (e.mass / atomic_mass_unit).value()
         << " Ed=" << in_units(e.displacement_energy, electron_volt)
         << " Eb=" << in_units(e.lattice_binding_energy, electron_volt)
@@ -1081,18 +1110,27 @@ TrimSimulation::TrimSimulation(TrimConfig config)
   config_.single_precision_tables = config_.effective_single_precision_tables();
   auto &m = *model_;
 
-  // TRIM.exe (0x44efc0) replaces Ed <= 0 by 20 eV, Es <= 0 by 4 eV and
-  // Eb <= 0 by 2 eV for its target atoms 2..n; its loop starts at the second
-  // atom, so the first keeps zeros. TDATA.txt shows the replaced values.
+  // TRIM.exe (0x44efc0) gives its first target atom Ed = 20 eV if Ed <= 0 but
+  // leaves its Es and Eb as they are; the loop over atoms 2..n then replaces
+  // Ed <= 0 by the first atom's Ed, Es <= 0 by 4 eV and Eb <= 0 by 2 eV.
+  // TDATA.txt shows the replaced values. Fixed: 20, 4 and 2 eV for every atom.
   layers_ = config_.layers;
   if (config_.transport == TrimConfig::Transport::trim2013) {
     const auto atoms = config_.trim_atoms();
     auto name_of = [](const TargetElement &e) {
       return e.name.empty() ? std::string(Element::by_z(e.z).symbol()) : e.name;
     };
+    const bool trim_way = config_.bugs.zero_energy_defaults_skip_first_atom;
+    double first_ed = 20.0; // the first atom's Ed after its default
     for (std::size_t k = 0; k < atoms.size(); ++k) {
       const unsigned position = atoms[k]->trim_atom > 0 ? atoms[k]->trim_atom : static_cast<unsigned>(k + 1);
-      if (position < 2 && config_.bugs.zero_energy_defaults_skip_first_atom) continue;
+      if (position == 1 && atoms[k]->displacement_energy > 0.0 * electron_volt) {
+        first_ed = in_units(atoms[k]->displacement_energy, electron_volt);
+      }
+    }
+    for (std::size_t k = 0; k < atoms.size(); ++k) {
+      const unsigned position = atoms[k]->trim_atom > 0 ? atoms[k]->trim_atom : static_cast<unsigned>(k + 1);
+      const bool first = position < 2;
       std::vector<std::string> changed;
       for (auto &l : layers_) {
         for (auto &e : l.elements) {
@@ -1103,7 +1141,8 @@ TrimSimulation::TrimSimulation(TrimConfig config)
             const std::string text = std::string(what) + " " + std::to_string(static_cast<int>(value)) + " eV";
             if (std::find(changed.begin(), changed.end(), text) == changed.end()) changed.push_back(text);
           };
-          fix(e.displacement_energy, 20.0, "displacement energy");
+          fix(e.displacement_energy, trim_way && !first ? first_ed : 20.0, "displacement energy");
+          if (trim_way && first) continue; // TRIM keeps the first atom's Es and Eb
           fix(e.surface_binding_energy, 4.0, "surface binding energy");
           fix(e.lattice_binding_energy, 2.0, "lattice binding energy");
         }
@@ -1112,10 +1151,8 @@ TrimSimulation::TrimSimulation(TrimConfig config)
         std::string list;
         for (std::size_t i = 0; i < changed.size(); ++i) list += (i ? ", " : "") + changed[i];
         warnings_.push_back("Target atom " + std::to_string(position) + " (" + name_of(*atoms[k]) +
-                            (config_.bugs.zero_energy_defaults_skip_first_atom
-                                 ? "): a zero energy is replaced as TRIM does for every target atom after "
-                                   "the first: "
-                                 : "): a zero energy is replaced by TRIM's default: ") +
+                            (trim_way ? "): a zero energy is replaced as TRIM does: "
+                                      : "): a zero energy is replaced by TRIM's default: ") +
                             list + ".");
       }
     }
@@ -1148,7 +1185,6 @@ TrimSimulation::TrimSimulation(TrimConfig config)
   // Tally element index: one entry per (layer, element) as TRIM numbers its
   // "target atoms" (elements repeated in several layers get one column each).
   length_quantity depth = 0.0 * angstrom;
-  m.lowest_ed = std::numeric_limits<double>::max() * electron_volt;
   // Tally columns in TRIM's atom order.
   for (const auto *a : config_.trim_atoms()) {
     element_names_.push_back(a->name.empty() ? std::string(Element::by_z(a->z).symbol()) : a->name);
@@ -1203,13 +1239,17 @@ TrimSimulation::TrimSimulation(TrimConfig config)
         em.rpa_scale = em.rpa_bc / std::pow(knee, em.rpa_c) + 1.0;
       }
       mean_mass += em.fraction * e.mass;
-      if (e.displacement_energy > 0.0 * electron_volt) {
-        m.lowest_ed = std::min(m.lowest_ed, e.displacement_energy);
-      }
       lm.elements.push_back(em);
     }
     lm.elements.back().cumulative = 1.0;
     lm.density = l.density / mean_mass;
+    if (config_.transport == TrimConfig::Transport::trim2013) {
+      // TRIM's atom density (TRIMSTART): N = rho 0.6022 / M atoms per A^3 with
+      // rho in g/cm^3 and M in amu, 2.3e-5 below rho / (M u) with CODATA's u.
+      const double rho = in_units(l.density, gram_per_cubic_centimeter);
+      const double m_amu = (mean_mass / atomic_mass_unit).value();
+      lm.density = rho * 0.6022 / m_amu / (angstrom * angstrom * angstrom);
+    }
     lm.monolayer = 1.0 / boost::units::root<3>(lm.density);
     if (config_.transport == TrimConfig::Transport::crystal && l.crystal) {
       // The lattice the crystal transport follows: thermal amplitudes per
@@ -1279,9 +1319,6 @@ TrimSimulation::TrimSimulation(TrimConfig config)
     }
     m.layers.push_back(std::move(lm));
   }
-  if (m.lowest_ed == std::numeric_limits<double>::max() * electron_volt) {
-    m.lowest_ed = 1.0 * electron_volt;
-  }
   m.thickness = depth;
 
   // Per (species, layer) stopping, straggling and collision pairs.
@@ -1294,10 +1331,19 @@ TrimSimulation::TrimSimulation(TrimConfig config)
       SpeciesLayer d;
       std::vector<physics::StoppingComponent> comps;
       for (const auto &e : lm.elements) comps.push_back({e.z, e.fraction});
+      // TRIM.exe evaluates its stopping on a fine grid of its own (1000
+      // points per species and layer); the SRIM tables are interpolated with a
+      // cubic spline and the curve kept at 250 points per decade, so that the
+      // stopping matches TRIM's to about 1e-5 where it bends (straight lines
+      // between the tables' points were 0.03 % low near the maximum). The
+      // trim2013 transport only: the others keep their curves.
+      const bool trim_grid = config_.transport == TrimConfig::Transport::trim2013;
+      physics::StoppingCorrections corrections = config_.stopping_corrections;
+      corrections.cubic_tables = trim_grid;
       d.stopping = physics::StoppingCurve(config_.stopping_model, m.stopping_db.get(), sp.z,
                                           sp.mass, comps, lc.gas, lc.compound_correction,
                                           lm.density, config_.bethe_bloch, 1.0 * electron_volt,
-                                          100.0 * giga_electron_volt, 50, config_.stopping_corrections);
+                                          100.0 * giga_electron_volt, trim_grid ? 250u : 50u, corrections);
       if (config_.fast_math) d.stopping.enable_fast_lookup(); // no log/exp per lookup
       for (const auto &e : lm.elements) {
         // The ion (species 0) and the recoils may use different potentials.
@@ -1306,6 +1352,20 @@ TrimSimulation::TrimSimulation(TrimConfig config)
             (config_.pair_potentials == TrimConfig::PairPotentialUse::recoils && s != 0);
         d.pairs.emplace_back(sp.z, sp.mass, e.z, e.mass,
                              use_pair ? m.potentials.get() : nullptr);
+        auto &pair = d.pairs.back();
+        if (config_.transport == TrimConfig::Transport::trim2013 && pair.universal_screening) {
+          // TRIM.exe's pair constants (0x44f8c0): a = 0.5292 x 0.8853 /
+          // (Z1^0.23 + Z2^0.23) and eps = a E M2 / (Z1 Z2 14.41 (M1 + M2)),
+          // not the CODATA constants physics::CollisionPair uses.
+          const double z1 = static_cast<double>(pair.z1);
+          const double z2 = static_cast<double>(pair.z2);
+          pair.screening_length = 0.5292 * 0.8853 / (std::pow(z1, 0.23) + std::pow(z2, 0.23)) * angstrom;
+          pair.reduced_energy_per_energy = pair.screening_length * (pair.m2 / (pair.m1 + pair.m2)).value() /
+                                           (z1 * z2 * 14.41 * electron_volt * angstrom);
+          // Tmagic's universal screening amplitudes: the last is 0.02817 (the
+          // published ZBL value), not the 0.028171 that makes them sum to 1.
+          pair.screening.c[3] = 0.02817;
+        }
         d.eps_min.push_back(d.pairs.back().reduced_energy(config_.min_energy_transfer));
       }
       // Straggling table (1 eV .. 100 GeV, 20 points per decade).
@@ -1472,6 +1532,23 @@ TrimSimulation::TrimSimulation(TrimConfig config)
     config_.variance_reduction = choose_variance_reduction(config_, eps, range_A, straggling_A, vr_notes_);
   }
   for (const auto &w : config_.plausibility_warnings()) warnings_.push_back(w);
+  // A debugging aid, not TRIM and not a scenario key (docs/TESTING.md "Replaying TRIM's
+  // random sequence"): AMCSET_DEBUG_TRIM_RNG="s1,s2", TRIM.IN's seed and second seed
+  // (12345 when TRIM.IN has 0), makes every ion of the trim2013 transport draw from one
+  // generator started there, as TRIM.exe does, instead of its own stream; with the same
+  // TRIM.IN the histories then follow TRIM's collision by collision.
+  if (const char *e = std::getenv("AMCSET_DEBUG_TRIM_RNG"); e != nullptr && *e != '\0') {
+    unsigned long long a = 0, b = 0;
+    if (std::sscanf(e, "%llu,%llu", &a, &b) == 2 && a > 0 && b > 0) {
+      trim_sequence_seeds_ = std::make_pair(static_cast<std::uint64_t>(a), static_cast<std::uint64_t>(b));
+      warnings_.push_back("AMCSET_DEBUG_TRIM_RNG=" + std::string(e) +
+                          ": every ion draws from one random sequence started at TRIM's seeds, as "
+                          "TRIM.exe does (a debugging aid: one thread, the CPU, no variance reduction)");
+    } else {
+      warnings_.push_back("AMCSET_DEBUG_TRIM_RNG='" + std::string(e) +
+                          "' is not two positive integers 's1,s2'; ignored");
+    }
+  }
   if (config_.compute.backend != compute::Backend::cpu) {
     // GPU backends: a run they cannot take goes to the CPU (with a warning).
     const std::string why = compute::unsupported_reason(config_);
@@ -1568,7 +1645,6 @@ std::shared_ptr<const crystal::GrainMap> TrimSimulation::grain_map(std::size_t l
   return layer < model_->layers.size() ? model_->layers[layer].grains : nullptr;
 }
 
-energy_quantity TrimSimulation::lowest_displacement_energy() const { return model_->lowest_ed; }
 
 double TrimSimulation::bin_width() const {
   const auto end = config_.window_end > 0.0 * angstrom ? config_.window_end : model_->thickness;
@@ -1614,6 +1690,9 @@ struct Mover {
   std::uint32_t md_mask = 0;      // MD events: bit i = the branch is no longer the BCA's for E_c[i]
   bool handed = false;            // MD handoff: MD takes this atom; the BCA does not follow it
   bool untracked = false;         // never moved (TRIM's stale-energy primary): no trajectory points
+  // trim2013: a TRIM.DAT atom with the ion's Z, which TRIM takes as the ion
+  // (species 1: no Es, its stop in RANGE.txt's ion column); recoil_event_counted_twice.
+  bool ion_species = false;
 };
 
 /*!
@@ -1774,6 +1853,9 @@ public:
   void run_ion(std::size_t ion_index, std::vector<CollisionPoint> *trajectory);
   //! Where the MD events of the following ions go (null: only their totals).
   void set_md_output(std::vector<MdEvent> *events) noexcept { md_out_ = events; }
+  //! TRIM's one random sequence for every ion (AMCSET_DEBUG_TRIM_RNG; TrimSimulation::run
+  //! then uses one thread): ions draw from \p sequence, each where the previous left it.
+  void set_trim_sequence(LecuyerRandom *sequence) noexcept { trim_sequence_ = sequence; }
   //! Crystal transport: the last ion's entry point on the beam spot, in the
   //! output axes (TRIM's y, z): the lateral offset of its lattice.
   std::array<double, 2> lattice_offset_A() const noexcept { return {spot_y_, spot_z_}; }
@@ -1855,6 +1937,11 @@ private:
       double cos_half = 1.0;
       physics::fast_half_angle(pair, eps, b, cfg_.scattering, sin_half, cos_half);
       return physics::collision_kinematics_half_angle(pair, e, sin_half, cos_half);
+    }
+    if (eps <= 10.0 && cfg_.scattering == physics::ScatteringMethod::magic &&
+        cfg_.transport == TrimConfig::Transport::trim2013) {
+      // Tmagic (0x467600), with its loose closest-approach iteration.
+      return physics::collision_kinematics(pair, e, physics::trim2013_magic_sin2_half_theta(pair.screening, eps, b));
     }
     return physics::collision_kinematics(
         pair, e, physics::trim_sin2_half_theta(pair.screening, eps, b, cfg_.scattering));
@@ -2037,16 +2124,19 @@ private:
     ev.parent_track = m.parent_track;
     md_out_->push_back(ev);
   }
-  //! A recoil \p r set in motion with energy \p T_eV (its position,
-  //! direction, time and lineage set; md_mask = its parent's): events for
-  //! E_min <= T < E_c, below-E_min counts; returns true if the handoff mode
+  //! A recoil \p r set in motion by a transfer \p T_eV (its position,
+  //! direction, time and lineage set; md_mask = its parent's). It moves with
+  //! \p move_eV (T - Eb, or T for a surface atom): the decision whether the
+  //! BCA follows it is made on that energy (T >= E_c but T - Eb < E_c would
+  //! never cross E_c later). The event carries T and is an event if
+  //! E_min <= T; below-E_min counts use T. Returns true if the handoff mode
   //! must not follow it.
-  bool md_birth(Mover &r, double T_eV, const ElementModel &el) {
+  bool md_birth(Mover &r, double T_eV, double move_eV, const ElementModel &el) {
     const double emin = md_emin_eV_ > 0.0 ? md_emin_eV_ : in_units(el.ed, electron_volt);
     bool event = false;
     for (std::size_t i = 0; i < md_ec_eV_.size(); ++i) {
       const std::uint32_t bit = 1u << i;
-      if ((r.md_mask & bit) != 0 || T_eV >= md_ec_eV_[i]) continue; // already MD's, or followed
+      if ((r.md_mask & bit) != 0 || move_eV >= md_ec_eV_[i]) continue; // already MD's, or followed
       r.md_mask |= bit;
       if (T_eV < emin) {
         t_.md[i].below_min += 1.0;
@@ -2185,7 +2275,7 @@ private:
   std::size_t pick_element(const LayerModel &layer, LecuyerRandom &rng) const;
   void kp_2013(const ElementModel &el, const LayerModel &layer, double T_eV, double x,
                std::size_t ion_index, const Mover &ion, common::stopping_power_quantity se);
-  void displace_2013(const ElementModel &el, double x, bool by_ion, double T_eV);
+  void displace_2013(const ElementModel &el, double x, bool by_ion, double T_eV, bool vacancy_as_ion = false);
   void cascade_2013(std::size_t ion_index, std::vector<CollisionPoint> *trajectory);
   void recoil_stop_2013(std::size_t k);
   bool in_window(double x) const { return x >= w0_ && x <= w1_; }
@@ -2210,6 +2300,7 @@ private:
   bool primary_displaced_ = false; // TRIM's G674
   // TRIM.DAT recoils: the depth where the atom of the event stops.
   bool track_primary_stop_ = false;
+  bool primary_as_ion_ = false; // the next cascade's primary is a TRIM.DAT atom taken as the ion
   double primary_stop_x_ = 0.0;
   bool sub_threshold_ = false;     // TRIM's G60C: current mover never displaced
 
@@ -2233,6 +2324,7 @@ public:
 private:
   static constexpr std::uint64_t vr_tag_copy = 1;     // streams of splitting copies (tag | copy << 8)
   static constexpr std::uint64_t vr_tag_points = 3;   // the randomisation of a block's points
+  LecuyerRandom *trim_sequence_ = nullptr; // set_trim_sequence (a debugging aid)
   bool vr_streams_ = false;  // antithetic pairs or quasi-random first draws
   bool vr_split_ = false;
   bool vr_weights_ = false;  // splitting
@@ -2716,7 +2808,7 @@ void Transporter::follow(Mover mv, LecuyerRandom &rng, std::size_t ion_index,
       r.parent_point = collision_point;
       r.time = mv.time;
       r.md_mask = mv.md_mask;
-      struck_handed = md_on_ && md_birth(r, T_eV, el);
+      struck_handed = md_on_ && md_birth(r, T_eV, in_units(r.energy, electron_volt), el);
     }
 
     bool mover_stops = false;
@@ -3058,7 +3150,7 @@ bool Transporter::crystal_strike(const Mover &mv, const CrystalTarget &target, c
     r.parent_point = parent_point;
     r.time = mv.time;
     r.md_mask = mv.md_mask;
-    if (md_on_ && md_birth(r, T_eV, el)) {
+    if (md_on_ && md_birth(r, T_eV, in_units(r.energy, electron_volt), el)) {
       // MD takes it (handoff mode): it has left its site; nothing is booked.
       if (target.on_site) vacated_.insert(target.id);
       return false;
@@ -3946,10 +4038,12 @@ length_quantity Transporter::ion_flight_path_2013(const Mover &mv, std::size_t l
   return L;
 }
 
-void Transporter::displace_2013(const ElementModel &el, double x, bool by_ion, double T_eV) {
+void Transporter::displace_2013(const ElementModel &el, double x, bool by_ion, double T_eV, bool vacancy_as_ion) {
   add(t_.displacements, x, 1.0);
   t_.total_displacements += 1.0;
-  add(t_.vacancies[el.tally_index], x, 1.0);
+  // TRIM books a vacancy in its species' row; a TRIM.DAT atom taken as the
+  // ion (species 1) puts it in row 1, the knock-on column of VACANCY.txt.
+  add(vacancy_as_ion ? t_.knock_ons : t_.vacancies[el.tally_index], x, 1.0);
   t_.total_vacancies += 1.0;
   if (by_ion) add(t_.knock_ons, x, 1.0);
   const double er = std::max(T_eV - in_units(el.eb, electron_volt), 1.0);
@@ -4009,7 +4103,7 @@ void Transporter::kp_2013(const ElementModel &el, const LayerModel &layer, doubl
   t_.total_phonons_recoils += ev - nu * eb;
   t_.total_binding_energy_loss += nu * eb;
   if (details_) {
-    t_.cascades.push_back({ion_index + 1, in_units(ion.energy, kilo_electron_volt), x,
+    t_.cascades.push_back({ion_index + 1, in_units(ion.energy, kilo_electron_volt) + T_eV / 1000.0, x,
                            in_units(ion.y, angstrom), in_units(ion.zz, angstrom),
                            in_units(se, electron_volt_per_angstrom), el.z, T_eV, nu, nu, 0.0,
                            0.0, {}});
@@ -4055,7 +4149,9 @@ void Transporter::recoil_stop_2013(std::size_t k) {
       t_.total_phonons_recoils += eb;
     }
   }
-  add(t_.recoil_stopped[r.tally_element], x, 1.0);
+  // RANGE.txt: the row of the atom's species; a TRIM.DAT atom taken as the
+  // ion stops in the ion's row (recoil_event_counted_twice).
+  add(r.ion_species ? t_.ion_stopped : t_.recoil_stopped[r.tally_element], x, 1.0);
   if (replaced && !cfg_.bugs.replacement_interstitial) return; // fixed: it fills the vacancy
   add(t_.interstitials, x, 1.0);
   t_.total_interstitials += 1.0;
@@ -4147,9 +4243,11 @@ void Transporter::cascade_2013(std::size_t ion_index, std::vector<CollisionPoint
       // atom). layer_hint is the layer the atom moved through last, so its
       // element list need not contain this atom at element_hint.
       const auto &el = m_.layers[r.origin_layer].elements[r.element_hint];
+      // A TRIM.DAT atom taken as the ion has TRIM's species-1 Es: none.
+      const energy_quantity es = r.ion_species ? 0.0 * electron_volt : el.es;
       const energy_quantity normal = r.energy * r.cx * r.cx;
       surface_arrival(r);
-      if (normal < el.es) {
+      if (normal < es) {
         r.cx = -r.cx; // reflected back into the target
         r.x = 1e-4 * angstrom;
         x = 1e-4;
@@ -4161,7 +4259,7 @@ void Transporter::cascade_2013(std::size_t ion_index, std::vector<CollisionPoint
           pt.vz = -pt.vz;
         }
       } else {
-        const energy_quantity out = std::max(r.energy - el.es, 0.0 * electron_volt);
+        const energy_quantity out = std::max(r.energy - es, 0.0 * electron_volt);
         const double eo = in_units(out, electron_volt);
         t_.sputtered[r.tally_element] += 1.0;
         t_.sputtered_energy[r.tally_element] += eo;
@@ -4189,8 +4287,9 @@ void Transporter::cascade_2013(std::size_t ion_index, std::vector<CollisionPoint
     }
     const std::size_t li = m_.layer_index(r.x);
     r.layer_hint = li;
-    // Electronic loss over one monolayer at the current energy.
-    energy_quantity de = electronic_loss_2013(r, li, m_.layers[li].monolayer, rng);
+    // Electronic loss over the step just taken (the monolayer of the layer the
+    // atom came from, 0x435bad) with the stopping of the layer it is in now.
+    energy_quantity de = electronic_loss_2013(r, li, l0, rng);
     if (de > r.energy) de = r.energy;
     {
       const double ev = in_units(de, electron_volt);
@@ -4253,12 +4352,14 @@ void Transporter::cascade_2013(std::size_t ion_index, std::vector<CollisionPoint
     struck.origin_layer = li;
     struck.energy = T;
     struck.generation = mover.generation + 1;
+    struck.ion_species = false;
     struck.track = ++next_track_;
     if (cfg_.bugs.struck_atom_direction) {
+      // DIRCOS's sin x = 0 branch with the recoil azimuth phi - pi (Tmagic).
       if (cfg_.fast_math) {
-        rotate_about_x_2013<true>(struck.cx, struck.cy, struck.cz, kin.cos_recoil, kin.sin_recoil, cphi, sphi);
+        rotate_about_x_2013<true>(struck.cx, struck.cy, struck.cz, kin.cos_recoil, kin.sin_recoil, -cphi, -sphi);
       } else {
-        rotate_about_x_2013(struck.cx, struck.cy, struck.cz, kin.cos_recoil, kin.sin_recoil, cphi, sphi);
+        rotate_about_x_2013(struck.cx, struck.cy, struck.cz, kin.cos_recoil, kin.sin_recoil, -cphi, -sphi);
       }
     } else {
       // Fixed: turned from the mover's direction before the collision, as
@@ -4274,7 +4375,10 @@ void Transporter::cascade_2013(std::size_t ion_index, std::vector<CollisionPoint
     annotate_collision(trajectory, mover, moved, T, de);
     if (md_on_) {
       const double before_eV = in_units(mover.energy, electron_volt);
-      struck.handed = md_birth(struck, in_units(T, electron_volt), el);
+      // (The struck atom's Eb comes off when the cascade takes it up, and
+      // md_crossing sees that fall; so it moves with T here.)
+      const double T_struck_eV = in_units(T, electron_volt);
+      struck.handed = md_birth(struck, T_struck_eV, T_struck_eV, el);
       moved.handed = md_crossing(moved, before_eV);
     }
     slots_[k] = struck;
@@ -4349,12 +4453,15 @@ void Transporter::start_cascade_2013(const ElementModel &el, std::size_t li, std
   r.md_mask = site.md_mask;
   r.handed = false;
   r.untracked = false;
+  r.ion_species = primary_as_ion_;
   sub_threshold_ = false;
   if (md_on_) {
     // TRIM's sub-threshold transfers (T <= Ed, run with a stale energy)
     // are never events. In the handoff mode MD takes the primary instead
     // of the BCA: no displacement, no cascade here.
-    const bool handed = T > el.ed ? md_birth(r, T_eV, el) : md_below_min(r, T_eV);
+    // The primary moves with T - Eb (set below); that decides the handoff.
+    const bool handed = T > el.ed ? md_birth(r, T_eV, std::max(T_eV - in_units(el.eb, electron_volt), 0.0), el)
+                                  : md_below_min(r, T_eV);
     if (handed) return;
   }
   const double d0 = t_.total_displacements;
@@ -4367,7 +4474,12 @@ void Transporter::start_cascade_2013(const ElementModel &el, std::size_t li, std
     note_atom(el.z, T_eV, r, true);
     primary_displaced_ = true;
     if (in_window(x1)) {
-      displace_2013(el, x1, true, T_eV);
+      displace_2013(el, x1, true, T_eV, primary_as_ion_);
+      // IONCYCLE takes the displaced primary's binding energy off E2RECOIL at
+      // its depth (after 0x44d4e0 booked the whole T), as in quick mode.
+      const double eb = in_units(el.eb, electron_volt);
+      add(t_.energy_to_recoils, x1, -eb);
+      t_.total_energy_to_recoils -= eb;
     } else {
       t_.total_displacements += 1.0;
       t_.total_vacancies += 1.0;
@@ -4452,6 +4564,25 @@ void Transporter::run_recoil_event_2013(std::size_t ion_index,
   if (T >= recoil_stop_ && mode_ != DamageCalculation::kinchin_pease) {
     book_pka(el, x, layer_damage_energy(m_.layers[rp.layer], T_eV)); // damage models (own tallies only)
   }
+  // 0x449330 gives the atom the first species with its Z, and the ion is
+  // species 1: an atom with the ion's Z is taken as the ion. Species 1 has no
+  // Ed, Eb or Es (TRIM sets them for the target atoms only), so the atom is
+  // always displaced, keeps all of T and is sputtered at the surface; it moves
+  // with the ion's mass and stopping, books its vacancy and its stop in the
+  // ion's rows (knock-on column of VACANCY.txt, ion column of RANGE.txt, where
+  // the event's start is booked too) and never makes a replacement (the atoms
+  // it strikes are another species). Not in quick mode, where TRIM would
+  // divide by species 1's zero Ed.
+  const bool as_ion = cfg_.bugs.recoil_event_counted_twice && el.z == cfg_.ion.z &&
+                      mode_ != DamageCalculation::kinchin_pease;
+  ElementModel ion_like = el;
+  if (as_ion) {
+    ion_like.species = 0;
+    ion_like.ed = 0.0 * electron_volt;
+    ion_like.eb = 0.0 * electron_volt;
+    ion_like.es = 0.0 * electron_volt;
+  }
+  const ElementModel &pel = as_ion ? ion_like : el;
   if (T < recoil_stop_) {
     add(t_.phonons_by_recoils, x, T_eV);
     t_.total_phonons_recoils += T_eV;
@@ -4459,19 +4590,18 @@ void Transporter::run_recoil_event_2013(std::size_t ion_index,
     Mover dummy;
     kp_2013(el, m_.layers[rp.layer], T_eV, x, ion_index, dummy,
             0.0 * electron_volt_per_angstrom);
-  } else if (T <= el.ed && !cfg_.bugs.stale_primary_energy) {
+  } else if (T <= pel.ed && !cfg_.bugs.stale_primary_energy) {
     // Fixed stale-primary bug: an atom below Ed is not displaced; its
     // energy becomes phonons where it is.
     add(t_.phonons_by_recoils, x, T_eV);
     t_.total_phonons_recoils += T_eV;
   } else {
-    start_cascade_2013(el, rp.element_layer, rp.element, site, T, ion_index, trajectory, rng,
+    primary_as_ion_ = as_ion;
+    start_cascade_2013(pel, rp.element_layer, rp.element, site, T, ion_index, trajectory, rng,
                        false, 0.0, 0.0 * electron_volt_per_angstrom);
+    primary_as_ion_ = false;
   }
   track_primary_stop_ = false;
-  if (std::isfinite(primary_stop_x_) && cfg_.bugs.recoil_event_counted_twice) {
-    add(t_.ion_stopped, primary_stop_x_, 1.0);
-  }
   end_history();
   ion_summary(ion_index, start);
   t_.ions += 1;
@@ -4498,7 +4628,9 @@ void Transporter::run_ion_2013(std::size_t ion_index, std::vector<CollisionPoint
   cascades_this_ion_ = 0;
   last_T_eV_ = 0.0;
   begin_history();
-  LecuyerRandom rng = stream(ion_index, 0);
+  // TRIM's sequence (AMCSET_DEBUG_TRIM_RNG, a debugging aid): the ion continues
+  // the one generator where the previous ion left it, as in TRIM.exe.
+  LecuyerRandom rng = trim_sequence_ != nullptr ? *trim_sequence_ : stream(ion_index, 0);
   details_ = ion_index < cfg_.collision_details_ions;
   const IonStart start = ion_start();
   const length_quantity l0 = m_.layers.front().monolayer;
@@ -4606,8 +4738,11 @@ void Transporter::run_ion_2013(std::size_t ion_index, std::vector<CollisionPoint
       const double x1 = in_units(mv.x, angstrom);
       const double de_eV = in_units(de, electron_volt);
       const bool crosses = !((x0 < w0_ && x1 < w0_) || (x0 > w1_ && x1 > w1_));
+      // IONCYCLE (0x433fd0) leaves the ion loop on an exit before the flight's
+      // tally (0x44d4e0): TRIM books the exit flight's electronic loss nowhere.
+      const bool book_exit = crosses && !cfg_.bugs.exit_flight_loss_dropped;
       if (mv.x < 0.0 * angstrom) {
-        if (crosses) {
+        if (book_exit) {
           deposit(t_.ionization_by_ion, std::max(x0, 0.0), 0.0, de_eV * (x0 / std::max(x0 - x1, 1e-12)));
           t_.total_ionization_ion += de_eV * (x0 / std::max(x0 - x1, 1e-12));
         }
@@ -4618,7 +4753,7 @@ void Transporter::run_ion_2013(std::size_t ion_index, std::vector<CollisionPoint
       }
       if (mv.x > thickness_) {
         const double th = in_units(thickness_, angstrom);
-        if (crosses) {
+        if (book_exit) {
           const double frac = (th - x0) / std::max(x1 - x0, 1e-12);
           deposit(t_.ionization_by_ion, x0, th, de_eV * frac);
           t_.total_ionization_ion += de_eV * frac;
@@ -4659,8 +4794,11 @@ void Transporter::run_ion_2013(std::size_t ion_index, std::vector<CollisionPoint
       // 0x44d4e0: ionization, E2RECOIL (T >= Ed) or ion phonons (T < Ed),
       // all spread over the flight.
       if (crosses) {
-        const double a = std::clamp(x0, w0_, w1_);
-        const double b = std::clamp(x1, w0_, w1_);
+        // Spread over the whole flight; deposit() keeps the part inside the
+        // window (0x45e0f0 books only that fraction of a flight that crosses
+        // the window's edge).
+        const double a = x0;
+        const double b = x1;
         deposit(t_.ionization_by_ion, a, b, de_eV);
         t_.total_ionization_ion += de_eV;
         if (T >= el.ed) {
@@ -4674,6 +4812,10 @@ void Transporter::run_ion_2013(std::size_t ion_index, std::vector<CollisionPoint
       }
 
       if (in_window(x1)) {
+        // COLLISON.txt (TRIM's columns): the ion's energy at the collision,
+        // before the transfer, and its stopping power at that energy.
+        const common::stopping_power_quantity se_hit =
+            details_ ? stopping_at(m_.data[0][li].stopping, mv.energy + T) : se;
         if (T < recoil_stop_) {
           // 0x4575e0 (TRIM books these transfers a second time, as recoil phonons).
           if (cfg_.bugs.ion_phonons_counted_twice) {
@@ -4681,7 +4823,7 @@ void Transporter::run_ion_2013(std::size_t ion_index, std::vector<CollisionPoint
             t_.total_phonons_recoils += T_eV;
           }
         } else if (!full) {
-          kp_2013(el, layer, T_eV, x1, ion_index, mv, se);
+          kp_2013(el, layer, T_eV, x1, ion_index, mv, se_hit);
         } else {
           // The primary's direction is turned from the ion's direction after
           // the collision (DIRCOS with the recoil angle).
@@ -4693,7 +4835,7 @@ void Transporter::run_ion_2013(std::size_t ion_index, std::vector<CollisionPoint
           // cascade (it is already in the ion's phonons).
           if (T > el.ed || cfg_.bugs.stale_primary_energy) {
             start_cascade_2013(el, li, j, site, T, ion_index, trajectory, rng, restore_rng,
-                               in_units(mv.energy + T, kilo_electron_volt), se);
+                               in_units(mv.energy + T, kilo_electron_volt), se_hit);
           }
         }
       }
@@ -4711,6 +4853,7 @@ void Transporter::run_ion_2013(std::size_t ion_index, std::vector<CollisionPoint
     }
     if (!vr_split_ || !resume_copy(ion_index, mv, rng, trajectory)) break;
   }
+  if (trim_sequence_ != nullptr) *trim_sequence_ = rng;
   end_history();
   ion_summary(ion_index, start);
   t_.ions += 1;
@@ -4725,6 +4868,7 @@ void Transporter::run_ion_2013(std::size_t ion_index, std::vector<CollisionPoint
 void TrimSimulation::run_block(std::size_t first_ion, std::size_t count, TrimTallies &out,
                                diag::Activity *activity, ExportBlock *exported) {
   Transporter tr(config_, *model_, out, bin_start(0), bin_width());
+  if (trim_sequence_seeds_) tr.set_trim_sequence(&trim_sequence_);
   const bool export_points = exported != nullptr && !config_.trajectory_export.file.empty();
   const bool export_events = exported != nullptr && config_.md_events.enabled();
   const bool export_offsets = exported != nullptr && exports_lattice_offsets(config_);
@@ -4773,6 +4917,12 @@ int TrimSimulation::run() {
   const std::size_t blocks = (n + block - 1) / block;
   unsigned threads = config_.threads != 0 ? config_.threads : std::thread::hardware_concurrency();
   threads = std::max(1u, std::min<unsigned>(threads, static_cast<unsigned>(blocks)));
+  // TRIM's one random sequence (AMCSET_DEBUG_TRIM_RNG): the ions must run one after the
+  // other, so one thread, the CPU, and the sequence restarted at TRIM's seeds every run.
+  if (trim_sequence_seeds_) {
+    threads = 1;
+    trim_sequence_ = LecuyerRandom(trim_sequence_seeds_->first - 1, trim_sequence_seeds_->second - 1);
+  }
 
   std::atomic<std::size_t> next{0};
   std::mutex merge_mutex;
@@ -4804,7 +4954,8 @@ int TrimSimulation::run() {
   // workers take the others (cpu_list). Which blocks run where depends only
   // on the configuration, so results are reproducible on a given device.
   const bool use_device = config_.compute.backend != compute::Backend::cpu &&
-                          compute::unsupported_reason(config_).empty() && blocks > 0;
+                          compute::unsupported_reason(config_).empty() && blocks > 0 &&
+                          !trim_sequence_seeds_;
   std::unique_ptr<compute::Device> device;
   compute::KernelInput kernel_in;
   std::vector<std::size_t> cpu_list;

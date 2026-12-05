@@ -159,7 +159,6 @@ public:
   std::vector<LayerModel> layers;
   std::vector<std::vector<SpeciesLayer>> data; // [species][layer]
   length_quantity thickness;
-  energy_quantity lowest_ed;
   std::shared_ptr<const physics::SrimStoppingDatabase> stopping_db;
   std::shared_ptr<const physics::PairPotentialTable> potentials;
 

@@ -67,7 +67,6 @@ public:
   Arrangement arrangement() const noexcept { return arrangement_; }
   //! The projection shown in the single arrangement.
   void set_single_projection(Projection p);
-  Projection single_projection() const noexcept { return single_; }
   void set_color_by(ColorBy c);
   void set_show_incident(bool on);
   void set_show_recoils(bool on);

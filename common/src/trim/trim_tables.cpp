@@ -529,6 +529,9 @@ output::Dataset make_dataset(const TrimSimulation &sim, const TrimTallies &t) {
   }
 
   // --- Per-particle lists ---------------------------------------------------
+  // They grow with the number of ions and are recorded only when asked for
+  // (output.exit_lists, output.range_3d); otherwise the tables are empty
+  // (kept, so that output specs naming them stay valid).
   {
     Table tb;
     tb.key = "exits";
@@ -539,7 +542,8 @@ output::Dataset make_dataset(const TrimSimulation &sim, const TrimTallies &t) {
                      std::string(c.transport == TrimConfig::Transport::trim2013
                                      ? "As in TRIM, sputtered atoms are listed with their energy "
                                        "and direction inside the surface (Es not subtracted)."
-                                     : "Sputtered atoms are listed after the surface barrier.");
+                                     : "Sputtered atoms are listed after the surface barrier.") +
+                     (c.record_exiting_atoms ? "" : " Empty: not recorded (output.exit_lists).");
     std::vector<std::string> kind, el;
     std::vector<double> ion, z, e, x, y, zz, cx, cy, cz;
     for (const auto &r : t.exits) {
@@ -572,7 +576,8 @@ output::Dataset make_dataset(const TrimSimulation &sim, const TrimTallies &t) {
     Table tb;
     tb.key = "ion_positions";
     tb.title = "Final positions of the stopped ions";
-    tb.description = "Depth X and lateral Y, Z of every ion that stopped in the target (RANGE_3D.txt).";
+    tb.description = std::string("Depth X and lateral Y, Z of every ion that stopped in the target (RANGE_3D.txt).") +
+                     (c.record_ion_positions ? "" : " Empty: not recorded (output.range_3d).");
     std::vector<double> ion, x, y, z;
     for (const auto &p : t.positions) {
       ion.push_back(static_cast<double>(p.ion));

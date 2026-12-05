@@ -188,6 +188,16 @@ enum class ScatteringMethod {
 double magic_sin2_half_theta(const ScreeningFunction &f, double eps, double b);
 
 /*!
+ * \brief The magic formula as TRIM.exe's Tmagic computes it (0x467600): the
+ * closest approach starts from R = -2.7 ln(|eps b| + 1e-8), takes at most 14
+ * Newton steps and stops once |dR/R| < 0.0003, and the potential and its
+ * slope are those of the last iterate before the final step; C3 = 0.0071222.
+ * Small transfers (large b) come out up to ~0.1 % above the fully converged
+ * magic_sin2_half_theta. The trim2013 transport uses it.
+ */
+double trim2013_magic_sin2_half_theta(const ScreeningFunction &f, double eps, double b);
+
+/*!
  * \brief sin^2(theta/2) of Rutherford scattering with TRIM's screening
  * correction, 1 / (1 + (1 + b (1 + b)) (2 eps b)^2) (SRIM book Eq. 7-15).
  */

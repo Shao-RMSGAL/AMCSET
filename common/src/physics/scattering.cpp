@@ -272,6 +272,51 @@ double magic_sin2_half_theta(const ScreeningFunction &f, double eps, double b) {
   return std::clamp(s2, 0.0, 1.0);
 }
 
+double trim2013_magic_sin2_half_theta(const ScreeningFunction &f, double eps, double b) {
+  // Tmagic (0x467600), docs/TRIM2013_ALGORITHM.md "Ion collision" step 4.
+  constexpr double C1 = 0.99229;
+  constexpr double C2 = 0.011615;
+  constexpr double C3 = 0.0071222; // TRIM's value (magic_sin2_half_theta: 0.007122)
+  constexpr double C4 = 9.3066;
+  constexpr double C5 = 14.813;
+  constexpr double tiny = 1e-8;
+  if (b <= 0.0) return 1.0;
+  double r = b;
+  double rr = -2.7 * std::log(std::abs(eps * b) + tiny);
+  if (rr > b) {
+    rr = -2.7 * std::log(std::abs(eps * rr) + tiny);
+    if (rr > b) r = rr;
+  }
+  double v = 0.0;  // reduced potential phi(R)/R at the last iterate
+  double v1 = 0.0; // its slope
+  for (int n = 1; n < 15;) {
+    if (r > 200.0) r = 200.0;
+    double ph = 0.0;
+    double dph = 0.0;
+    f.phi_and_derivative(r, ph, dph);
+    v = ph / r;
+    v1 = dph / r - v / r;
+    const double fn = b * b / r + v * r / eps - r;
+    const double dfn = -b * b / (r * r) + (v + v1 * r) / eps - 1.0;
+    const double q = fn / dfn;
+    r -= q;
+    if (++n >= 15) break;
+    if (std::abs(q / r) < 0.0003) break;
+  }
+  const double rho = -2.0 * (eps - v) / v1; // radius of curvature
+  if (!(std::abs(rho) <= std::numeric_limits<double>::max())) return 0.0;
+  const double sqe = std::sqrt(eps);
+  const double alpha = 1.0 + C1 / sqe;
+  const double beta = (C2 + sqe) / (C3 + sqe);
+  const double gam = (C4 + eps) / (C5 + eps);
+  const double A = 2.0 * alpha * eps * std::pow(b, beta);
+  const double G = 1.0 / (gam * (std::sqrt(1.0 + A * A) - A));
+  const double delta = A * (r - b) / (1.0 + G);
+  const double cos_half = (b + rho + delta) / (r + rho);
+  const double s2 = 1.0 - cos_half * cos_half;
+  return std::clamp(s2, 0.0, 1.0);
+}
+
 double rutherford_sin2_half_theta(double eps, double b) noexcept {
   const double x = 2.0 * eps * b;
   return 1.0 / (1.0 + (1.0 + b * (1.0 + b)) * x * x);

@@ -240,6 +240,14 @@ void ElementTableModel::sync() {
   } else if (n > 0) {
     emit dataChanged(index(0, 0), index(n - 1, column_count - 1));
   }
+  // The amount column's title follows the layer's composition (atoms or weight).
+  emit headerDataChanged(Qt::Horizontal, stoichiometry, stoichiometry);
+}
+
+bool ElementTableModel::by_weight() const {
+  const auto &layers = scenario_->config().trim.layers;
+  return layer_ >= 0 && layer_ < static_cast<int>(layers.size()) &&
+         layers[static_cast<std::size_t>(layer_)].composition == trim::Composition::weight;
 }
 
 int ElementTableModel::rowCount(const QModelIndex &parent) const {
@@ -266,7 +274,11 @@ QVariant ElementTableModel::headerData(int section, Qt::Orientation o, int role)
   try {
     if (role == Qt::ToolTipRole && o == Qt::Horizontal) {
       switch (section) {
-      case stoichiometry: return tr("Relative number of atoms (normalised per layer)");
+      case stoichiometry:
+        return by_weight() ? tr("Relative mass of each element (weight fractions or wt.%, normalised per layer); "
+                                "converted to atom fractions with the elements' masses")
+                           : tr("Relative number of atoms (atom fractions, at.% or a formula's numbers; "
+                                "normalised per layer)");
       case ed: return tr("Displacement energy: energy needed to displace the atom from its site");
       case eb: return tr("Lattice binding energy: lost by every displaced atom");
       case es: return tr("Surface binding energy: barrier for sputtering");
@@ -277,7 +289,7 @@ QVariant ElementTableModel::headerData(int section, Qt::Orientation o, int role)
     if (o == Qt::Vertical) return section + 1;
     switch (section) {
     case element: return tr("Element");
-    case stoichiometry: return tr("Stoich.");
+    case stoichiometry: return by_weight() ? tr("Weight") : tr("Atoms");
     case mass: return tr("Mass (amu)");
     case ed: return tr("Ed (eV)");
     case eb: return tr("Eb (eV)");
@@ -320,10 +332,18 @@ QVariant ElementTableModel::data(const QModelIndex &index, int role) const {
       const auto &el = common::Element::by_z(e.z);
       return tr("%1 (Z = %2)").arg(QString::fromStdString(std::string(el.name()))).arg(e.z);
     }
+    const auto &l = layers[static_cast<std::size_t>(layer_)];
+    if (role == Qt::ToolTipRole && index.column() == stoichiometry) {
+      // The element's share both ways (the engines use the atom fractions).
+      const auto at = trim::atom_fractions(l);
+      const auto wt = trim::weight_fractions(l);
+      const auto k = static_cast<std::size_t>(index.row());
+      return tr("%1 at.%, %2 wt.%").arg(100.0 * at[k], 0, 'g', 5).arg(100.0 * wt[k], 0, 'g', 5);
+    }
     if (role != Qt::DisplayRole && role != Qt::EditRole) return {};
     switch (index.column()) {
     case element: return element_symbol(e.z);
-    case stoichiometry: return e.stoichiometry;
+    case stoichiometry: return l.composition == trim::Composition::weight ? e.weight : e.stoichiometry;
     case mass: return format_number((e.mass / common::atomic_mass_unit).value());
     case ed: return format_number(common::in_units(e.displacement_energy, electron_volt));
     case eb: return format_number(common::in_units(e.lattice_binding_energy, electron_volt));
@@ -347,20 +367,25 @@ bool ElementTableModel::setData(const QModelIndex &index, const QVariant &value,
     const QString err = scenario_->modify(
         tr("Edit element"),
         [&](config::RunConfig &c) {
-          auto &e = c.trim.layers.at(layer).elements.at(row);
+          auto &l = c.trim.layers.at(layer);
+          auto &e = l.elements.at(row);
+          const bool weight = l.composition == trim::Composition::weight;
           switch (col) {
           case element: {
             const unsigned z = parse_element(text);
             if (z == e.z) return;
             auto fresh = trim::TargetElement::defaults(z, e.stoichiometry);
+            fresh.weight = e.weight; // (the amount stays; Scenario::modify converts weights)
             e = fresh; // new element: its own mass and energies
             break;
           }
           case stoichiometry: {
             bool ok = false;
             const double v = text.toDouble(&ok);
-            if (!ok || !(v >= 0.0)) throw std::invalid_argument("stoichiometry must be a number >= 0");
-            e.stoichiometry = v;
+            if (!ok || !(v >= 0.0)) {
+              throw std::invalid_argument(weight ? "the weight must be a number >= 0" : "stoichiometry must be a number >= 0");
+            }
+            (weight ? e.weight : e.stoichiometry) = v;
             break;
           }
           case mass: {

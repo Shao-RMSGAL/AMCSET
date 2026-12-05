@@ -60,7 +60,6 @@ public:
   QUndoStack *undo_stack() noexcept { return &undo_; }
   QString file_path() const { return path_; }
   bool is_modified() const { return !undo_.isClean(); }
-  void set_clean() { undo_.setClean(); }
 
   //! Open a scenario JSON or a TRIM.IN (with its TRIM.DAT). \return error or empty
   QString load(const QString &path);

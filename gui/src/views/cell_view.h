@@ -67,7 +67,6 @@ public:
   void set_directions(const std::optional<crystal::Vec3> &beam, const std::optional<crystal::Vec3> &normal);
   //! The site drawn highlighted (-1: none).
   void set_selected_site(int site);
-  int selected_site() const noexcept { return selected_; }
 
   //! The direction the user looks along (into the screen), crystal Cartesian frame, unit length.
   crystal::Vec3 view_direction() const noexcept;

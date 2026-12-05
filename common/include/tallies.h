@@ -242,12 +242,5 @@ struct Tallies {
 void write_histogram_csv(const std::filesystem::path &file, const Histogram &histogram,
                          const std::string &value_label = "count");
 
-/*!
- * \brief Write the GUI result files (displacement_histogram.csv,
- * range_histogram.csv, electronic/nuclear/total_loss_histogram.csv and
- * tallies.json) of \p tallies into \p directory.
- */
-void write_tallies_files(const std::filesystem::path &directory, const Tallies &tallies);
-
 } // namespace common
 } // namespace amcset

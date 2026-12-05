@@ -140,14 +140,23 @@ constexpr std::uint64_t splitmix64(std::uint64_t x) noexcept {
 }
 
 /*!
- * \brief The random stream \p stream (0 = ion, 1 = recoils) of ion number
+ * \brief The random stream \p stream (0 = ion, 1 = recoils, 2 and up = the
+ * cascades' own streams when `cascade_random_replay` is fixed) of ion number
  * \p ion for the user seed \p seed.
+ *
+ * Streams 0 and 1 mix `ion * 4 + stream` (every default result depends on
+ * them, so their derivation stays). Higher streams are mixed separately:
+ * `ion * 4 + stream` would give an ion's cascade 2 the stream of the next
+ * ion, and its cascade k + 4 the next ion's cascade k.
  */
 inline LecuyerRandom make_stream(std::uint32_t seed, std::uint64_t ion,
                                  unsigned stream) {
+  const std::uint64_t key =
+      stream < 2 ? splitmix64(ion * 4 + stream)
+                 : splitmix64(splitmix64(ion ^ 0x2545F4914F6CDD1DULL) ^
+                              (static_cast<std::uint64_t>(stream) * 0xC2B2AE3D27D4EB4FULL));
   const std::uint64_t base =
-      splitmix64(static_cast<std::uint64_t>(seed) * 0x100000001B3ULL ^
-                 splitmix64(ion * 4 + stream));
+      splitmix64(static_cast<std::uint64_t>(seed) * 0x100000001B3ULL ^ key);
   return LecuyerRandom(splitmix64(base), splitmix64(base ^ 0xD1B54A32D192ED03ULL));
 }
 

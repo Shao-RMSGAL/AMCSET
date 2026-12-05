@@ -79,6 +79,8 @@ signals:
 
 private:
   void sync();
+  //! The shown layer's composition is given by weight (the amount column shows weights).
+  bool by_weight() const;
   Scenario *scenario_;
   int layer_ = -1;
   int rows_ = 0;

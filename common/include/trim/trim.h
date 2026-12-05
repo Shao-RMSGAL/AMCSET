@@ -59,6 +59,7 @@
 #include "crystal/crystal.h"
 #include "output/table.h"
 #include "physics/scattering.h"
+#include "trim/random.h"
 #include "trim/statistics.h"
 #include "trim/trim_dat.h"
 #include "physics/stopping.h"
@@ -158,11 +159,30 @@ struct DamageEfficiency {
  */
 std::optional<DamageEfficiency> published_damage_efficiency(unsigned z);
 
+/*!
+ * \brief How a layer's composition is given (not TRIM: TRIM.IN and TRIM.DAT
+ * always hold atom fractions). The engines always use the atom fractions
+ * (TargetElement::stoichiometry).
+ */
+enum class Composition {
+  atomic, //!< TargetElement::stoichiometry: relative numbers of atoms (at.%)
+  weight  //!< TargetElement::weight: relative masses (wt.%); apply_composition() derives the stoichiometry
+};
+std::string to_string(Composition c);
+//! "atomic" (also "atom", "at", "at%") or "weight" (also "mass", "wt", "wt%"). \throws std::invalid_argument
+Composition parse_composition(const std::string &s);
+
 //! One element of a target layer.
 struct TargetElement {
   unsigned z = 0;                  //!< Atomic number
   mass_quantity mass;              //!< Atom mass (default: standard atomic weight)
-  double stoichiometry = 1.0;      //!< Relative number of atoms (normalized per layer)
+  //! Relative number of atoms (normalized per layer); what the engines use.
+  //! In a layer with Composition::weight it is derived from #weight and the
+  //! masses by apply_composition().
+  double stoichiometry = 1.0;
+  //! Relative mass of the element (weight fraction, normalized per layer) as
+  //! entered, in a layer with Composition::weight; unused otherwise.
+  double weight = 1.0;
   energy_quantity displacement_energy;    //!< Ed
   energy_quantity lattice_binding_energy; //!< Eb
   energy_quantity surface_binding_energy; //!< Es
@@ -188,6 +208,9 @@ struct TargetLayer {
   mass_density_quantity density;   //!< Mass density
   bool gas = false;                //!< Gas phase (uses gas-phase stopping where available)
   double compound_correction = 1.0; //!< Multiplies Bragg's-rule stopping
+  //! How the elements' amounts are given: atoms (stoichiometry) or weight
+  //! (TargetElement::weight). Not TRIM; a crystal layer is always atomic.
+  Composition composition = Composition::atomic;
   std::vector<TargetElement> elements;
   /*!
    * \brief The layer's crystal (not TRIM; empty: amorphous, as every TRIM
@@ -197,6 +220,29 @@ struct TargetLayer {
    */
   std::optional<crystal::Crystal> crystal;
 };
+
+/*!
+ * \brief With Composition::weight, set every element's stoichiometry to its
+ * atom fraction from the weight fractions and the elements' own masses:
+ * x_i = (w_i / M_i) / sum_j (w_j / M_j). This is the one place weight
+ * fractions become atom fractions; call it after changing a weight-mode
+ * layer's weights, masses or elements (config::parse_config and the GUI do).
+ * Does nothing with Composition::atomic, or when the weights do not sum to a
+ * positive value (TrimConfig::validate then refuses the layer).
+ */
+void apply_composition(TargetLayer &layer);
+//! The atom fractions of \p layer's elements (stoichiometries normalized to 1; zeros if they sum to 0).
+std::vector<double> atom_fractions(const TargetLayer &layer);
+//! The weight fractions of \p layer's elements from the stoichiometries and
+//! masses: w_i = x_i M_i / sum_j x_j M_j (zeros if they sum to 0).
+std::vector<double> weight_fractions(const TargetLayer &layer);
+/*!
+ * \brief Switch \p layer to \p c keeping the material: to weight, the
+ * weights become the weight percentages (summing to 100); to atomic, the
+ * stoichiometries become the atom percentages. Nothing changes if \p c is
+ * the layer's mode already.
+ */
+void set_composition(TargetLayer &layer, Composition c);
 
 //! Limits of a layer's crystal (TrimConfig::validate).
 inline constexpr double max_crystal_temperature_K = 10000.0;
@@ -371,8 +417,9 @@ struct TrimBugs {
   //! saved before and restored after each cascade, 0x434e89/0x438140), which
   //! correlates consecutive cascades. Fixed: each cascade has its own stream.
   bool cascade_random_replay = true;
-  //! Zero Ed, Es, Eb are replaced by 20, 4 and 2 eV for target atoms 2..n
-  //! only; the loop of 0x44efc0 skips the first atom. Fixed: for every atom.
+  //! 0x44efc0 gives the first target atom Ed = 20 eV if Ed <= 0 but keeps its
+  //! Es and Eb; atoms 2..n get the first atom's Ed for Ed <= 0, 4 eV for Es
+  //! <= 0 and 2 eV for Eb <= 0. Fixed: 20, 4 and 2 eV for every atom.
   bool zero_energy_defaults_skip_first_atom = true;
   //! The layer's atomic number in the ion's screening length, straggling and
   //! the quick calculation is rounded at every element (z = CInt(c Z + z),
@@ -382,9 +429,18 @@ struct TrimBugs {
   //! low (Int(E/I) - 1, 0x434745), so the first crossing is not recorded.
   //! Fixed: every crossing is recorded.
   bool exyz_skips_first_step = true;
-  //! TRIM.DAT recoils (code 6) count each event twice in RANGE.txt's ion
-  //! column (at the atom's start and where it stops). Fixed: once, at the start.
+  //! A TRIM.DAT recoil (code 6) with the ion's Z is taken as the ion (0x449330
+  //! gives it the first species with that Z, species 1): no Ed, Eb or Es, the
+  //! ion's mass and stopping, its vacancy in VACANCY.txt's knock-on column, its
+  //! stop in RANGE.txt's ion column (where the event's start is booked too, so
+  //! twice), and no replacement by it. Fixed: a target atom like any other.
   bool recoil_event_counted_twice = true;
+  //! The ion's flight out of the target (backscattered or transmitted) loses
+  //! its electronic energy, but IONCYCLE (0x433fd0) leaves the ion loop
+  //! before the flight's tally (0x44d4e0), so the loss is booked nowhere: the
+  //! ion's ionization (IONIZ.txt and its total) misses it. Fixed: the part of
+  //! the flight inside the target is booked as ionization.
+  bool exit_flight_loss_dropped = true;
 
   //! Set every flag (true = reproduce TRIM, false = fix everything).
   void set_all(bool reproduce);
@@ -630,8 +686,18 @@ struct TrimConfig {
   length_quantity window_start = 0.0 * common::angstrom;
   length_quantity window_end = 0.0 * common::angstrom;
   std::size_t depth_bins = 100;           //!< TRIM uses 100
-  bool record_ion_positions = true;       //!< RANGE_3D.txt
-  bool record_exiting_atoms = true;       //!< BACKSCAT / TRANSMIT / SPUTTER lists
+  /*!
+   * \brief Per-particle lists, which grow with the number of ions: off by
+   * default (output.range_3d, output.exit_lists). A TRIM.IN sets them from
+   * its disk-file flags. record_ion_positions: every stopped ion's final
+   * position (RANGE_3D.txt, table ion_positions). record_exiting_atoms:
+   * backscattered, transmitted and sputtered atoms (BACKSCAT.txt,
+   * TRANSMIT.txt, SPUTTER.txt, TRIMOUT.txt, table exits). Without them these
+   * files and tables are not written; the tallies (ranges, counts, yields)
+   * do not need them.
+   */
+  bool record_ion_positions = false;
+  bool record_exiting_atoms = false;      //!< See #record_ion_positions
   std::size_t max_exit_records = 1000000; //!< Cap for the exit lists
   //! Write COLLISON.txt cascade summaries for the first N ions (0 = none).
   std::size_t collision_details_ions = 0;
@@ -1244,8 +1310,6 @@ public:
   double bin_start(std::size_t i) const;
   //! Width of a tally bin (Angstrom).
   double bin_width() const;
-  //! Lowest displacement energy of the target (TRIM's recoil cut-off).
-  energy_quantity lowest_displacement_energy() const;
   //! Wall-clock seconds spent in run().
   double elapsed_seconds() const noexcept { return elapsed_seconds_.load(); }
   //! Ions transmitted through the back so far (merged blocks; cheap to
@@ -1334,6 +1398,10 @@ private:
   std::unique_ptr<TargetModel> model_;
   std::size_t total_ = 0;
   std::vector<std::string> warnings_;
+  //! AMCSET_DEBUG_TRIM_RNG="s1,s2" (a debugging aid, docs/TESTING.md): TRIM's seeds. run()
+  //! then uses one thread and every ion of the trim2013 transport draws from trim_sequence_.
+  std::optional<std::pair<std::uint64_t, std::uint64_t>> trim_sequence_seeds_;
+  LecuyerRandom trim_sequence_;
   std::atomic<bool> paused_{false};
   std::mutex pause_mutex_;
   std::condition_variable pause_cv_;

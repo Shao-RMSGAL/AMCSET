@@ -1191,3 +1191,161 @@ TEST(RunConfig, PolycrystalKeys) {
   EXPECT_NE(message(R"({"grains": 5})").find("grains"), std::string::npos);
   EXPECT_NE(message(R"({"file": "no_such_grain_file.txt"})").find("no_such_grain_file.txt"), std::string::npos);
 }
+
+// ---------------------------------------------------------------------------
+// Composition by weight (layers.N.composition)
+// ---------------------------------------------------------------------------
+
+namespace {
+
+// Atom fraction of the first of two elements from weight fractions, by hand:
+// x1 = (w1/M1) / (w1/M1 + w2/M2).
+double first_atom_fraction(double w1, double m1, double w2, double m2) {
+  return (w1 / m1) / (w1 / m1 + w2 / m2);
+}
+
+const char *fe_cr_by_weight = R"({"ion": {"element": "He", "energy": "100 keV"},
+  "layers": [{"thickness": "1 um", "density": "7.8 g/cm3", "composition": "weight",
+              "elements": [{"element": "Fe", "fraction": 82}, {"element": "Cr", "fraction": 18}]}]})";
+
+} // namespace
+
+TEST(RunConfig, CompositionByWeight) {
+  // Fe-18Cr by weight: masses 55.845 and 51.9961 amu (standard atomic weights).
+  const auto c = parse_config(fe_cr_by_weight);
+  const auto &l = c.trim.layers[0];
+  EXPECT_EQ(l.composition, trim::Composition::weight);
+  ASSERT_EQ(l.elements.size(), 2u);
+  const double x_fe = first_atom_fraction(82.0, 55.845, 18.0, 51.9961); // 0.80922
+  EXPECT_NEAR(x_fe, 0.80922, 1e-5);
+  EXPECT_NEAR(l.elements[0].stoichiometry, x_fe, 2e-5);
+  EXPECT_NEAR(l.elements[1].stoichiometry, 1.0 - x_fe, 2e-5);
+  EXPECT_EQ(l.elements[0].weight, 82.0);
+  EXPECT_NEAR(trim::weight_fractions(l)[0], 0.82, 1e-12); // and back
+  EXPECT_NO_THROW(c.trim.validate());
+
+  // SiO2 by weight (46.7435 % Si, 53.2565 % O) is one Si to two O.
+  const auto s = parse_config(one_layer(R"("density": "2.32 g/cm3", "composition": "weight",
+      "elements": [{"element": "Si", "fraction": 0.467435}, {"element": "O", "fraction": 0.532565}])"));
+  EXPECT_NEAR(s.trim.layers[0].elements[0].stoichiometry, 1.0 / 3.0, 2e-5);
+  EXPECT_NEAR(s.trim.layers[0].elements[1].stoichiometry, 2.0 / 3.0, 2e-5);
+
+  // Each element's own mass converts: an Fe of 60 amu.
+  const auto m = parse_config(one_layer(R"("density": "7.8 g/cm3", "composition": "weight",
+      "elements": [{"element": "Fe", "fraction": 50, "mass": "60 amu"}, {"element": "Cr", "fraction": 50}])"));
+  EXPECT_NEAR(m.trim.layers[0].elements[0].stoichiometry, first_atom_fraction(50.0, 60.0, 50.0, 51.9961), 2e-5);
+
+  // The default is atomic, and atomic input is unchanged (exact).
+  const auto a = parse_config(one_layer(R"("density": "7.8 g/cm3",
+      "elements": [{"element": "Fe", "stoichiometry": 0.8}, {"element": "Cr", "stoichiometry": 0.2}])"));
+  EXPECT_EQ(a.trim.layers[0].composition, trim::Composition::atomic);
+  EXPECT_EQ(a.trim.layers[0].elements[0].stoichiometry, 0.8);
+  EXPECT_EQ(to_json(a).find("composition"), std::string::npos); // atomic files stay as they were
+}
+
+TEST(RunConfig, CompositionByWeightRoundTrips) {
+  const auto c = parse_config(fe_cr_by_weight);
+  const auto text = to_json(c);
+  EXPECT_NE(text.find("\"composition\": \"weight\""), std::string::npos);
+  const auto b = parse_config(text);
+  EXPECT_EQ(b.trim.layers[0].composition, trim::Composition::weight);
+  EXPECT_EQ(b.trim.layers[0].elements[0].weight, 82.0); // what was entered
+  EXPECT_EQ(b.trim.layers[0].elements[1].weight, 18.0);
+  EXPECT_DOUBLE_EQ(b.trim.layers[0].elements[0].stoichiometry, c.trim.layers[0].elements[0].stoichiometry);
+  EXPECT_EQ(to_json(b), text);
+  // Overrides reach the weights; the atom fractions follow.
+  auto o = c;
+  apply_override(o, "layers.0.elements.1.fraction=82");
+  apply_override(o, "layers.0.elements.0.fraction=18");
+  EXPECT_NEAR(o.trim.layers[0].elements[1].stoichiometry, first_atom_fraction(82.0, 51.9961, 18.0, 55.845), 2e-5);
+  // Switching keeps the material.
+  auto l = c.trim.layers[0];
+  trim::set_composition(l, trim::Composition::atomic);
+  EXPECT_EQ(l.composition, trim::Composition::atomic);
+  EXPECT_NEAR(l.elements[0].stoichiometry / 100.0, c.trim.layers[0].elements[0].stoichiometry, 1e-12);
+  trim::set_composition(l, trim::Composition::weight);
+  EXPECT_NEAR(l.elements[0].weight, 82.0, 1e-9);
+  EXPECT_NEAR(l.elements[0].stoichiometry, c.trim.layers[0].elements[0].stoichiometry, 1e-12);
+}
+
+TEST(RunConfig, CompositionByWeightErrorsAndEngines) {
+  const auto message = [](const std::string &json) {
+    try {
+      const auto c = parse_config(json);
+      c.trim.validate();
+    } catch (const std::exception &e) {
+      return std::string(e.what());
+    }
+    return std::string();
+  };
+  EXPECT_NE(message(one_layer(R"("density": "7.8 g/cm3", "composition": "volume", "elements": [{"element": "Fe"}])"))
+                .find("layers.0.composition"),
+            std::string::npos);
+  EXPECT_NE(message(one_layer(R"("density": "7.8 g/cm3", "composition": "weight",
+                "elements": [{"element": "Fe", "fraction": -1}, {"element": "Cr", "fraction": 2}])"))
+                .find("weight fraction"),
+            std::string::npos);
+  EXPECT_NE(message(one_layer(R"("density": "7.8 g/cm3", "composition": "weight",
+                "elements": [{"element": "Fe", "fraction": 0}, {"element": "Cr", "fraction": 0}])"))
+                .find("weight fractions must sum"),
+            std::string::npos);
+  // A crystal takes its atoms from the unit cell.
+  EXPECT_NE(message(one_layer(R"("composition": "weight", "crystal": {"structure": "bcc", "sublattices": ["W"]})"))
+                .find("layers.0.composition"),
+            std::string::npos);
+  // Atom fractions that do not follow the weights are refused.
+  auto c = parse_config(fe_cr_by_weight);
+  c.trim.layers[0].elements[0].weight = 50.0; // without trim::apply_composition
+  EXPECT_THROW(c.trim.validate(), std::invalid_argument);
+  trim::apply_composition(c.trim.layers[0]);
+  EXPECT_NO_THROW(c.trim.validate());
+  // Both engines take a layer given by weight (they see the atom fractions).
+  const auto w = parse_config(fe_cr_by_weight);
+  EXPECT_NO_THROW((void)make_engine(w));
+  auto n = w;
+  n.mode = Mode::native;
+  EXPECT_NO_THROW((void)make_engine(n));
+}
+
+TEST(Cli, CompositionByWeightForTheStoppingCommand) {
+  const auto x = cli::parse_composition("Fe:82,Cr:18", trim::Composition::weight);
+  ASSERT_EQ(x.size(), 2u);
+  EXPECT_NEAR(x[0].second, first_atom_fraction(82.0, 55.845, 18.0, 51.9961), 2e-5);
+  EXPECT_NEAR(cli::parse_composition("Fe:82,Cr:18", trim::Composition::atomic)[0].second, 0.82, 1e-12);
+  const auto o = cli::parse_arguments(std::vector<std::string>{
+      "stopping", "--ion", "He", "--target", "Si:46.7435,O:53.2565", "--composition", "weight",
+      "--density", "2.32 g/cm3", "--from", "1 MeV", "--to", "1 MeV"});
+  EXPECT_EQ(o.composition, "weight");
+  std::ostringstream out;
+  EXPECT_EQ(cli::print_stopping_table(o, out), 0);
+  EXPECT_NE(out.str().find("by weight (atom fractions Si:0.3333"), std::string::npos) << out.str();
+  const auto bad = cli::parse_arguments(std::vector<std::string>{
+      "stopping", "--ion", "He", "--target", "Fe", "--composition", "volume"});
+  std::ostringstream ignored;
+  EXPECT_THROW(cli::print_stopping_table(bad, ignored), cli::UsageError);
+}
+
+// ---------------------------------------------------------------------------
+// Per-particle lists: off by default (output.range_3d, output.exit_lists)
+// ---------------------------------------------------------------------------
+
+TEST(Cli, PerParticleListsAreOffByDefault) {
+  const auto c = parse_config(one_layer(R"("elements": [{"element": "Fe"}])"));
+  EXPECT_FALSE(c.trim.record_ion_positions);
+  EXPECT_FALSE(c.trim.record_exiting_atoms);
+  EXPECT_FALSE(example_config(Mode::srim).trim.record_ion_positions);
+  // The scenario keys and the options turn them on.
+  const auto k = parse_config(R"({"ion": {"element": "He", "energy": "100 keV"},
+      "layers": [{"thickness": "1 um", "elements": [{"element": "Fe"}]}],
+      "output": {"range_3d": true, "exit_lists": true}})");
+  EXPECT_TRUE(k.trim.record_ion_positions);
+  EXPECT_TRUE(k.trim.record_exiting_atoms);
+  EXPECT_TRUE(parse_config(to_json(k)).trim.record_exiting_atoms);
+  auto o = c;
+  cli::apply_options(o, cli::parse_arguments(std::vector<std::string>{"run", "x.json", "--range-3d"}));
+  EXPECT_TRUE(o.trim.record_ion_positions);
+  EXPECT_FALSE(o.trim.record_exiting_atoms);
+  cli::apply_options(o, cli::parse_arguments(std::vector<std::string>{"run", "x.json", "--exit-lists"}));
+  EXPECT_TRUE(o.trim.record_exiting_atoms);
+  EXPECT_TRUE(o.trim.record_ion_positions); // (an option only turns a list on)
+}

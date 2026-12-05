@@ -22,6 +22,7 @@
 #include "model/quantity_text.h"
 #include "model/scenario.h"
 #include "model/target_models.h"
+#include "setup/form_binder.h"
 #include "setup/periodic_table.h"
 
 #include <QComboBox>
@@ -178,6 +179,39 @@ TargetPanel::TargetPanel(Scenario *scenario, QWidget *parent)
   summary_ = new QLabel(this);
   summary_->setWordWrap(true);
   element_title_ = new QLabel(this);
+  // The selected layer's composition: atoms or weight (layers.N.composition).
+  composition_ = new QComboBox(this);
+  composition_->addItem(tr("at.% (numbers of atoms)"));
+  composition_->addItem(tr("wt.% (weight)"));
+  composition_->setToolTip(tr("How the amounts of the layer's elements are given: relative numbers of atoms "
+                              "(at.%, as in TRIM) or relative masses (wt.%), which are converted to atom "
+                              "fractions with the elements' masses. Switching converts the numbers, so the "
+                              "material stays the same. TRIM.IN always holds atom fractions; a crystal layer "
+                              "takes its atoms from the unit cell."));
+  auto *crow = new QHBoxLayout();
+  crow->addWidget(new QLabel(tr("Composition"), this));
+  crow->addWidget(composition_);
+  crow->addStretch(1);
+  binder_ = new FormBinder(scenario_, this);
+  binder_->combo(
+      composition_, tr("Composition"),
+      [this](const config::RunConfig &c) {
+        const int l = current_layer();
+        if (l < 0 || l >= static_cast<int>(c.trim.layers.size())) return 0;
+        return c.trim.layers[static_cast<std::size_t>(l)].composition == trim::Composition::weight ? 1 : 0;
+      },
+      [this](config::RunConfig &c, int i) {
+        const int l = current_layer();
+        if (l < 0) return;
+        trim::set_composition(c.trim.layers.at(static_cast<std::size_t>(l)),
+                              i == 1 ? trim::Composition::weight : trim::Composition::atomic);
+      });
+  binder_->custom([this](const config::RunConfig &c) {
+    const int l = current_layer();
+    composition_->setEnabled(l >= 0 && l < static_cast<int>(c.trim.layers.size()) &&
+                             !c.trim.layers[static_cast<std::size_t>(l)].crystal);
+  });
+  connect(binder_, &FormBinder::error, this, &TargetPanel::message);
 
   auto *lay = new QVBoxLayout(this);
   auto *heading = new QLabel(tr("<b>Layers</b> from the surface (double-click a cell to edit; values accept units)"), this);
@@ -187,6 +221,7 @@ TargetPanel::TargetPanel(Scenario *scenario, QWidget *parent)
   lay->addLayout(lrow);
   lay->addWidget(summary_);
   lay->addWidget(element_title_);
+  lay->addLayout(crow);
   lay->addWidget(element_view_, 2);
   lay->addLayout(erow);
   auto *note = new QLabel(tr("Ed: displacement, Eb: lattice binding, Es: surface binding energy. "
@@ -224,10 +259,12 @@ void TargetPanel::select_layer(int row) {
   if (n == 0) {
     elements_->set_layer(-1);
     element_title_->setText(tr("<b>Elements</b>"));
+    if (binder_) binder_->refresh();
     return;
   }
   row = std::clamp(row, 0, n - 1);
   if (row != elements_->layer()) elements_->set_layer(row);
+  if (binder_) binder_->refresh(); // the composition box shows the selected layer's
   if (layer_view_->currentIndex().row() != row) {
     QSignalBlocker b(layer_view_->selectionModel());
     layer_view_->selectRow(row);

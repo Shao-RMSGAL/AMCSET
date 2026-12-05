@@ -185,6 +185,13 @@ Output files (SRIM mode):
                             optionally with digits, e.g. scientific:4
       --output-spec FILE    JSON file choosing tables, columns, rows, units and
                             formats (see docs/OUTPUT.md)
+      --range-3d            Record every stopped ion's final position: RANGE_3D.txt
+                            and table ion_positions (output.range_3d; off by
+                            default: grows with the number of ions)
+      --exit-lists          Record backscattered, transmitted and sputtered atoms:
+                            BACKSCAT/TRANSMIT/SPUTTER/TRIMOUT.txt and table exits
+                            (output.exit_lists; off by default). A TRIM.IN's
+                            disk-file flags turn both on as TRIM.IN asks
   -q, --quiet               No progress bar
   -v, --verbose             Log engine messages
 
@@ -192,6 +199,10 @@ Options for stopping:
       --ion X               Projectile (symbol or Z), e.g. --ion He
       --ion-mass M          Projectile mass (default: most abundant isotope)
       --target SPEC         Element or composition, e.g. Fe or "Fe:0.91,Cr:0.09"
+      --composition atomic|weight
+                            The fractions of --target are atom (default) or weight
+                            fractions, e.g. --target "Fe:70,Cr:18,Ni:12"
+                            --composition weight
       --density D           Target density (default: element density)
       --gas                 Gas-phase target
       --from E --to E       Energy range (default 10 keV .. 10 MeV)

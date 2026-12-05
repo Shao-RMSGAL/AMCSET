@@ -96,5 +96,28 @@ double trim_table_count(double count, double removed, double bin_width_A) {
   return sum * static_cast<double>(width);
 }
 
+bool trim_tables_in_single_precision(double window_start_A, double window_end_A,
+                                     const std::vector<double> &widths_A) {
+  // A value TRIM's Input # makes a VB Integer: a whole number in [-32768, 32767]
+  // (the tolerance absorbs a width given in other units, e.g. 1.5 um).
+  auto integer = [](double x) {
+    return std::abs(x - std::round(x)) < 1e-6 && x >= -32768.0 && x <= 32767.0;
+  };
+  if (!integer(window_start_A)) return false;
+  double end = window_end_A;
+  if (!(window_end_A > 0.0)) {
+    double depth = 0.0;
+    for (const double w : widths_A) {
+      if (!integer(w)) return false;
+      depth = std::round(depth + w);
+      if (!integer(depth)) return false; // Integer + Integer overflowed into a Long
+    }
+    end = depth;
+  } else if (!integer(window_end_A)) {
+    return false;
+  }
+  return integer(std::round(end) - std::round(window_start_A));
+}
+
 } // namespace trim
 } // namespace amcset

@@ -55,6 +55,8 @@ void apply_crystal(TargetLayer &layer) {
   if (!layer.crystal) return;
   const auto composition = layer.crystal->cell.composition();
   if (composition.empty()) throw std::invalid_argument("crystal: the unit cell has no atoms");
+  // The cell gives numbers of atoms: a crystal layer's composition is atomic.
+  layer.composition = Composition::atomic;
   // Elements that left the crystal go; the others keep their energies.
   layer.elements.erase(std::remove_if(layer.elements.begin(), layer.elements.end(),
                                       [&](const TargetElement &e) { return composition.count(e.z) == 0; }),
@@ -76,6 +78,10 @@ void check_layer_crystal(const TargetLayer &layer, const std::string &where) {
   const auto &c = *layer.crystal;
   const std::string cw = where + ": crystal";
   if (layer.gas) throw std::invalid_argument(cw + ": a gas layer cannot be a crystal");
+  if (layer.composition != Composition::atomic) {
+    throw std::invalid_argument(where + ": composition: a crystal layer takes its composition (numbers of atoms) "
+                                "from its unit cell; use \"atomic\"");
+  }
   c.cell.validate(cw);
   // Elements and stoichiometry as in the unit cell.
   const auto composition = c.cell.composition();

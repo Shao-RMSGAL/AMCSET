@@ -95,13 +95,6 @@ Quaternion Quaternion::normalize_copy() const {
   return Quaternion(*this).normalize_inplace();
 }
 
-Quaternion &Quaternion::conjugate_inplace() {
-  x_ = -x_;
-  y_ = -y_;
-  z_ = -z_;
-  return *this;
-}
-
 Quaternion Quaternion::conjugate_copy() const {
   return Quaternion(r_, -x_, -y_, -z_);
 }

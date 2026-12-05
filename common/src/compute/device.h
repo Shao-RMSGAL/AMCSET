@@ -94,9 +94,6 @@ bool block_needs_cpu(const trim::TrimConfig &config, std::size_t block);
  */
 void unpack_block(const KernelInput &in, const double *T, const double *lists, trim::TrimTallies &out);
 
-//! Status of a block in its flat tallies (AMK_OK, AMK_SLOTS_FULL, ...).
-int block_status(const KernelInput &in, const double *T);
-
 //! \p t in the kernel's flat layout (the inverse of unpack_block, without
 //! the lists): the running total starts from the host's tallies.
 std::vector<double> pack_tallies(const KernelInput &in, const trim::TrimTallies &t);

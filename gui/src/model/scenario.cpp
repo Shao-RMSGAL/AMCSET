@@ -89,6 +89,9 @@ QString Scenario::modify(const QString &what, const std::function<void(config::R
   try {
     config::RunConfig next = config_;
     edit(next);
+    // Layers given by weight: their atom fractions follow the weights and
+    // masses after any edit (the one conversion, trim::apply_composition).
+    for (auto &l : next.trim.layers) trim::apply_composition(l);
     // Every edit must leave a scenario that can run (or is a step towards
     // one: a particle source may still lack its list). An out-of-range or
     // nonsense value is refused here, with the message saying what is
