@@ -2,6 +2,9 @@
 
 ## 1.1.2 — December 2026
 
+Version 1.1.1 was internal and was not officially tagged or released;
+1.1.2 follows 1.1.0 and contains everything since.
+
 ### Validation
 
 - New comparison with TRIM (docs/VALIDATION.md §2.0): every reference input

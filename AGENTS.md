@@ -6,7 +6,7 @@ it is short on purpose and links to the details. Directory-specific rules
 live in `CLAUDE.md` files next to the code (`common/`, `common/src/trim/`,
 `gui/`, `cli/`, `test/`, `tools/`); they are loaded when you work there.
 
-State of this file: AMCSET 1.1.2 (prepared, not yet tagged), 2026-12-05.
+State of this file: AMCSET 1.1.2, 2026-12-05.
 
 ---
 
@@ -410,13 +410,13 @@ in **`docs/HOWTO.md`**.
 ## 8. Current state (2026-12-05)
 
 - **Git:** branch `develop` (remote `git@github.com:Shao-RMSGAL/AMCSET.git`).
-  1.1.0 is tagged. 1.1.2 (2026-12-05, committed on `develop`, not yet
-  merged into `main`, tagged or pushed): the December 2026 TRIM comparison
+  1.1.0 is tagged. 1.1.2 (merged into `main`, tagged `v1.1.2` and pushed on
+  2026-12-05; 1.1.1 was internal and never tagged): the December 2026 TRIM comparison
   and its eleven fidelity fixes, the MD hand-off fix, composition by
   weight, per-particle lists off by default, the `validation/` folder and
-  the repository clean-up, the website sources (CHANGELOG 1.1.2). The
-  release steps left are in docs/RELEASING.md §2 (merge, tag, push, the
-  workflow's draft release); the website waits for that release
+  the repository clean-up, the website sources (CHANGELOG 1.1.2). Left:
+  the release workflow's draft release, checked and published by hand
+  (docs/RELEASING.md §2, §6); the website waits for that release
   (website/README.md). Commit only when asked; then group the
   commits and check `git status` for build outputs first. The data file is under
   GitHub's 50 MB warning size; use Git LFS if it ever grows past it.
