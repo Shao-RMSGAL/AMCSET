@@ -1,0 +1,29 @@
+==> SRIM-2013.00 This file controls TRIM Calculations.
+Ion: Z1 ,  M1,  Energy (keV), Angle,Number,Bragg Corr,AutoSave Number.
+   2   4.003   1000   0   20000   1   20000
+Cascades(1=No;2=Full;3=Sputt;4-5=Ions;6-7=Neutrons), Random Number Seed, Reminders
+   1   79021   0
+Diskfiles (0=no,1=yes): Ranges, Backscatt, Transmit, Sputtered, Collisions(1=Ion;2=Ion+Recoils), Special EXYZ.txt file
+                          1       1       1       1       0       0
+Target material : Number of Elements & Layers
+"he_fecr_1000keV_kp"       2               1
+PlotType (0-5); Plot Depths: Xmin, Xmax(Ang.) [=0 0 for Viewing Full Target]
+       5                         0            0
+Target Elements:    Z   Mass(amu)
+Atom 1 = Fe =      26  55.847
+Atom 2 = Cr =      24  51.996
+Layer   Layer Name /               Width Density    Fe(26)   Cr(24)
+Numb.   Description                (Ang) (g/cm3)    Stoich   Stoich
+ 1      "Fe-9Cr"           50000  7.7800  0.910000  0.090000
+0  Target layer phases (0=Solid, 1=Gas)
+0 
+Target Compound Corrections (Bragg)
+ 1  
+Individual target atom displacement energies (eV)
+   40.00   40.00
+Individual target atom lattice binding energies (eV)
+   0.00   0.00
+Individual target atom surface binding energies (eV)
+   4.34   4.12
+Stopping Power Version (1=2011, 0=2011)
+ 0 

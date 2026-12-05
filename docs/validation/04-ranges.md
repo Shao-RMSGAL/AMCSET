@@ -44,13 +44,13 @@ heavier (orange) than Z1 = 55.*
 
 | Data set | Points | Median AMCSET / measured | Within 10 % | Straggling |
 |---|---|---|---|---|
-| a-Si, heavy ions (Behar 3-4) | 93 | 1.025 | 66 % | 0.992 |
-| SiO2 (Behar 5) | 51 | 1.063 | 63 % | 0.842 |
+| a-Si, heavy ions (Behar 3-4) | 93 | 1.024 | 66 % | 0.992 |
+| SiO2 (Behar 5) | 51 | 1.063 | 63 % | 0.841 |
 | H, Li, B in a-Si (Behar 6-9) | 28 | 0.990 | 96 % | 0.912 |
 | B, P in Si (Oosterhoff) | 21 | 1.055 | 95 % | 0.924 |
 | C films (Behar 11-13) | 88 | 0.860 | 33 % | 0.735 |
 | B films (Behar 15) | 24 | 0.851 | 33 % | 0.603 |
-| SiC films (Behar 16) | 29 | 0.953 | 45 % | 0.839 |
+| SiC films (Behar 16) | 29 | 0.953 | 45 % | 0.838 |
 | SiC peaks (Zhang 2009) | 16 | 0.802 | 0 % | — |
 
 ## 4.3 Silicon and SiO2: agreement
@@ -139,7 +139,7 @@ expected; the light-target deficit is larger than that.
 Titze et al. (J. Vac. Sci. Technol. A 39, 063222 (2021)) implanted Sb into Si
 with a 2.9 nm native oxide at 7° and measured a mean depth of 27.5 ± 1.3 nm
 by SIMS. Their SRIM-2013 run gives 32.8 nm; AMCSET with the same target gives
-33.53 ± 0.16 nm (straggling 9.76 nm against 9.7 nm measured): SRIM's result
+33.51 ± 0.16 nm (straggling 9.76 nm against 9.7 nm measured): SRIM's result
 and 22 % deeper than measured. The paper finds SRIM 2-6 nm too deep from 10
 to 150 keV and attributes it to SRIM's low-energy stopping of heavy ions
 (only 5 Sb data points in SRIM). Like Cs and the other heavy ions of §4.3,

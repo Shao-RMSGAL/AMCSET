@@ -1,0 +1,59 @@
+Crystal transport against measurements, AMCSET 0.1.0, ions x 1
+Stopping: the SRIM-2013 tables that come with AMCSET. A perfect crystal for every ion.
+
+1 MeV He along <110> of Ge at 293 K (Debye temperature 290 K): atoms displaced by the ion at depths of 200-1200 A, relative to the amorphous target; psi_1 = 1.23 deg
+Measured (Picraux et al., quoted by Gemmell 1974, App. A): half-angle 0.95 deg, minimum yield 0.03; Barrett's formulas: 0.93 deg, 0.025
+  amorphous (trim2013): 0.1715 per ion
+  tilt 0.00 deg    0.00365   chi =  0.021
+  tilt 0.20 deg    0.00453   chi =  0.026
+  tilt 0.40 deg    0.00660   chi =  0.038
+  tilt 0.60 deg    0.01210   chi =  0.071
+  tilt 0.70 deg    0.02160   chi =  0.126
+  tilt 0.80 deg    0.03590   chi =  0.209
+  tilt 0.90 deg    0.05863   chi =  0.342
+  tilt 1.00 deg    0.09237   chi =  0.539
+  tilt 1.10 deg    0.13740   chi =  0.801
+  tilt 1.20 deg    0.18220   chi =  1.062
+  tilt 1.40 deg    0.23865   chi =  1.392
+  tilt 1.70 deg    0.27585   chi =  1.608
+  tilt 2.00 deg    0.26750   chi =  1.560
+  tilt 2.50 deg    0.24610   chi =  1.435
+  minimum yield 0.021 (measured 0.03); half-angle at chi = 0.51: 0.99 deg (measured 0.95) = 0.80 psi_1
+
+15 keV B into (100) Si, 7 deg tilt, 3e15 cm-2 (Jung 2010, Table 2). Moments of the profile to 450 nm:
+  measured (SIMS)              Rp  64.2 nm   dRp 31.8 nm   skewness 0.98   kurtosis 5.56
+  UT-Marlowe (the paper)       Rp  59.7 nm   dRp 30.1 nm   skewness 0.72   kurtosis 4.62
+  trim2013 (amorphous)         Rp  60.5 nm   dRp 25.7 nm   skewness -0.00   kurtosis 2.52
+  crystal, fraction 0, twist 22 Rp  62.4 nm   dRp 32.3 nm   skewness 0.59   kurtosis 3.45
+  crystal, fraction 0.25, twist 22 Rp  62.7 nm   dRp 33.1 nm   skewness 0.69   kurtosis 3.78
+  crystal, fraction 0.5, twist 22 Rp  62.5 nm   dRp 33.5 nm   skewness 0.77   kurtosis 4.05
+  crystal, fraction 0.75, twist 22 Rp  63.0 nm   dRp 34.3 nm   skewness 0.89   kurtosis 4.56
+  crystal, fraction 1, twist 22 Rp  62.8 nm   dRp 34.7 nm   skewness 1.00   kurtosis 5.15
+  crystal, fraction 0.5, twist 0 Rp  91.6 nm   dRp 46.8 nm   skewness 0.36   kurtosis 2.45
+  crystal, fraction 0.5, twist 45 Rp  65.5 nm   dRp 33.2 nm   skewness 0.68   kurtosis 3.89
+  crystal, fraction 0.5, 0 deg tilt Rp 161.1 nm   dRp 62.2 nm   skewness -0.45   kurtosis 2.26
+
+30 keV B into Si, 1.5e14 cm-2, as implanted (Shao 2003, Fig. 33, in regrown float-zone Si; tilt not stated).
+  read off the figure:         peak 1e19 cm-3 at about 105 nm;  1e18 at about 210 nm;  1e17 at about 290 nm
+  trim2013 (amorphous)         peak 1.42e+19 at   124 nm;  1e18 at   201 nm;  1e17 at   226 nm
+  crystal 7/22, fraction 0     peak 1.21e+19 at   114 nm;  1e18 at   225 nm;  1e17 at   285 nm
+  crystal 7/22, fraction 0.25  peak 1.20e+19 at   114 nm;  1e18 at   223 nm;  1e17 at   289 nm
+  crystal 7/22, fraction 0.5   peak 1.22e+19 at   116 nm;  1e18 at   223 nm;  1e17 at   306 nm
+  crystal 7/22, fraction 0.75  peak 1.21e+19 at   119 nm;  1e18 at   223 nm;  1e17 at   315 nm
+  crystal 7/22, fraction 1     peak 1.20e+19 at   116 nm;  1e18 at   225 nm;  1e17 at   319 nm
+  crystal 0 deg, fraction 0.5  peak 8.91e+18 at   344 nm;  1e18 at   396 nm;  1e17 at   407 nm
+
+0.5 keV B into (100) Si, oxide stripped, as implanted (Schroer 2000, Fig. 1; tilt not stated).
+Depth (nm) at which the concentration falls through the level, as concentration / dose (1/cm):
+  level (1/cm)                     1e5     1e4     1e3     1e2
+  measured, 1e14 cm-2             14.2    25.2    35      57   (1e19 ... 1e16 cm-3)
+  measured, 1e15 cm-2             10.1    15.9    29      49   (1e20 ... 1e17 cm-3)
+  trim2013 (amorphous)              9.7    12.0    13.8    15.1
+  crystal 0 deg, fraction 0        14.6    19.1    21.2    22.7
+  crystal 0 deg, fraction 0.25     14.8    19.9    22.5    24.4
+  crystal 0 deg, fraction 0.5      15.0    20.6    24.2    27.4
+  crystal 0 deg, fraction 0.75     15.2    21.4    26.4    31.1
+  crystal 0 deg, fraction 1        15.4    22.1    28.7    37.8
+  crystal 7/22, fraction 0.5       10.7    16.7    23.2    27.2
+  crystal 0 deg, static lattice    24.7    25.8    26.5    27.0
+

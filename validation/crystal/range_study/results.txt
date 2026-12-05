@@ -1,0 +1,124 @@
+Ranges in crystals and amorphous targets, AMCSET 0.1.0, ions x 1
+SRIM-2013 stopping; crystals at 300 K with Gemmell's Debye temperatures; quick (Kinchin-Pease) damage;
+x = the mean range over that of the amorphous target in TRIM's transport (trim2013).
+
+B 30 keV -> Si  (amorphous: trim2013 1133.4 A, crystal transport 1127.8 A = 0.995)
+  <001> at 0 deg                                  2676.6 A  x 2.36   nearest axis [0 0 1]    0.00 deg (critical  3.61 deg)
+  <011> at 0 deg                                  4326.1 A  x 3.82   nearest axis [0 1 1]    0.00 deg (critical  4.69 deg)
+  <111> at 0 deg                                  2753.2 A  x 2.43   nearest axis [1 1 1]    0.00 deg (critical  4.02 deg)
+  (001), 7 deg tilt in a {100} plane              1233.3 A  x 1.09   nearest axis [0 0 1]    7.00 deg (critical  3.61 deg)
+  (001), 7 deg tilt, 22 deg twist                 1124.7 A  x 0.99   nearest axis [0 0 1]    7.00 deg (critical  3.61 deg)
+  (001), 7/22, static lattice                     1129.2 A  x 1.00   nearest axis [0 0 1]    7.00 deg (critical  3.61 deg)
+  (001), 7/22, stopping all on the path           1131.9 A  x 1.00   nearest axis [0 0 1]    7.00 deg (critical  3.61 deg)
+  <001>, static lattice                           3802.7 A  x 3.36   nearest axis [0 0 1]    0.00 deg (critical  3.61 deg)
+  <001>, stopping all on the path                 2461.3 A  x 2.17   nearest axis [0 0 1]    0.00 deg (critical  3.61 deg)
+  16 random orientations: mean 1291.7 A (x1.14), least 1152.7 A (x1.02), median 1174.8 A, most 2792.3 A (x2.46); the beam within the critical angle of an axis (indices <= 2) in 1 of 16
+
+As 100 keV -> Si  (amorphous: trim2013 711.8 A, crystal transport 727.9 A = 1.023)
+  <001> at 0 deg                                  3665.4 A  x 5.15   nearest axis [0 0 1]    0.00 deg (critical  3.68 deg)
+  <011> at 0 deg                                  8998.9 A  x12.64   nearest axis [0 1 1]    0.00 deg (critical  4.77 deg)
+  <111> at 0 deg                                  4067.7 A  x 5.72   nearest axis [1 1 1]    0.00 deg (critical  4.10 deg)
+  (001), 7 deg tilt in a {100} plane               783.9 A  x 1.10   nearest axis [0 0 1]    7.00 deg (critical  3.68 deg)
+  (001), 7 deg tilt, 22 deg twist                  695.1 A  x 0.98   nearest axis [0 0 1]    7.00 deg (critical  3.68 deg)
+  (001), 7/22, static lattice                      659.2 A  x 0.93   nearest axis [0 0 1]    7.00 deg (critical  3.68 deg)
+  (001), 7/22, stopping all on the path            689.3 A  x 0.97   nearest axis [0 0 1]    7.00 deg (critical  3.68 deg)
+  <001>, static lattice                           8411.2 A  x11.82   nearest axis [0 0 1]    0.00 deg (critical  3.68 deg)
+  <001>, stopping all on the path                 3350.9 A  x 4.71   nearest axis [0 0 1]    0.00 deg (critical  3.68 deg)
+  16 random orientations: mean 955.7 A (x1.34), least 708.3 A (x1.00), median 757.3 A, most 3597.8 A (x5.05); the beam within the critical angle of an axis (indices <= 2) in 1 of 16
+
+He 100 keV -> Si  (amorphous: trim2013 6678.9 A, crystal transport 6690.6 A = 1.002)
+  <001> at 0 deg                                  9989.1 A  x 1.50   nearest axis [0 0 1]    0.00 deg (critical  2.22 deg)
+  <011> at 0 deg                                 13185.8 A  x 1.97   nearest axis [0 1 1]    0.00 deg (critical  2.87 deg)
+  <111> at 0 deg                                 10267.6 A  x 1.54   nearest axis [1 1 1]    0.00 deg (critical  2.47 deg)
+  (001), 7 deg tilt in a {100} plane              6946.6 A  x 1.04   nearest axis [0 0 1]    7.00 deg (critical  2.22 deg)
+  (001), 7 deg tilt, 22 deg twist                 6781.5 A  x 1.02   nearest axis [0 0 1]    7.00 deg (critical  2.22 deg)
+  (001), 7/22, static lattice                     6729.7 A  x 1.01   nearest axis [0 0 1]    7.00 deg (critical  2.22 deg)
+  (001), 7/22, stopping all on the path           6757.8 A  x 1.01   nearest axis [0 0 1]    7.00 deg (critical  2.22 deg)
+  <001>, static lattice                          11940.5 A  x 1.79   nearest axis [0 0 1]    0.00 deg (critical  2.22 deg)
+  <001>, stopping all on the path                 9175.8 A  x 1.37   nearest axis [0 0 1]    0.00 deg (critical  2.22 deg)
+  16 random orientations: mean 6894.6 A (x1.03), least 6771.7 A (x1.01), median 6840.2 A, most 7662.2 A (x1.15); the beam within the critical angle of an axis (indices <= 2) in 1 of 16
+
+Fe 20 keV -> Fe  (amorphous: trim2013 89.1 A, crystal transport 90.7 A = 1.018)
+  <001> at 0 deg                                   808.1 A  x 9.07   nearest axis [0 0 1]    0.00 deg (critical  9.56 deg)
+  <011> at 0 deg                                   453.4 A  x 5.09   nearest axis [0 1 1]    0.00 deg (critical  7.37 deg)
+  <111> at 0 deg                                   969.2 A  x10.88   nearest axis [1 1 1]    0.00 deg (critical 10.65 deg)
+  (001), 7 deg tilt in a {100} plane               299.4 A  x 3.36   nearest axis [0 0 1]    7.00 deg (critical  9.56 deg)
+  (001), 7 deg tilt, 22 deg twist                  298.7 A  x 3.35   nearest axis [0 0 1]    7.00 deg (critical  9.56 deg)
+  (001), 7/22, static lattice                      743.1 A  x 8.34   nearest axis [0 0 1]    7.00 deg (critical  9.56 deg)
+  (001), 7/22, stopping all on the path            283.9 A  x 3.19   nearest axis [0 0 1]    7.00 deg (critical  9.56 deg)
+  <001>, static lattice                           1609.3 A  x18.07   nearest axis [0 0 1]    0.00 deg (critical  9.56 deg)
+  <001>, stopping all on the path                  734.7 A  x 8.25   nearest axis [0 0 1]    0.00 deg (critical  9.56 deg)
+  16 random orientations: mean 142.3 A (x1.60), least 84.5 A (x0.95), median 96.4 A, most 368.1 A (x4.13); the beam within the critical angle of an axis (indices <= 2) in 5 of 16
+
+Cu 30 keV -> Cu  (amorphous: trim2013 108.6 A, crystal transport 107.7 A = 0.992)
+  <001> at 0 deg                                   531.5 A  x 4.90   nearest axis [0 0 1]    0.00 deg (critical  7.53 deg)
+  <011> at 0 deg                                  1123.5 A  x10.35   nearest axis [0 1 1]    0.00 deg (critical  9.76 deg)
+  <111> at 0 deg                                   152.4 A  x 1.40   nearest axis [1 1 1]    0.00 deg (critical  4.99 deg)
+  (001), 7 deg tilt in a {100} plane               214.8 A  x 1.98   nearest axis [0 0 1]    7.00 deg (critical  7.53 deg)
+  (001), 7 deg tilt, 22 deg twist                  186.8 A  x 1.72   nearest axis [0 0 1]    7.00 deg (critical  7.53 deg)
+  (001), 7/22, static lattice                      441.9 A  x 4.07   nearest axis [0 0 1]    7.00 deg (critical  7.53 deg)
+  (001), 7/22, stopping all on the path            178.7 A  x 1.65   nearest axis [0 0 1]    7.00 deg (critical  7.53 deg)
+  <001>, static lattice                           2186.9 A  x20.15   nearest axis [0 0 1]    0.00 deg (critical  7.53 deg)
+  <001>, stopping all on the path                  506.9 A  x 4.67   nearest axis [0 0 1]    0.00 deg (critical  7.53 deg)
+  16 random orientations: mean 208.0 A (x1.92), least 109.2 A (x1.01), median 148.4 A, most 926.0 A (x8.53); the beam within the critical angle of an axis (indices <= 2) in 2 of 16
+
+W 30 keV -> W  (amorphous: trim2013 53.1 A, crystal transport 53.4 A = 1.005)
+  <001> at 0 deg                                   649.0 A  x12.21   nearest axis [0 0 1]    0.00 deg (critical 11.37 deg)
+  <011> at 0 deg                                   299.9 A  x 5.64   nearest axis [0 1 1]    0.00 deg (critical  8.76 deg)
+  <111> at 0 deg                                   761.8 A  x14.33   nearest axis [1 1 1]    0.00 deg (critical 12.66 deg)
+  (001), 7 deg tilt in a {100} plane               260.5 A  x 4.90   nearest axis [0 0 1]    7.00 deg (critical 11.37 deg)
+  (001), 7 deg tilt, 22 deg twist                  260.9 A  x 4.91   nearest axis [0 0 1]    7.00 deg (critical 11.37 deg)
+  (001), 7/22, static lattice                      437.9 A  x 8.24   nearest axis [0 0 1]    7.00 deg (critical 11.37 deg)
+  (001), 7/22, stopping all on the path            247.4 A  x 4.65   nearest axis [0 0 1]    7.00 deg (critical 11.37 deg)
+  <001>, static lattice                           1009.5 A  x18.99   nearest axis [0 0 1]    0.00 deg (critical 11.37 deg)
+  <001>, stopping all on the path                  527.7 A  x 9.93   nearest axis [0 0 1]    0.00 deg (critical 11.37 deg)
+  16 random orientations: mean 98.4 A (x1.85), least 46.6 A (x0.88), median 53.8 A, most 284.5 A (x5.35); the beam within the critical angle of an axis (indices <= 2) in 7 of 16
+
+Xe 40 keV -> W  (amorphous: trim2013 73.4 A, crystal transport 72.0 A = 0.982)
+  <001> at 0 deg                                  1161.2 A  x15.83   nearest axis [0 0 1]    0.00 deg (critical 10.02 deg)
+  <011> at 0 deg                                   563.6 A  x 7.68   nearest axis [0 1 1]    0.00 deg (critical  7.73 deg)
+  <111> at 0 deg                                  1408.1 A  x19.20   nearest axis [1 1 1]    0.00 deg (critical 11.16 deg)
+  (001), 7 deg tilt in a {100} plane               363.3 A  x 4.95   nearest axis [0 0 1]    7.00 deg (critical 10.02 deg)
+  (001), 7 deg tilt, 22 deg twist                  358.3 A  x 4.88   nearest axis [0 0 1]    7.00 deg (critical 10.02 deg)
+  (001), 7/22, static lattice                      808.0 A  x11.01   nearest axis [0 0 1]    7.00 deg (critical 10.02 deg)
+  (001), 7/22, stopping all on the path            335.1 A  x 4.57   nearest axis [0 0 1]    7.00 deg (critical 10.02 deg)
+  <001>, static lattice                           2066.9 A  x28.18   nearest axis [0 0 1]    0.00 deg (critical 10.02 deg)
+  <001>, stopping all on the path                  938.4 A  x12.79   nearest axis [0 0 1]    0.00 deg (critical 10.02 deg)
+  16 random orientations: mean 144.3 A (x1.97), least 70.9 A (x0.97), median 82.4 A, most 456.4 A (x6.22); the beam within the critical angle of an axis (indices <= 2) in 5 of 16
+
+B 30 keV -> Si: tilt from <001> (twist 22 deg, so that no low-index plane contains the beam)
+  tilt   0.0 deg  range   2687.0 A   nearest axis [0 0 1] at 0.00 deg (critical 3.61)
+  tilt   0.5 deg  range   2569.6 A   nearest axis [0 0 1] at 0.50 deg (critical 3.61)
+  tilt   1.0 deg  range   2342.5 A   nearest axis [0 0 1] at 1.00 deg (critical 3.61)
+  tilt   1.5 deg  range   2050.5 A   nearest axis [0 0 1] at 1.50 deg (critical 3.61)
+  tilt   2.0 deg  range   1759.9 A   nearest axis [0 0 1] at 2.00 deg (critical 3.61)
+  tilt   3.0 deg  range   1441.0 A   nearest axis [0 0 1] at 3.00 deg (critical 3.61)
+  tilt   4.0 deg  range   1279.0 A   nearest axis [0 0 1] at 4.00 deg (critical 3.61)
+  tilt   5.0 deg  range   1193.2 A   nearest axis [0 0 1] at 5.00 deg (critical 3.61)
+  tilt   7.0 deg  range   1124.7 A   nearest axis [0 0 1] at 7.00 deg (critical 3.61)
+  tilt  10.0 deg  range   1143.9 A   nearest axis [0 0 1] at 10.00 deg (critical 3.61)
+  tilt  15.0 deg  range   1129.2 A   nearest axis [1 0 2] at 13.77 deg (critical 1.98)
+
+Fe 20 keV -> Fe: tilt from <001> (twist 22 deg, so that no low-index plane contains the beam)
+  tilt   0.0 deg  range    808.0 A   nearest axis [0 0 1] at 0.00 deg (critical 9.56)
+  tilt   1.0 deg  range    769.9 A   nearest axis [0 0 1] at 1.00 deg (critical 9.56)
+  tilt   2.0 deg  range    699.5 A   nearest axis [0 0 1] at 2.00 deg (critical 9.56)
+  tilt   3.0 deg  range    612.3 A   nearest axis [0 0 1] at 3.00 deg (critical 9.56)
+  tilt   4.0 deg  range    515.4 A   nearest axis [0 0 1] at 4.00 deg (critical 9.56)
+  tilt   5.0 deg  range    427.2 A   nearest axis [0 0 1] at 5.00 deg (critical 9.56)
+  tilt   7.0 deg  range    298.7 A   nearest axis [0 0 1] at 7.00 deg (critical 9.56)
+  tilt  10.0 deg  range    179.7 A   nearest axis [0 0 1] at 10.00 deg (critical 9.56)
+  tilt  15.0 deg  range    102.9 A   nearest axis [1 0 2] at 13.77 deg (critical 5.23)
+  tilt  20.0 deg  range     81.3 A   nearest axis [1 0 2] at 10.79 deg (critical 5.23)
+
+0.5 keV B, 1e15 cm-2, into crystalline and preamorphized Si: depth (nm) where the concentration falls through
+  (measured: Duffy et al. as quoted by Aboy et al., MSE B 124-125, 205 (2005), Fig. 1; tilt not stated)
+                                                   1e20   1e19   3e18 cm-3
+  measured, crystalline                             8.2   15.0    nan
+  measured, preamorphized                           8.3   11.3   14.5
+  amorphous (trim2013)                              9.6   11.6   12.6
+  amorphous (crystal transport)                     9.6   12.1   13.1
+  crystal <001>, 0 deg                             14.9   20.4   22.4
+  crystal, 7 deg tilt, 22 deg twist                10.4   16.6   20.4
+  crystal <001>, 0 deg, stopping all on the path   14.4   18.9   20.1
+

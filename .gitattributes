@@ -24,3 +24,7 @@ CMakeLists.txt text eol=lf
 *.ico binary
 *.amcset binary
 *.qsb binary
+
+# TRIM's own input files: kept byte for byte (CRLF, as TRIM writes and reads them)
+TRIM.IN  -text
+TRIM.DAT -text

@@ -14,7 +14,7 @@ conventions: `AGENTS.md`. Tests: `docs/TESTING.md`.
 
 Only Release is supported by the scripts (Conan installs Release
 dependencies; `CMakePresets.json`'s `release` preset inherits
-`conan-release`). Version: `project(amcset VERSION 1.1.0)` in
+`conan-release`). Version: `project(amcset VERSION 1.1.2)` in
 `CMakeLists.txt` → `common/include/config.h` (`AMCSET_VERSION`), the Windows
 version resources, the MSIX, the man pages and the AppStream data; also
 `version` in `conanfile.py` (docs/RELEASING.md §2).
@@ -177,11 +177,15 @@ found automatically (search order in `data/srim2013/README.md`); set
 
 Reference data (on the workstation, never in the repository):
 `C:\Users\natha\Applications\SRIM-2013-Pro\_amcset\results\trim\` (batches
-1–2) and `results\trim3\` (batch 3: replicates, alloys, layers, gases,
-TRIM.DAT, options): one folder per TRIM run with its TRIM.IN, TRIM.DAT and
-all outputs, `_done.txt` = TRIM's wall time.
+1–2), `results\trim3\` (batch 3: replicates, alloys, layers, gases,
+TRIM.DAT, options) and `results\trim4\` (Ni ions): one folder per TRIM.exe
+run with its TRIM.IN, TRIM.DAT and all outputs, `_done.txt` = TRIM's wall
+time. The December 2026 comparison reran every one of these inputs 10 times
+with trimc (`docs/VALIDATION.md` §2.0); its runs are in
+`build\trim_validation\trim5\` on the workstation, its inputs and analyses
+in the repository (`validation/trim/`).
 
-**Full comparison** (~1 h, uses all cores):
+**Quick full comparison against the TRIM.exe runs** (~1 h, uses all cores):
 
 ```bat
 tools\windows\compare_with_trim.bat     :: -> build\trim_validation\trim3\analysis.txt / .json
@@ -190,7 +194,10 @@ python tools\trim_compare\doc_tables.py build\trim_validation\trim3\analysis.jso
 
 Move the previous `build\trim_validation\trim3` aside first (finished runs
 are skipped otherwise). Interpretation: `docs/VALIDATION.md` §2.2 and
-`docs/TESTING.md`. Publish new numbers as in `docs/HOWTO.md` §10.
+`docs/TESTING.md`. The large comparison with new TRIM runs is
+`tools/trim_compare/campaign.py` (`tools/CLAUDE.md`, `validation/trim/README.md`;
+needs trimc, which is not distributed). Publish new numbers as in
+`docs/HOWTO.md` §10.
 
 **Single case** (seconds):
 

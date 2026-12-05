@@ -1,0 +1,4 @@
+fe_fe_100keV_kp: stopping rule 0.005 on range,vacancies, 40 runs, reference 200000 ions
+ions: median 8832, min 7872, max 10480
+range: reference 346.796 +- 0.369; 35/40 runs within 1.96 SE (expected 95 %); mean deviation -0.472 +- 0.265 run errors (sequential-stopping bias: -1.8 sigma); reported relative errors 0.0050 to 0.0050
+vacancies: reference 658.873 +- 0.055; 36/40 runs within 1.96 SE (expected 95 %); mean deviation +0.174 +- 0.264 run errors (sequential-stopping bias: +0.7 sigma); reported relative errors 0.0004 to 0.0004

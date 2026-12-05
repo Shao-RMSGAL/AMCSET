@@ -38,9 +38,9 @@ most 200 000).
 
 The shape of every curve is right: the rise from threshold, the maximum near
 10-50 keV, the fall at higher energies where the ion deposits its energy
-deeper. The level is not. Cu (0.94 above 0.5 keV) and Ag (0.85) agree within
-the reading precision. Fe (1.45) and W (1.32) are too high at every energy,
-while Au (0.68, falling to 0.53 at 50 keV) and Si (0.80) are too low. Near the
+deeper. The level is not. Cu (0.95 above 0.5 keV) and Ag (0.85) agree within
+the reading precision. Fe (1.46) and W (1.31) are too high at every energy,
+while Au (0.69, falling to 0.53 at 50 keV) and Si (0.81) are too low. Near the
 threshold the differences grow: Ar on Si at 50-200 eV is 3-8 × low, and Ar
 on Fe, Cu and Ag near 50-100 eV 2-4 × high.
 
@@ -60,7 +60,7 @@ and its planar surface barrier needs more energy than real surfaces do. The
 threshold energies derived from these data are lower than TRIM's model
 allows.
 
-Above the threshold the yields on Fe agree for H and D (0.92 and 1.05) and
+Above the threshold the yields on Fe agree for H and D (0.92 and 1.04) and
 are too high for He (1.43); on W all three are too high by 1.7-1.9 ×. The W
 excess, with W's high Es (8.68 eV), suggests that TRIM's surface model
 works least well for W.
@@ -74,22 +74,22 @@ works least well for W.
 
 | Ion on target | Median, E ≥ 0.5 keV | Range, E ≥ 0.5 keV |
 |---|---|---|
-| Ar on Si | 0.80 | 0.54-0.89 |
-| Ar on Fe | 1.45 | 1.20-1.64 |
-| Ar on Cu | 0.94 | 0.85-1.14 |
-| Ar on Ag | 0.85 | 0.74-0.88 |
-| Ar on W | 1.32 | 1.13-1.48 |
-| Ar on Au | 0.68 | 0.53-0.80 |
-| H on Fe | 0.92 | 0.66-1.20 |
-| D on Fe | 1.05 | 0.84-1.15 |
-| He on Fe | 1.43 | 1.31-1.82 |
-| H on W | 1.72 | 0-2.40 |
-| D on W | 1.72 | 0-2.34 |
-| He on W | 1.88 | 1.76-3.27 |
+| Ar on Si | 0.81 | 0.54-0.93 |
+| Ar on Fe | 1.46 | 1.20-1.65 |
+| Ar on Cu | 0.95 | 0.82-1.12 |
+| Ar on Ag | 0.85 | 0.74-0.87 |
+| Ar on W | 1.31 | 1.13-1.48 |
+| Ar on Au | 0.69 | 0.53-0.80 |
+| H on Fe | 0.92 | 0.66-1.21 |
+| D on Fe | 1.04 | 0.84-1.17 |
+| He on Fe | 1.43 | 1.31-1.79 |
+| H on W | 1.72 | 0-2.39 |
+| D on W | 1.72 | 0-2.33 |
+| He on W | 1.89 | 1.76-3.27 |
 
-Over all 98 points above 0.5 keV the median is 1.05 and 88 % lie within a
+Over all 98 points above 0.5 keV the median is 1.04 and 88 % lie within a
 factor of 2. That median hides the structure: each pair has its own factor
-(0.68 to 1.88), steady over one to three decades of energy. This is the
+(0.69 to 1.89), steady over one to three decades of energy. This is the
 pattern of a model whose cascade physics is right and whose surface is not:
 the energy at the surface scales correctly with ion and energy, and the
 fraction of it that ejects atoms is set by one number per target, the surface

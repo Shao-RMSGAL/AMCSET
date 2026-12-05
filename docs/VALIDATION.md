@@ -8,7 +8,7 @@ where its output is, then what agrees, what deviates and why. Numbers are
 quoted from the scripts' output files named in each section.
 
 **The review with figures**: [docs/validation/](validation/README.md)
-explains these comparisons chapter by chapter with 35 figures (drawn by
+explains these comparisons chapter by chapter with 36 figures (drawn by
 `tools/validation/make_figures.py` from the same output files). This
 document stays the reference for the tables and parameters.
 
@@ -16,14 +16,14 @@ document stays the reference for the tables and parameters.
 
 | What | Reference | Result | Section |
 |---|---|---|---|
-| SRIM mode against TRIM.exe | 161 SRIM-2013 TRIM runs of 75 inputs; 11 runs of Ni, Co and Cu ions (batch 4) | 1031 of 1032 compared quantities within 3σ; open: replacements in Xe gas (+4.6 %, z = 5.0). Ni ions: 166 of 169 quantities and 21 of 22 profiles within 3σ, the rest in one run (§2.3) | §2 |
+| SRIM mode against TRIM.exe | 1745 TRIM runs of 174 inputs (every earlier reference input, incl. Ni ions) by trimc, a byte-identical rebuild of TRIM.exe; 3540 AMCSET runs; a follow-up with 4× the ions | 2530 of 2549 means within 3σ (99.25 %; normal 99.73 %), z mean −0.015, sd 1.061, KS p = 0.43; Fe → Fe 375 of 375; 337 of 346 profiles. Differences left: the bundled tables' four digits (≤ 0.05 % in the stopping; −0.036 % in the ionization of a thin target, z −6.6), TRIM's larger run-to-run scatter in Xe gas (its means now agree) | §2.0 (earlier rounds §2.1-2.3) |
 | Published SRIM damage calculations | Stoller et al. 2013, Weber and Zhang 2019 | vacancies per ion 0.93-1.01 of theirs, Stoller's Fe cases and damage energies to 0-2 % | §2.4 |
 | SRIM-2013 electronic stopping tables | the tables' own Z1 trend | Ni ions up to 39 % below their neighbours Co and Cu at 0.02-0.3 MeV/u, in every target; Au ions up to 26 % below Pt and Hg; no other ion | §3.1 |
 | Electronic stopping against measurements | IAEA database: 38 268 measurements, 901 ion-element pairs; NIST PSTAR/ASTAR | SRIM tables: median 0.996, 81 % within 10 %, 94 % within 20 %; Ni ions 0.898 at 0.025-0.25 MeV/u (1.042 with `nickel_ions`), the data sets disagreeing among themselves; H and He in elements within 3 % of NIST above 0.1 MeV (water 4 %) | §3.2, §3.3 |
 | Ranges of Ni ions | measured peak depths, 2-11.5 MeV, in Ni, Fe and two steels (Chauhan et al. 2026, Pena et al. 2025, Song et al. 2026) | SRIM-2013 stopping: peaks 1.2-1.9 × too deep; with `nickel_ions` (§9) six of ten within 9 % (3.5-9 MeV), 5 MeV in Ni and 11.5 MeV in Fe 1.21 ×, 2 MeV 1.2-1.8 ×; TRIM.exe itself has the long ranges (§2.3) | §4.1, §2.3 |
 | Ranges of 3-83 ions in Si, SiO2, C, B, SiC | Behar et al. 1995, Oosterhoff 1988, Zhang et al. 2009 (RBS, SIMS, nuclear reactions; 350 points) | Si and SiO2: median 0.99-1.06; heavy ions in C, B, SiC 12-25 % too short (the known SRIM deficit); straggling too small in light targets | §4.3 |
 | Range of 50 keV Sb in Si | Titze et al. 2021 (SIMS) | AMCSET 33.5 nm, measured 27.5 ± 1.3 nm (+22 %); straggling 9.8 against 9.7 nm | §4.2 |
-| Sputtering yields | Yamamura et al. compilations: Ar on six elements, H, D, He on Fe and W (158 points) | median 1.05 above 0.5 keV, 88 % within a factor 2; per pair 0.68 (Ar on Au) to 1.88 (He on W); no yield near the light-ion thresholds | §4.5 |
+| Sputtering yields | Yamamura et al. compilations: Ar on six elements, H, D, He on Fe and W (158 points) | median 1.04 above 0.5 keV, 88 % within a factor 2; per pair 0.69 (Ar on Au) to 1.89 (He on W); no yield near the light-ion thresholds | §4.5 |
 | Damage functions | arc-dpa/rpa MD fits, SRIM post-processing, 6 K resistivity | arc-dpa reproduces the published post-processing to 0.43 % rms; TRIM's vacancies overestimate surviving defects 4-19 × | §5 |
 | Crystal transport | channeling dip of He in Ge; B profiles in Si; As channeling tails against tilt (Tasch et al. 1994) | dip and peak positions within the data; the stopping division is not fixed by them; As tails 9-20 × too high at 100 nm (perfect crystal) | §6 |
 | Ionization of keV recoils | Ge (Bonhomme 2022), Si (Chavarria 2016, Izraelevitch 2017) | Ge 25-32 % below the data, Si 28 % to 3 × above; not fixed by a change of the stopping | §7 |
@@ -34,14 +34,19 @@ covered yet: §10.
 
 ## How the cases are rerun
 
-| Section | Command (Windows, after `build\Release\generators\conanrun.bat`) | Output |
+| Section | Command (Windows, after `build\Release\generators\conanrun.bat`) | Results kept in the repository |
 |---|---|---|
-| §2 | `tools\windows\compare_with_trim.bat` (about an hour on all cores) | `build\trim_validation\trim3\analysis.txt` |
-| §3.1 | `python tools\validation\srim_table_scan.py --exe build\Release\amcset.exe --out build\validation\table_scan --threshold 0.15` | `results.txt`, `ratios.csv` there |
-| §3.2, §3.3 | `python tools\validation\stopping_reference.py --exe build\Release\amcset.exe --iaea StoppingPower.csv --nist DIR --out build\validation\stopping` (a minute) | `results.txt`, `iaea_ratios.csv` there |
-| §2.4, §4, §6 (As), §7 | `python tools\validation\literature_cases.py --exe build\Release\amcset.exe --out build\validation\literature` (4 seeds; about half an hour) | `results.txt`, `ranges.csv`, `sputtering.csv` there; runs cached in `runs\` |
-| §5 | `tools\damage_models\pka_damage_functions.py`, `arc_dpa_vs_srim_postprocessing.py` | `build\damage_models\` |
-| §6 | `tools\crystal\calibration.py`, `range_study.py`, `channeling_checks.py` | `build\crystal_calibration\`, `build\range_study\` |
+| §2.0 | `python tools\trim_compare\campaign.py` `plan`, `run`, `followup` (`tools/CLAUDE.md`; needs trimc, which is not distributed; about 170 h of process time for the main runs, spread over several computers with `export` and `import`) | `validation/trim/` (inputs, `analysis.txt`, `followup/`) |
+| §2.2 | `tools\windows\compare_with_trim.bat` (about an hour on all cores) | `validation/trim_2026-11/trim3/analysis.txt` |
+| §3.1 | `python tools\validation\srim_table_scan.py --exe build\Release\amcset.exe --out build\validation\table_scan --threshold 0.15` | `validation/table_scan/results.txt` (`ratios.csv` stays in the output folder) |
+| §3.2, §3.3 | `python tools\validation\stopping_reference.py --exe build\Release\amcset.exe --iaea StoppingPower.csv --nist DIR --out build\validation\stopping` (a minute) | `validation/stopping/results.txt` (`iaea_ratios.csv` stays in the output folder) |
+| §2.4, §4, §6 (As), §7 | `python tools\validation\literature_cases.py --exe build\Release\amcset.exe --out build\validation\literature` (4 seeds; about half an hour) | `validation/literature/` (`results.json`, `results.txt`, `ranges.csv`, `sputtering.csv`; the runs stay cached in the output folder's `runs\`) |
+| §5 | `tools\damage_models\pka_damage_functions.py`, `arc_dpa_vs_srim_postprocessing.py` | `validation/damage_models/` |
+| §6 | `tools\crystal\calibration.py`, `range_study.py`, `channeling_checks.py` | `validation/crystal/` |
+
+The scripts write their runs into `build\`; the results the documents quote
+are copied into `validation/` (`validation/README.md`), which keeps no raw
+runs.
 
 The scripts use only Python's standard library and the `amcset` executable;
 the measured values and their sources are written into the scripts next to
@@ -54,6 +59,137 @@ and water (default energies, saved as `pstar_<material>.txt` and
 `astar_<material>.txt` with NIST's columns).
 
 ## 2. Against SRIM-2013 TRIM.exe
+
+§2.0 is the current comparison (December 2026); §2.1-2.3 are the earlier
+rounds, kept for the history of the differences found and fixed.
+
+### 2.0 December 2026: 174 inputs, 1745 TRIM runs, 3540 AMCSET runs
+
+**Reference runs.** The TRIM runs are made with trimc, a rebuild of
+TRIM.exe's batch calculation that writes the same files byte for byte (it
+is not part of AMCSET and is not distributed). Before it served as the
+reference, trimc ran every TRIM.exe reference run of §2.1-2.3 again: 270 of
+the 272 runs gave identical files (every output file, only the date and
+time stamp masked); the other two are TRIM.DAT recoils with full cascades,
+which trimc does not run, and those two inputs keep their TRIM.exe runs. On
+these 272 inputs trimc took 12.9 h of process time where TRIM.exe had taken
+93.7 h (not a controlled benchmark: the TRIM.exe runs were made under other
+load).
+
+**Runs.** Every input of §2.1-2.3 ("unit", 174 of them) was run 10 times
+with new seeds and more ions (scaled to fit the time budget; 33 runs for
+Xe gas, whose runs take 7-8 h each): 1745 TRIM runs, 37.5 million ions.
+AMCSET ran each unit 20 times with the same ion count in SRIM mode with
+its defaults: every TRIM bug reproduced, no corrections, the bundled
+SRIM-2013 tables (3540 runs; AMCSET 1.1.0 with the fixes released in
+1.1.2, CHANGELOG). Every unit has its own AMCSET seeds:
+AMCSET's random streams depend only on the seed and the ion number, so
+units run with the same seeds share random numbers and fluctuate together
+(below). Statistics: `tools/trim_compare/analyze.py` as in §2.2 (z of the
+means from the pooled t statistic, the F test of the run-to-run scatter,
+χ² of the depth profiles, the Kolmogorov-Smirnov test of all z against a
+normal distribution). Every unit with |z| ≥ 3 got a follow-up of new,
+independent runs with four times the ions (19 units, 190 TRIM runs, 380
+AMCSET runs). Commands: `tools/CLAUDE.md` "The validation loop" and
+`campaign.py`'s help; inputs and results in `validation/trim/`
+(`analysis.txt`, `followup/`; the raw runs are not in the repository).
+
+| Comparison | n | \|z\| < 2 | \|z\| < 3 | Pooled |
+|---|---|---|---|---|
+| Means of all quantities, 174 units | 2549 | 2401 (94.2 %) | 2530 (99.25 %) | mean z −0.015, sd 1.061; KS p = 0.43 |
+| Run-to-run scatter (F test) | 2392 | 94.5 % | 99.21 % | KS p = 0.062 |
+| Depth profiles (vacancies, ion ranges) | 346 | | 337 | median χ²/ndf 1.06 and 1.04 |
+| Fe → Fe (25 units) | 375 | | 375 | largest \|z\| 2.7 |
+| Follow-up, 4× the ions (19 units) | 281 | 265 | 277 | |
+
+A normal distribution has 95.4 % within 2 and 99.73 % within 3. The means
+leave out 186 ties (quantities with no scatter on either side, such as no
+transmitted ion in either program). Per quantity (`analysis.txt`):
+
+| Quantity | Units | \|z\| < 2 | \|z\| < 3 | χ²/n of z | Largest \|z\| |
+|---|---|---|---|---|---|
+| Mean range | 172 | 160 | 172 | 1.17 | 2.7 (`co_co_1000keV_fc`) |
+| Range straggling | 172 | 161 | 171 | 1.00 | 3.2 (`he_fe_100keV_kp`) |
+| Lateral range | 172 | 165 | 172 | 0.92 | 2.9 (`he_fe_1000keV_fc`) |
+| Radial range | 172 | 165 | 171 | 0.93 | 3.0 (`nb_nb_1000keV_fc`) |
+| Skewness | 171 | 165 | 171 | 1.02 | 2.7 |
+| Kurtosis | 171 | 162 | 171 | 0.99 | 2.5 |
+| Backscattered fraction | 174 | 159 | 171 | 1.23 | 3.3 (`opt_fe_316ss_2000keV_kp_bragg09`) |
+| Transmitted fraction | 174 | 174 | 174 | 0.04 | 1.8 |
+| Vacancies (tables) | 174 | 163 | 172 | 1.17 | 3.3 (`he_cr_1000keV_kp`) |
+| Vacancies (header) | 63 | 59 | 62 | 1.23 | 3.3 (`lay_fe_fefe_2000keV_fc`) |
+| Displacements (header) | 63 | 59 | 62 | 1.11 | 3.3 (`lay_fe_fefe_2000keV_fc`) |
+| Replacements | 73 | 68 | 73 | 1.22 | 2.7 (`lay_fe_fefe_2000keV_fc`) |
+| Sputtering yield | 67 | 64 | 66 | 1.23 | 3.0 (`h_fe_1000keV_fc`) |
+| Ionization by ion | 174 | 162 | 171 | 1.44 | 5.5 (`h_fe_1000keV_thin_kp`) |
+| Ionization by recoils | 174 | 161 | 172 | 1.31 | 3.7 (`he_cr_1000keV_kp`) |
+| Phonons by ion | 174 | 165 | 173 | 1.03 | 3.0 (`gas_he_ar_1000keV_kp_gas`) |
+| Phonons by recoils | 174 | 165 | 172 | 1.14 | 3.2 (`he_cr_1000keV_kp`) |
+| Energy to recoils | 174 | 166 | 172 | 1.10 | 3.5 (`he_cr_1000keV_kp`) |
+| Mean depth of vacancies | 173 | 162 | 172 | 1.10 | 3.3 (`he_cr_1000keV_kp`) |
+
+**AMCSET changes made in this round.** The first analysis of these runs
+and an audit of the trim2013 transport against trimc's source found eleven
+places where AMCSET did not do what TRIM.exe does (CHANGELOG 1.1.2:
+the exit flight's electronic loss, the stopping interpolation, TRIM's rule
+for single-precision tables, flights across the depth window's edge, the
+binding energy of a displaced first atom, TRIM.DAT atoms with the ion's Z,
+zero energies in TRIM.IN, a recoil's step across an interface, the azimuth
+of the atom a recoil strikes, the atom density and screening constants).
+All are reproduced now; the numbers above are after them. Where AMCSET's
+way was not physically better, TRIM's replaced it; TRIM bugs stay behind
+`physics.trim_bugs` switches (`docs/SRIM_MODE.md` §7).
+
+**Checks of the comparison itself.** Four apparent differences were the
+comparison's, not the programs': TRIM prints the totals of VACANCY.txt as
+integers and the mean range with four digits in RANGE.txt (five in
+TDATA.txt), so `compare.py` rounds AMCSET's values the same way (1 MeV H in
+Ti: every TRIM run printed 106000 Å for 105980 Å, z = −6.1 in the
+follow-up before); TRIM
+labels a depth bin 0.01 Å past its edge, which moved the mean vacancy depth
+of 1 keV ions by 0.1 %; and the AMCSET runs of a first pass shared the seeds
+101-120 across units, so similar units fluctuated together: averaged over 35
+heavy-ion units the deviation of each seed spread by 1.0 instead of the 0.17
+of independent units, and a pooled "shift" of the heavy ions in full
+cascades (range +0.2 %, 5σ pooled, no unit beyond 3σ) appeared. Replaying
+TRIM's own random sequence in AMCSET reproduced each of TRIM's runs to
+0.08 %, and 80 runs each with AMCSET's per-ion streams and with TRIM's
+sequence (random or TRIM-like seeds) agreed within |z| ≤ 1.8; with every
+unit's own seeds the shift is gone (the 35 heavy-ion units in full cascades
+at 0.5-5 MeV: range −0.034 ± 0.036 %, vacancies +0.006 ± 0.015 %, energy to
+recoils +0.003 ± 0.017 %).
+
+**What is left, and what was checked further.**
+
+- *The precision of the bundled stopping tables.* SR Module prints four
+  significant digits (12.24 for 1 MeV H in Fe), so the bundled tables are
+  off TRIM's own values by up to about 0.05 % (TRIM's tables, read from its
+  `STOPPING.sav`: −0.06 % to +0.035 % at the ion energy over the KP units).
+  Only a quantity set by the stopping at one energy and measured very
+  precisely sees it: the ionization of 1 MeV H crossing 3 µm of Fe is
+  −0.036 % (z = −6.6 in the follow-up); given TRIM's own table, AMCSET
+  agrees (−0.002 %, z = −0.5).
+- *Xe gas* (`gas_xe_xe_1000keV_fc_gas`, 33 TRIM runs of 500 ions): the
+  replacements that were +4.6 % (z = 5.0) in §2.2 are +1.27 % (z = +2.6),
+  vacancies +0.12 % (z = +1.6). TRIM's run-to-run scatter is 8.8 times
+  AMCSET's for the replacements and 2.5 times for the vacancies. A probable
+  cause, not tested: TRIM restores the random-number state after every
+  cascade (`cascade_random_replay`), so a cascade consumes the numbers the
+  ion draws next; in a gas a cascade draws millions of numbers, which
+  reach into the following ions of TRIM's one sequence and correlate them,
+  while AMCSET starts every ion on its own stream.
+- *He → Cr 1 MeV KP* stayed at about 3σ in the mean vacancy depth in the
+  follow-up (+0.12 %, z 3.1, and not changed by TRIM's own stopping
+  table) and in the backscattered fraction (z −3.5); 20 more TRIM runs and
+  40 AMCSET runs, independent of the ones that selected it, agree (vacancy
+  depth −0.010 %, z −0.1; backscattering z −0.6; vacancies, energies and
+  range all |z| < 1). The fourth follow-up comparison beyond 3σ is the
+  range kurtosis of 100 keV He in Ni (z +3.0), within what chance gives
+  in 281 comparisons.
+- *Light-ion vacancy profiles:* a few have a χ² tail beyond 3σ that weakens
+  with four times the ions (He → Fe 100 keV KP 5.6 → 3.4, He → Cr 1 MeV KP
+  6.2 → 2.7, He → W 1 MeV FC 3.5 → 2.9), as heavy-tailed per-bin counts do
+  and a real difference would not.
 
 Reference runs: SRIM-2013.00 TRIM in batch mode (TRIM.IN, `TRIM.exe`),
 1000-20000 ions per case, TRIM defaults except as noted (Ed 40 eV, Eb 0,
@@ -412,7 +548,7 @@ controls; quick calculations of 3000-4000 ions, and 5 MeV Ni into Fe also
 with full cascades (500 ions); TRIM's defaults (Ed 40 eV, Eb 0, Es from
 TRIM's table); one TRIM run each. AMCSET: `batch.py` with 8 seeds, once as
 TRIM and once with `--correct-nickel`; `analyze.py`; results in
-`build/trim_validation/trim4/` and `trim4_nickel/` (`analysis.txt`,
+`validation/trim_2026-11/trim4/` and `trim4_nickel/` (`analysis.txt`,
 `fix_effect.txt`). TRIM was run while the workstation had a GPU load; its
 run times are not a benchmark.
 
@@ -463,22 +599,22 @@ is the incident energy minus the ionization by the ion and the recoils.
 
 | Source | Case | Mode | Vacancies / ion, paper | AMCSET | Ratio | Damage energy, paper (keV) | AMCSET |
 |---|---|---|---|---|---|---|---|
-| Stoller et al. 2013, Table 4 (SRIM-2008, Fe, Ed 40 eV) | 69 keV Fe → Fe | quick / full | 469 / 953 | 468.8 / 933.4 | 1.000 / 0.979 | 47.171 / 50.097 | 47.154 / 50.050 |
-| | 5 MeV Fe → Fe | quick / full | 7893 / 16 333 | 7879 / 16 261 | 0.998 / 0.996 | 793.255 / 875.652 | 791.849 / 871.874 |
-| | 2 MeV H → Fe | quick / full | 14 / 27 | 13.8 / 26.2 | 0.985 / 0.971 | 2.512 / 2.602 | 1.904 / 2.153 |
-| Weber and Zhang 2019, Table 1 (full cascades) | 10 MeV Fe → Fe-10Cr | full | 19 197 | 18 303 | 0.953 | | |
-| | 50 keV Ni → Ni | full | 877 | 817.4 | 0.932 | | |
-| | 5 MeV Ni → Ni | full | 28 148 | 26 915 | 0.956 | | |
-| | 3 MeV Au → Ni | full | 33 214 | 33 320 | 1.003 | | |
-| | 3 MeV Au → SiC | full | 14 577 | 14 766 | 1.013 | | |
-| | 0.9 MeV Au → SrTiO3 | full | 4339 | 4349 | 1.002 | | |
+| Stoller et al. 2013, Table 4 (SRIM-2008, Fe, Ed 40 eV) | 69 keV Fe → Fe | quick / full | 469 / 953 | 468.8 / 933.3 | 1.000 / 0.979 | 47.171 / 50.097 | 47.157 / 50.051 |
+| | 5 MeV Fe → Fe | quick / full | 7893 / 16 333 | 7884 / 16 282 | 0.999 / 0.997 | 793.255 / 875.652 | 792.325 / 872.657 |
+| | 2 MeV H → Fe | quick / full | 14 / 27 | 13.8 / 26.2 | 0.987 / 0.972 | 2.512 / 2.602 | 1.907 / 2.155 |
+| Weber and Zhang 2019, Table 1 (full cascades) | 10 MeV Fe → Fe-10Cr | full | 19 197 | 18 319 | 0.954 | | |
+| | 50 keV Ni → Ni | full | 877 | 817.7 | 0.932 | | |
+| | 5 MeV Ni → Ni | full | 28 148 | 26 934 | 0.957 | | |
+| | 3 MeV Au → Ni | full | 33 214 | 33 398 | 1.006 | | |
+| | 3 MeV Au → SiC | full | 14 577 | 14 805 | 1.016 | | |
+| | 0.9 MeV Au → SrTiO3 | full | 4339 | 4358 | 1.004 | | |
 
 Stoller et al.'s heavy-ion cases agree to 0-2 %, vacancies and damage energy
 alike. For the proton their damage energy (the erratum's corrected Eq. 5b,
 NIM B 459, 196 (2019)) counts more than the energy not lost to ionization,
 so it is not the same quantity; the vacancies agree. Weber and Zhang give
 neither their SRIM version, nor their ion count, nor Es; their self-ion
-cases are 4-7 % above AMCSET's, their Au cases within 1.3 %. These are
+cases are 4-7 % above AMCSET's, their Au cases within 1.6 %. These are
 calculations by other users, not measurements; §2.2 is the controlled
 comparison with TRIM.exe.
 
@@ -535,7 +671,8 @@ would shorten them further. No correction is offered for Au.
 ### 3.2 Against the IAEA stopping power database
 
 `tools/validation/stopping_reference.py`, results in
-`build/validation/stopping/results.txt` (every point in `iaea_ratios.csv`).
+`validation/stopping/results.txt` (every point in `iaea_ratios.csv` of the
+output folder, `build/validation/stopping/`).
 The IAEA's electronic stopping power database (release 2026-09, full
 download) holds 274 092 rows with stopping in MeV/(mg/cm²). Of these,
 203 025 are SRIM-2013's own table and 4230 are other calculations (MSTAR,
@@ -659,16 +796,16 @@ surface (the profile averaged over shifts from 0 to d).
 
 | Case (source) | Measured (µm) | Paper's SRIM | AMCSET, SRIM tables | / paper's SRIM | With `nickel_ions` | / measured | Y | d (nm) | Sputtered, / measured |
 |---|---|---|---|---|---|---|---|---|---|
-| 2.0 MeV → Ni (P) | 0.364 ± 0.05 | 0.720 | 0.694 | 0.964 | 0.646 | 1.776 | 2.14 | 108 | 1.622 |
-| 3.5 MeV → Ni (P) | 1.008 ± 0.05 | 1.290 | 1.256 | 0.973 | 1.044 | 1.036 | 1.42 | 72 | 0.998 |
-| 5.0 MeV → Ni (C) | 1.111 ± 0.05 | 1.736 | 1.731 | 0.997 | 1.356 | 1.220 | 1.37 | 23 | 1.212 |
-| 2.0 MeV → Fe (C) | 0.584 ± 0.010 | 0.785 | 0.753 | 0.959 | 0.698 | 1.195 | 1.49 | 41 | 1.159 |
-| 3.5 MeV → Fe (C) | 1.137 ± 0.010 | 1.380 | 1.361 | 0.986 | 1.123 | 0.988 | 1.12 | 62 | 0.960 |
-| 5.0 MeV → Fe (C) | 1.389 ± 0.010 | 1.890 | 1.870 | 0.989 | 1.456 | 1.048 | 0.90 | 49 | 1.030 |
-| 8 MeV → Fe, Fe-10Cr (Lin, in S) | 1.750 | 2.50 | 2.492 | 0.997 | 1.904 | 1.088 | 0.55 | — | — |
-| 11.5 MeV → Fe (Gurbich, in S) | 1.92 ± 0.16 | 2.80 | 2.988 | 1.067 | 2.326 | 1.211 | 0.52 | — | — |
-| 8 MeV → 316 SS (S) | 1.815 ± 0.003 | 2.44 | 2.395 | 0.982 | 1.827 | 1.006 | 0.64 | 9 | 1.004 |
-| 9 MeV → 304 SS (S) | 1.925 ± 0.030 | 2.62 | 2.543 | 0.971 | 1.952 | 1.014 | 0.59 | 9 | 1.012 |
+| 2.0 MeV → Ni (P) | 0.364 ± 0.05 | 0.720 | 0.694 | 0.963 | 0.646 | 1.774 | 1.95 | 98 | 1.637 |
+| 3.5 MeV → Ni (P) | 1.008 ± 0.05 | 1.290 | 1.255 | 0.973 | 1.043 | 1.035 | 1.56 | 78 | 0.994 |
+| 5.0 MeV → Ni (C) | 1.111 ± 0.05 | 1.736 | 1.731 | 0.997 | 1.355 | 1.220 | 1.26 | 21 | 1.213 |
+| 2.0 MeV → Fe (C) | 0.584 ± 0.010 | 0.785 | 0.753 | 0.959 | 0.697 | 1.194 | 1.61 | 44 | 1.155 |
+| 3.5 MeV → Fe (C) | 1.137 ± 0.010 | 1.380 | 1.360 | 0.986 | 1.123 | 0.988 | 1.10 | 60 | 0.960 |
+| 5.0 MeV → Fe (C) | 1.389 ± 0.010 | 1.890 | 1.870 | 0.989 | 1.455 | 1.048 | 0.91 | 50 | 1.030 |
+| 8 MeV → Fe, Fe-10Cr (Lin, in S) | 1.750 | 2.50 | 2.492 | 0.997 | 1.903 | 1.087 | 0.54 | — | — |
+| 11.5 MeV → Fe (Gurbich, in S) | 1.92 ± 0.16 | 2.80 | 2.986 | 1.067 | 2.325 | 1.211 | 0.50 | — | — |
+| 8 MeV → 316 SS (S) | 1.815 ± 0.003 | 2.44 | 2.395 | 0.982 | 1.826 | 1.006 | 0.64 | 9 | 1.004 |
+| 9 MeV → 304 SS (S) | 1.925 ± 0.030 | 2.62 | 2.542 | 0.970 | 1.952 | 1.014 | 0.54 | 8 | 1.012 |
 
 (C: Chauhan et al.; P: Pena et al.; S: Song et al. The 5 MeV measurement in
 Ni is the paper's SRIM peak, read off its figure, minus the 625 nm of its
@@ -685,7 +822,7 @@ What it shows:
   sputtering estimate. 5 MeV in Ni and 11.5 MeV in Fe stay 21-22 % too deep
   (the latter 2.5 σ of its measurement), and 2 MeV 1.2 × (Fe) and 1.8 × (Ni)
   too deep.
-- The sputtering estimate moves the peaks by 0.2-9 %; TRIM-type sputtering
+- The sputtering estimate moves the peaks by 0.2-8 %; TRIM-type sputtering
   yields can be off by a factor up to 2 (§4.5), so the 2 MeV peaks,
   implanted to the highest dose per depth, are the least certain. At 2 MeV
   the correction itself is small: a 2 MeV Ni ion (0.034 MeV/u) starts near
@@ -713,7 +850,7 @@ at SRIM-2013's Ni stopping. AMCSET (quick calculation, 2000 ions × 4 seeds,
 | Case | SRIM-2013 tables | `nickel_ions` (§9) | Ratio | Paper: SRIM-2013 / measured |
 |---|---|---|---|---|
 | 5 MeV Ni → Mo | 1.493 ± 0.005 µm | 1.171 ± 0.004 µm | 1.275 | 1.3 |
-| 11.5 MeV Ni → Fe | 2.852 ± 0.003 µm | 2.240 ± 0.002 µm | 1.273 | 1.5 |
+| 11.5 MeV Ni → Fe | 2.851 ± 0.003 µm | 2.239 ± 0.002 µm | 1.273 | 1.5 |
 
 The correction accounts for the Mo discrepancy (1.275 of 1.3) and for 1.27
 of the Fe case's 1.5. The rest of the Fe case is not explained here: the
@@ -742,7 +879,7 @@ The other energies are only in the paper's figures and are not used.
 
 `literature_cases.py ranges`, data and sources in
 `tools/validation/range_data.py`, every point in
-`build/validation/literature/ranges.csv`. Quick calculation, bundled
+`validation/literature/ranges.csv`. Quick calculation, bundled
 SRIM-2013 tables, 4000 ions × 2 seeds per point (peaks: 20 000 × 2), the
 papers' nominal densities, amorphous targets at normal incidence unless
 stated. Ratio AMCSET / measured of the mean projected range Rp (Zhang et
@@ -822,7 +959,7 @@ about SRIM's ranges is a statement about AMCSET's.
 ### 4.5 Sputtering yields
 
 `literature_cases.py sputtering`, data in `tools/validation/sputter_data.py`,
-every point in `build/validation/literature/sputtering.csv`. Measured yields
+every point in `validation/literature/sputtering.csv`. Measured yields
 at normal incidence read off the figures of Yamamura and Tawara,
 NIFS-DATA-23 (1995; = At. Data Nucl. Data Tables 62, 149 (1996)), for Ar on
 Si, Fe, Cu, Ag, W and Au (0.03-500 keV), and of Yamamura, Sakaoka and
@@ -835,22 +972,22 @@ Ed, Eb (3 eV) and Es, a target sized by `--auto-depth`, enough ions for about
 
 | Ion on target | Points | AMCSET / measured: median | Above 0.5 keV: median | Above 0.5 keV: range | No yield at |
 |---|---|---|---|---|---|
-| Ar on Si | 18 | 0.64 | 0.80 | 0.54-0.89 | — |
-| Ar on Fe | 15 | 1.50 | 1.45 | 1.20-1.64 | — |
-| Ar on Cu | 17 | 0.97 | 0.94 | 0.85-1.14 | — |
-| Ar on Ag | 15 | 0.85 | 0.85 | 0.74-0.88 | 0.03 keV |
-| Ar on W | 15 | 1.26 | 1.32 | 1.13-1.48 | — |
-| Ar on Au | 15 | 0.79 | 0.68 | 0.53-0.80 | — |
-| H on Fe | 10 | 0.67 | 0.92 | 0.66-1.20 | ≤ 0.3 keV |
-| D on Fe | 9 | 1.03 | 1.05 | 0.84-1.15 | ≤ 0.1 keV |
-| He on Fe | 10 | 1.33 | 1.43 | 1.31-1.82 | ≤ 0.1 keV |
-| H on W | 10 | 1.72 | 1.72 | 0-2.40 | ≤ 1 keV |
-| D on W | 12 | 1.60 | 1.72 | 0-2.34 | ≤ 0.5 keV |
-| He on W | 12 | 1.81 | 1.88 | 1.76-3.27 | ≤ 0.25 keV |
-| all | 158 | 1.04 | 1.05 (98 points, 88 % within a factor 2) | | |
+| Ar on Si | 18 | 0.64 | 0.81 | 0.54-0.93 | — |
+| Ar on Fe | 15 | 1.51 | 1.46 | 1.20-1.65 | — |
+| Ar on Cu | 17 | 0.96 | 0.95 | 0.82-1.12 | — |
+| Ar on Ag | 15 | 0.86 | 0.85 | 0.74-0.87 | 0.03 keV |
+| Ar on W | 15 | 1.27 | 1.31 | 1.13-1.48 | — |
+| Ar on Au | 15 | 0.80 | 0.69 | 0.53-0.80 | — |
+| H on Fe | 10 | 0.67 | 0.92 | 0.66-1.21 | ≤ 0.3 keV |
+| D on Fe | 9 | 1.03 | 1.04 | 0.84-1.17 | ≤ 0.1 keV |
+| He on Fe | 10 | 1.33 | 1.43 | 1.31-1.79 | ≤ 0.1 keV |
+| H on W | 10 | 1.72 | 1.72 | 0-2.39 | ≤ 1 keV |
+| D on W | 12 | 1.60 | 1.72 | 0-2.33 | ≤ 0.5 keV |
+| He on W | 12 | 1.83 | 1.89 | 1.76-3.27 | ≤ 0.25 keV |
+| all | 158 | 1.04 | 1.04 (98 points, 88 % within a factor 2) | | |
 
-The median over all pairs is 1.05, but each pair has its own factor, from
-0.68 (Ar on Au) to 1.88 (He on W), steady over one to three decades of
+The median over all pairs is 1.04, but each pair has its own factor, from
+0.69 (Ar on Au) to 1.89 (He on W), steady over one to three decades of
 energy: the yields follow the surface binding energy and the cascade near
 the surface that TRIM's model gives, not the measurements' scatter. Near the
 threshold AMCSET (as TRIM) sputters nothing where small yields are measured
@@ -866,7 +1003,7 @@ yields.
 
 Not a TRIM comparison: these runs test the `dpa` table (docs/SRIM_MODE.md §2.8) and ask which
 damage model describes the damage best. Scripts: `tools/damage_models/`;
-results on the workstation in `build/damage_models/` (`eb0/`, `fe_eb3/`,
+results in `validation/damage_models/` (`eb0/`, `fe_eb3/`,
 `mitsi2023/`).
 
 **1. The post-processing is right.** Mitsi, Koutsomitis and Apostolopoulos
@@ -900,7 +1037,7 @@ Kinchin-Pease is 1.25 × NRT above 2.5 Ed by definition. The standard
 errors of the full-cascade vacancies are at most about 0.5 %. With
 Eb = 3 eV (Fe), the full-cascade vacancies fall by 4-5 % (1.92 / 1.92 /
 2.01 × NRT) and the replacements by 11-12 %. The whole table, 0.1-200 keV:
-`build/damage_models/eb0/damage_functions.txt`.
+`validation/damage_models/eb0/damage_functions.txt`.
 
 **3. Against MD.** arc-dpa and rpa are fits to MD cascades (Wigner-Seitz
 defect analysis, ZBL-joined potentials, ZBL96 electronic friction); their
@@ -967,7 +1104,7 @@ docs/CLI.md "Why ranges in a crystal are longer" (`range_study.py`).
 
 **Against measurements** (`tools/crystal/calibration.py`; SRIM-2013
 stopping; a perfect crystal for every ion; the numbers are in
-`build/crystal_calibration/results.txt` on the workstation).
+`validation/crystal/calibration/results.txt`).
 
 - *Thermal amplitudes.* The Debye model reproduces the tabulated u₁(293 K)
   of all 19 elements of Gemmell's Table IV from their Debye temperatures
@@ -1076,8 +1213,8 @@ to 6.3 keV, compatible with Lindhard k = 0.162 ± 0.004):
 |---|---|---|---|---|
 | 0.97 | 0.181 ± 0.013 | 0.128 | 0.264 | 0.175 |
 | 1.17 | 0.192 ± 0.019 | 0.131 | 0.270 | 0.179 |
-| 1.54 | 0.190 ± 0.011 | 0.137 | 0.279 | 0.186 |
-| 1.58 | 0.193 ± 0.010 | 0.136 | 0.280 | 0.186 |
+| 1.54 | 0.190 ± 0.011 | 0.136 | 0.279 | 0.186 |
+| 1.58 | 0.193 ± 0.010 | 0.136 | 0.279 | 0.186 |
 | 1.92 | 0.190 ± 0.020 | 0.140 | 0.286 | 0.191 |
 | 1.99 | 0.187 ± 0.006 | 0.141 | 0.287 | 0.192 |
 
@@ -1089,17 +1226,17 @@ al. compare with:
 
 | E (keV) | Measured | AMCSET, SRIM-2013 | AMCSET, LSS | Lindhard k = 0.15 |
 |---|---|---|---|---|
-| 0.68 (C) | 0.088 ± 0.013 | 0.261 | 0.223 | 0.203 |
-| 1.05 (C) | 0.114 ± 0.011 | 0.281 | 0.241 | 0.216 |
-| 1.36 (C) | 0.132 ± 0.008 | 0.294 | 0.252 | 0.224 |
-| 1.66 (C) | 0.145 ± 0.005 | 0.303 | 0.261 | 0.230 |
-| 1.94 (C) | 0.155 ± 0.005 | 0.311 | 0.269 | 0.236 |
-| 2.28 (C) | 0.171 ± 0.002 | 0.319 | 0.275 | 0.242 |
-| 1.79 (I) | 0.168 ± 0.034 | 0.307 | 0.264 | 0.233 |
-| 2.97 (I) | 0.215 ± 0.020 | 0.333 | 0.289 | 0.252 |
-| 4.87 (I) | 0.258 ± 0.011 | 0.361 | 0.313 | 0.272 |
-| 7.67 (I) | 0.280 ± 0.006 | 0.388 | 0.339 | 0.294 |
-| 10.77 (I) | 0.308 ± 0.005 | 0.411 | 0.360 | 0.312 |
+| 0.68 (C) | 0.088 ± 0.013 | 0.262 | 0.224 | 0.203 |
+| 1.05 (C) | 0.114 ± 0.011 | 0.282 | 0.242 | 0.216 |
+| 1.36 (C) | 0.132 ± 0.008 | 0.294 | 0.253 | 0.224 |
+| 1.66 (C) | 0.145 ± 0.005 | 0.304 | 0.261 | 0.230 |
+| 1.94 (C) | 0.155 ± 0.005 | 0.312 | 0.269 | 0.236 |
+| 2.28 (C) | 0.171 ± 0.002 | 0.320 | 0.276 | 0.242 |
+| 1.79 (I) | 0.168 ± 0.034 | 0.308 | 0.265 | 0.233 |
+| 2.97 (I) | 0.215 ± 0.020 | 0.334 | 0.289 | 0.252 |
+| 4.87 (I) | 0.258 ± 0.011 | 0.361 | 0.314 | 0.272 |
+| 7.67 (I) | 0.280 ± 0.006 | 0.389 | 0.339 | 0.294 |
+| 10.77 (I) | 0.308 ± 0.005 | 0.412 | 0.361 | 0.312 |
 | 14.48 (I) | 0.329 ± 0.004 | 0.434 | 0.381 | 0.331 |
 | 20.67 (I) | 0.360 ± 0.004 | 0.462 | 0.408 | 0.355 |
 
@@ -1143,12 +1280,13 @@ Use SRIM mode for ions.
 | Au's stopping 26 % below its neighbours (§3.1), and 7-26 % below Au measurements in the same band (§3.2) | SRIM's Au scaling | none: Au ranges in light targets are already too short (§4.3) | — |
 | Heavy ions in Si: single ions ±10-22 % (§4.3), Sb +22 % at 50 keV (§4.2) | the interatomic potential at low energy; transport of the implanted atoms (Wittmaack, §4.4) | none: no correction fits all ions; the deviation is documented per case | — |
 | Heavy ions in light targets (C, B, SiC) 12-25 % too short, straggling 16-40 % too small (§4.3) | SRIM's stopping of slow heavy ions in light targets (Behar et al.: correlated inelastic losses; Zhang et al.: electronic stopping too high) | none in AMCSET | — |
-| Sputtering yields off by a pair-specific factor 0.68-1.9; no yield near light-ion thresholds (§4.5) | TRIM's surface and cascade model | the surface binding energy Es per element | TRIM's Es |
+| Sputtering yields off by a pair-specific factor 0.69-1.9; no yield near light-ion thresholds (§4.5) | TRIM's surface and cascade model | the surface binding energy Es per element | TRIM's Es |
 | Channeling tails of slow heavy ions at doses near amorphization 9-20 × too high at 100 nm (§6) | perfect crystal; beam divergence and miscut not modelled | an amorphous surface layer (the native oxide) brings 0° within 10 × | — |
 | Ionization of keV recoils (§7) | binary-collision energy partition | none: use measured yields | — |
 | TRIM's full-cascade vacancies are not surviving defects (§5) | no recombination in a BCA | arc-dpa and rpa in the `dpa` table (docs/OUTPUT.md "dpa") | reported alongside |
-| Replacements in Xe gas +4.6 % against TRIM (§2.2) | open; suspect: TRIM's single-precision recoil slots | — | — |
-| TRIM.exe's own bugs (docs/SRIM_MODE.md §7) | TRIM.exe | 11 switches (`physics.trim_bugs`) | reproduced |
+| TRIM's run-to-run scatter in Xe gas 2.5-8.8 × AMCSET's (§2.0; the +4.6 % in replacements of §2.2 is gone with 33 TRIM runs) | probably TRIM's cascade replay correlating the ions of its one random sequence (not tested) | — | — |
+| Stopping off TRIM's own by up to 0.05 % (§2.0) | the bundled tables' four significant digits (SR Module output) | none | — |
+| TRIM.exe's own bugs (docs/SRIM_MODE.md §7) | TRIM.exe | 12 switches (`physics.trim_bugs`) | reproduced |
 
 **How `nickel_ions` was derived.** The evidence is (1) the table scan (§3):
 Ni is the one ion whose stopping departs from both pairs of neighbours by

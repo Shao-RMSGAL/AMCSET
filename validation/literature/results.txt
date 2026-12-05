@@ -1,0 +1,132 @@
+AMCSET against measurements (tools/validation/literature_cases.py, 4 seeds)
+
+== Ni ions in Mo and Fe (Gurbich et al. 2025): mean projected range
+   quick (Kinchin-Pease) calculation, 2000 ions x seeds, bundled SRIM-2013 tables; the measured
+   range is SRIM-2013's divided by the paper's factor.
+   case                     SRIM-2013 tables    nickel_ions fix   ratio  paper: SRIM/measured
+   5 MeV Ni -> Mo            1.493 +- 0.005 um    1.171 +- 0.004 um   1.275                  1.30
+   11.5 MeV Ni -> Fe            2.851 +- 0.003 um    2.239 +- 0.002 um   1.273                  1.50
+
+== Peak depth of implanted Ni (Chauhan et al. 2026, Pena et al. 2025, Song et al. 2026)
+   quick (Kinchin-Pease), Ed 40 eV, 20000 ions x seeds, bundled SRIM-2013 tables; 'fix':
+   physics.stopping_corrections.nickel_ions. Sputtering: full cascades, 1000 ions x 2 (with the fix);
+   d = Y x fluence / N is the depth sputtered away during the implantation, and 'fix, sputtered'
+   the peak of the fixed profile seen from the final surface (its shifts by 0 to d averaged).
+   case      src              measured paper SRIM          AMCSET /paper             fix  /meas     Y  d nm fix, sputt.  /meas
+   Ni_2.0    P           0.364 +- 0.050      0.720   0.694 +- 0.001  0.963   0.646 +- 0.001  1.774  1.95    98       0.596  1.637
+   Ni_3.5    P           1.008 +- 0.050      1.290   1.255 +- 0.002  0.973   1.043 +- 0.001  1.035  1.56    78       1.002  0.994
+   Ni_5.0    C           1.111 +- 0.050      1.736   1.731 +- 0.002  0.997   1.355 +- 0.001  1.220  1.26    21       1.347  1.213
+   Fe_2.0    C/S         0.584 +- 0.010      0.785   0.753 +- 0.001  0.959   0.697 +- 0.001  1.194  1.61    44       0.674  1.155
+   Fe_3.5    C/S         1.137 +- 0.010      1.380   1.360 +- 0.001  0.986   1.123 +- 0.002  0.988  1.10    60       1.092  0.960
+   Fe_5.0    C/S         1.389 +- 0.010      1.890   1.870 +- 0.002  0.989   1.455 +- 0.001  1.048  0.91    50       1.430  1.030
+   Fe_8.0    S (Lin)      1.750             2.500   2.492 +- 0.002  0.997   1.903 +- 0.002  1.087  0.54     -           -      -
+   Fe_11.5   S (Gurbich) 1.920 +- 0.160      2.800   2.986 +- 0.002  1.067   2.325 +- 0.001  1.211  0.50     -           -      -
+   316_8.0   S           1.815 +- 0.003      2.440   2.395 +- 0.001  0.982   1.826 +- 0.001  1.006  0.64     9       1.822  1.004
+   304_9.0   S           1.925 +- 0.030      2.620   2.542 +- 0.002  0.970   1.952 +- 0.001  1.014  0.54     8       1.947  1.012
+   (measured: peak depth in um with the paper's uncertainty; Ni_5.0 from C's text, 625 nm
+   shallower than their SRIM peak of about 1.74 um; 8 MeV in Fe and Fe-10Cr has no uncertainty)
+
+== Ranges against measurements (tools/validation/range_data.py: sources, targets, methods)
+   quick (Kinchin-Pease), bundled SRIM-2013 tables, 4000 ions x 2 (peaks: 20000 x 2);
+   ratio AMCSET / measured of the mean projected range R_p and of its straggling, or of the peak
+   group       points R_p: median   mean     sd  <=10% straggling  per ion: median R_p ratio
+   behar_si        93       1.024  1.019  0.124    66%      0.992  Cu 1.03 Ga 1.04 Br 1.08 Rb 1.14 Pd 1.02 Sn 1.14 Cs 1.22 Eu 0.95 Yb 0.96 Au 0.86 Bi 1.08
+      Behar et al. 1995, Tables 3-4: Cu-Bi in amorphous Si (RBS)
+   behar_sio2      51       1.063  1.064  0.100    63%      0.841  Bi 1.10 Au 1.01 Yb 1.00 Eu 0.94 Cs 1.13 Xe 1.12 As 1.05
+      Behar et al. 1995, Table 5: As-Bi in SiO2 (RBS)
+   behar_light     28       0.990  0.995  0.052    96%      0.912  H 1.01 Li 1.02 B 0.96
+      Behar et al. 1995, Tables 6-9: H, Li, B in amorphous Si (nuclear reactions)
+   oosterhoff      21       1.055  1.055  0.043    95%      0.924  B 1.07 P 1.06
+      Oosterhoff 1988, Table 1: B, P in Si, 7 deg tilt (SIMS)
+   behar_c         88       0.860  0.876  0.095    33%      0.735  Bi 0.88 Pb 0.76 Au 0.77 Yb 0.84 Er 0.79 Eu 0.90 Sn 0.93 Ga 0.81 Cu 0.86 Cs 0.96 Xe 0.94 Rb 0.94 Kr 0.95 Ar 0.87 K 0.90
+      Behar et al. 1995, Tables 11-13: K-Bi in C films (RBS)
+   behar_b         24       0.851  0.863  0.090    33%      0.603  Pb 0.85 Bi 0.86 Au 0.75 Yb 0.82 Cs 0.99 Rb 0.98
+      Behar et al. 1995, Table 15: Rb-Bi in B films (RBS)
+   behar_sic       29       0.953  0.962  0.126    45%      0.838  Au 0.83 Er 0.87 Cs 1.03 Ga 0.98 F 1.11
+      Behar et al. 1995, Table 16: F-Au in SiC films (RBS, F by resonance)
+   zhang_sic       16       0.802  0.778  0.069     0%          -  Pb 0.84 Au 0.78
+      Zhang et al. 2009, Tables II-III: peak depth of Pb and Au in SiC (RBS, SIMS)
+      AMCSET peak / their SRIM-2008 peak: Pb20:1.00 Pb30:0.99 Pb50:1.00 Pb70:1.00 Pb100:0.99 Pb250:0.99 Au20:1.00 Au30:1.00 Au50:1.00 Au70:1.00 Au100:1.00 Au250:0.99 Au700:0.96 Au1000:0.97 Au2000:0.98 Au10000:0.97
+   (sd: spread of the ratios; straggling: median ratio of the straggling where measured)
+
+== Sputtering yields at normal incidence: AMCSET (full cascades, TRIM's default Ed, Eb, Es, about
+   2000 sputtered atoms per point) against measurements read off Yamamura and Tawara's figures
+   (NIFS-DATA-23, -31; reading error 20-30 %, more near the threshold)
+   ion-target  points  AMCSET/measured  E >= 0.5 keV         range    no yield at
+   Ar Si           18             0.64          0.81     0.54-0.93              -
+   Ar Fe           15             1.51          1.46     1.20-1.65              -
+   Ar Cu           17             0.96          0.95     0.82-1.12              -
+   Ar Ag           15             0.86          0.85     0.74-0.87    <= 0.03 keV
+   Ar W            15             1.27          1.31     1.13-1.48              -
+   Ar Au           15             0.80          0.69     0.53-0.80              -
+   H Fe            10             0.67          0.92     0.66-1.21     <= 0.3 keV
+   D Fe             9             1.03          1.04     0.84-1.17     <= 0.1 keV
+   He Fe           10             1.33          1.43     1.31-1.79     <= 0.1 keV
+   H W             10             1.72          1.72     0.00-2.39       <= 1 keV
+   D W             12             1.60          1.72     0.00-2.33     <= 0.5 keV
+   He W            12             1.83          1.89     1.76-3.27    <= 0.25 keV
+   all            158             1.04          1.04  (E >= 0.5 keV: 88 % of 98 points within a factor 2)
+   (medians over the energies of each pair; range: smallest and largest ratio at E >= 0.5 keV; 'no
+   yield at': energies where AMCSET sputters nothing but a yield was measured; the two points flagged
+   as low outliers in sputter_data.py are left out; every point is in sputtering.csv)
+
+== Published SRIM damage calculations (Stoller et al. 2013 Table 4; Weber and Zhang 2019 Table 1)
+   AMCSET as TRIM with the papers' Ed, lattice binding 0, TRIM's Es; 1000 ions x 2 (light ions 20000);
+   T_dam: incident energy minus the ionization of ion and recoils (TRIM's energy partition)
+   source     case                   damage vac. paper            AMCSET  ratio T_dam paper    AMCSET  ratio
+   Stoller T4 Fe 0.069 MeV -> Fe     quick         469     468.8 +-   0.1  1.000      47.171    47.157  1.000
+   Stoller T4 Fe 0.069 MeV -> Fe     full          953     933.3 +-   0.8  0.979      50.097    50.051  0.999
+   Stoller T4 Fe 5 MeV -> Fe         quick        7893    7883.6 +-  62.2  0.999     793.255   792.325  0.999
+   Stoller T4 Fe 5 MeV -> Fe         full        16333   16281.5 +-  44.5  0.997     875.652   872.657  0.997
+   Stoller T4 H 2 MeV -> Fe          quick          14      13.8 +-   0.0  0.987       2.512     1.907  0.759
+   Stoller T4 H 2 MeV -> Fe          full           27      26.2 +-   0.5  0.972       2.602     2.155  0.828
+   Weber T1   Fe 10 MeV -> FeCr      full        19197   18318.9 +- 104.6  0.954           -   979.060      -
+   Weber T1   Ni 0.05 MeV -> Ni      full          877     817.7 +-   0.8  0.932           -    42.296      -
+   Weber T1   Ni 5 MeV -> Ni         full        28148   26934.3 +- 104.6  0.957           -  1396.507      -
+   Weber T1   Au 3 MeV -> Ni         full        33214   33398.4 +-  61.7  1.006           -  1738.850      -
+   Weber T1   Au 3 MeV -> SiC        full        14577   14805.4 +-  20.4  1.016           -   628.882      -
+   Weber T1   Au 0.9 MeV -> SrTiO3   full         4339    4357.9 +-   8.9  1.004           -   442.560      -
+
+== 15 keV As into (100) Si, channeling tails against tilt (Tasch et al. 1994, Fig. 3, read off the
+   figure). Concentration at 100 and 200 nm over the peak concentration. AMCSET: the crystal transport
+   (perfect crystal, 300 K, the default stopping division), 200000 ions; amorphous: trim2013.
+   case                   peak depth nm      c(100)/peak  measured      c(200)/peak  measured
+   amorphous Si                    15.7         0.00e+00 < 1.7e-05         0.00e+00 < 1.7e-05
+   crystal, tilt 0                 15.0         3.50e-01   5.0e-03         1.77e-02   5.0e-04
+   crystal, tilt 10 deg            14.2         5.97e-03   1.7e-04         0.00e+00   3.3e-05
+   1 nm SiO2 + crystal, 0          13.7         4.51e-02   5.0e-03         7.17e-04   5.0e-04
+   1 nm SiO2 + crystal, 10          13.6         3.39e-03   1.7e-04         4.76e-06   3.3e-05
+   (AMCSET: mean over 90-110 and 190-210 nm, divided by the peak of the 3-bin smoothed profile;
+   the measured peak and depths are read off a log plot, about a factor 2 each)
+
+== 50 keV Sb into Si (7 deg, 2.9 nm native oxide): mean depth (Titze et al. 2021, SIMS)
+   measured 27.5 +- 1.3 nm (straggle 9.7 nm); their SRIM-2013 run 32.8 nm
+   AMCSET (full cascades, 2000 ions x 4): 33.51 +- 0.16 nm (straggling 9.76 nm); AMCSET / measured 1.219, AMCSET / their SRIM 1.022
+
+== Ionization yield of nuclear recoils (ionization / recoil energy); AMCSET: PKAs inside a
+   pure target, full cascades, 500 PKAs x seeds, TRIM's default Ed/Eb/Es; Lindhard: k g/(1 + k g)
+   Ge in Ge (Bonhomme et al. 2022; Lindhard k = 0.162, their fit)
+    E (keV)         measured           AMCSET      AMCSET, lss  Lindhard
+       0.97    0.181 +- 0.013    0.128 +- 0.000    0.264 +- 0.001     0.175
+       1.17    0.192 +- 0.019    0.131 +- 0.000    0.270 +- 0.000     0.179
+       1.54    0.190 +- 0.011    0.136 +- 0.000    0.279 +- 0.000     0.186
+       1.58    0.193 +- 0.010    0.136 +- 0.000    0.279 +- 0.000     0.186
+       1.92    0.190 +- 0.020    0.140 +- 0.000    0.286 +- 0.000     0.191
+       1.99    0.187 +- 0.006    0.141 +- 0.000    0.287 +- 0.000     0.192
+   Si in Si (Chavarria et al. 2016: E_e/E_r with the uncertainty of E_r; Izraelevitch et al. 2017;
+   Lindhard k = 0.15, the value Chavarria et al. compare with)
+    E (keV)         measured           AMCSET      AMCSET, lss  Lindhard
+       0.68    0.088 +- 0.013    0.262 +- 0.000    0.224 +- 0.000     0.203  (C)
+       1.05    0.114 +- 0.011    0.282 +- 0.001    0.242 +- 0.001     0.216  (C)
+       1.36    0.132 +- 0.008    0.294 +- 0.001    0.253 +- 0.001     0.224  (C)
+       1.66    0.145 +- 0.005    0.304 +- 0.001    0.261 +- 0.001     0.230  (C)
+       1.94    0.155 +- 0.005    0.312 +- 0.002    0.269 +- 0.001     0.236  (C)
+       2.28    0.171 +- 0.002    0.320 +- 0.001    0.276 +- 0.001     0.242  (C)
+       1.79    0.168 +- 0.034    0.308 +- 0.001    0.265 +- 0.001     0.233  (I)
+       2.97    0.215 +- 0.020    0.334 +- 0.001    0.289 +- 0.001     0.252  (I)
+       4.87    0.258 +- 0.011    0.361 +- 0.001    0.314 +- 0.001     0.272  (I)
+       7.67    0.280 +- 0.006    0.389 +- 0.001    0.339 +- 0.001     0.294  (I)
+      10.77    0.308 +- 0.005    0.412 +- 0.001    0.361 +- 0.001     0.312  (I)
+      14.48    0.329 +- 0.004    0.434 +- 0.001    0.381 +- 0.001     0.331  (I)
+      20.67    0.360 +- 0.004    0.462 +- 0.001    0.408 +- 0.001     0.355  (I)
+

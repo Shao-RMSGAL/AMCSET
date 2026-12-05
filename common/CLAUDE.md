@@ -17,6 +17,7 @@ Qt and must not.
 | SRIM mode | `include/trim/`, `src/trim/` (own `CLAUDE.md`) |
 | GPU backends (OpenCL, HIP, CUDA, Kokkos, reference): the trim2013 transport as one kernel source, the devices, the driver's batches | `include/compute/compute.h`, `src/compute/` (`trim_kernel.h`, `device.h`, `kernel_input.cpp`, one file per framework); the driver in `TrimSimulation::run`; `docs/GPU.md`. A change to the trim2013 transport must be made in `trim_kernel.h` too (`ComputeKernel.*` compares them bit for bit) |
 | Crystals: unit cells, built-in structures, orientation, Debye amplitudes, cell files, the lattice's collision-partner search, polycrystals (`grain_map.h`: grains and their generation; `grain_io.h`: grain files, Neper, EBSD; `grain_summary.h`: boundaries, the summary, low-angle boundaries in registry) (not TRIM; followed by the crystal transport only) | `include/crystal/`, `src/crystal/`; a layer's crystal: `trim::apply_crystal`, `check_layer_crystal` (`src/trim/layer_crystal.cpp`); design: `docs/CRYSTAL_DESIGN.md` |
+| A layer's composition by weight (weight → atom fractions, `trim::apply_composition`) | `include/trim/trim.h`, `src/trim/composition.cpp` |
 | Result tables, units of output columns, CSV/JSON/Parquet | `include/output/`, `src/output/` |
 | Locating `data/` at run time | `include/data_files.h`, `src/data_files.cpp` |
 | Elements (masses, densities, Es, I-values) | `include/element_data.h`, `assets/element_data.csv` → `generated/element_database.h` |

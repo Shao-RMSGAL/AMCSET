@@ -31,8 +31,8 @@ Then read what your task needs:
 | [SRIM_MODE.md](SRIM_MODE.md) | SRIM-mode physics, parameters, stopping tables, tallies, TRIM's bugs, performance | users, developers |
 | [GPU.md](GPU.md) | the GPU backends (OpenCL, HIP, CUDA, Kokkos): using them from the CLI and the GUI, how a run works (diagrams, animations), precision, the comparison with the CPU, speed, profile, building, changing the kernel; figures in `gpu/figures/` | users, developers |
 | [STATISTICS.md](STATISTICS.md) | how uncertain a SRIM-mode result is and when a run has enough ions: standard errors from batches of 16 ions, VOV and figure of merit, stopping when converged; the variance-reduction methods (antithetic pairs, stratified first draws, splitting, the automatic choice; Sobol draws and roulette tried and removed) with diagrams, the measurements over eight cases (variance per ion, bias, calibration of the errors) and which method to use; figures in `statistics/figures/` | users, developers |
-| [VALIDATION.md](VALIDATION.md) | Every comparison with references: 161 TRIM runs and published SRIM calculations, the SRIM-2013 stopping tables against the IAEA database and NIST, measured ranges (Ni ions, 350 ranges in Si and light targets), sputtering yields, damage models against MD, the crystal transport against measurements, the ionization of slow recoils; the deviations and the corrections that can be switched on | users, developers |
-| [validation/](validation/README.md) | The validation as a review with 35 figures, in nine chapters: TRIM.exe, stopping, the Ni-ion problem, ranges, sputtering, damage, crystals, ionization, conclusions and recommendations | users, developers |
+| [VALIDATION.md](VALIDATION.md) | Every comparison with references: 1745 TRIM runs of 174 inputs and published SRIM calculations, the SRIM-2013 stopping tables against the IAEA database and NIST, measured ranges (Ni ions, 350 ranges in Si and light targets), sputtering yields, damage models against MD, the crystal transport against measurements, the ionization of slow recoils; the deviations and the corrections that can be switched on | users, developers |
+| [validation/](validation/README.md) | The validation as a review with 36 figures, in nine chapters: TRIM.exe, stopping, the Ni-ion problem, ranges, sputtering, damage, crystals, ionization, conclusions and recommendations | users, developers |
 | [TRIM2013_ALGORITHM.md](TRIM2013_ALGORITHM.md) | TRIM.exe's algorithm as recovered by disassembly, with routine addresses | developers |
 | [INSTALL.md](INSTALL.md) | the packages for Windows and Linux, checking a download, where the data are found | users |
 | [CLI.md](CLI.md) | the `amcset` program and the full scenario (JSON) schema | users |
@@ -43,9 +43,11 @@ Then read what your task needs:
 | [PLATFORM.md](PLATFORM.md) | Windows' desktop-app requirements and Linux standards, and how AMCSET 1.0 meets each | maintainers |
 | [ROADMAP.md](ROADMAP.md) | prioritised improvement backlog | developers |
 | [CRYSTAL_DATABASE.md](CRYSTAL_DATABASE.md) | the crystal database: what it holds, where every value comes from, how to search it (GUI, `amcset crystals`, `"material"`) and the automatic crystals | users, developers |
-| [CRYSTAL_DESIGN.md](CRYSTAL_DESIGN.md) | crystalline targets: the design, what is built (unit cells, orientation, cell files, the scenario's `crystal`, the crystal transport, common crystals, the GUI tab, a first comparison with measurements; user guide in CLI.md "Crystals" and GUI.md) and what is still a proposal (polycrystals, the dose-dependent lattice, a fitted stopping division) | developers |
+| [CRYSTAL_DESIGN.md](CRYSTAL_DESIGN.md) | crystalline targets: the design, what is built (unit cells, orientation, cell files, the scenario's `crystal`, the crystal transport, common crystals, the GUI tab, a first comparison with measurements, polycrystals; user guide in CLI.md "Crystals" and GUI.md) and what is still a proposal (the dose-dependent lattice, a fitted stopping division) | developers |
 | [GLOSSARY.md](GLOSSARY.md) | terms and their names in the code | everyone |
 
 Elsewhere: `README.md` (overview), `CHANGELOG.md` (versions),
 `CONTRIBUTING.md`, `data/srim2013/README.md` (bundled tables and their
-terms), `tools/srim/README.md` (SRIM data and TRIM reference runs).
+terms), `tools/srim/README.md` (SRIM data and TRIM reference runs),
+`validation/README.md` (the inputs and results of every validation study,
+which the documents above quote).

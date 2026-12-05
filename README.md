@@ -11,20 +11,37 @@ crystals in which ions channel. It has a desktop program (`amcset-gui`) and a
 command-line program (`amcset`) for scripts and computing clusters.
 
 Developed at Texas A&M University. License: GPL-3.0-or-later.
+Website: <https://accelerator.engr.tamu.edu/amcset/>
+
+**Origin and credit.** Dr. Lin Shao came up with the original code, a
+QuickBasic program that simulated ions; AMCSET builds on it. His original code
+also included electron transport, implementing the methods of
+[L. Shao, *Scientific Reports* 14, 13898 (2024)](https://www.nature.com/articles/s41598-024-64024-5),
+which is yet to be verified against experiment.
+
+**Electron transport is not yet verified.** AMCSET can transport electrons
+(native engine), but those results have not been verified against
+experiments. Use another, established electron transport code until a
+release of AMCSET offers experimentally verified electron transport.
+
+**Crystal transport is experimental.** It has been compared against
+experimental data, but has shortcomings: the division of the electronic
+stopping is not calibrated, and some channeling tails are far from
+measurements ([docs/VALIDATION.md](docs/VALIDATION.md)).
 
 ## Installing
 
-Packages for Windows 10/11 (MSI, ZIP, MSIX) and Linux (AppImage, `.deb`,
+Packages for Windows 10/11 (MSI, ZIP) and Linux (AppImage, `.deb`,
 `.rpm`, a command-line tarball) are attached to each
 [release on GitHub](https://github.com/Shao-RMSGAL/AMCSET/releases):
-[docs/INSTALL.md](docs/INSTALL.md). The Windows files of 1.0 are not signed
+[docs/INSTALL.md](docs/INSTALL.md). The Windows files are not signed
 yet, so Windows asks before it runs them and Smart App Control blocks them:
 INSTALL.md, "Running the unsigned Windows release", says what to do. To
 build from source, see "Building" below.
 
 ## What it does
 
-- **SRIM mode** (default) follows TRIM.exe step by step (reverse engineered, [docs/TRIM2013_ALGORITHM.md](docs/TRIM2013_ALGORITHM.md)) with TRIM's inputs (per-element displacement, lattice and surface binding energies; quick Kinchin-Pease or full-cascade damage), tallies and output files (RANGE.txt, VACANCY.txt, ...), and reads TRIM.IN directly. It uses the SRIM-2013 stopping tables of every ion in every element, which come with it (`data/srim2013`). Against 161 SRIM-2013 TRIM runs of 75 distinct inputs, 1031 of 1032 comparisons of ranges, damage, sputtering and energy partition agree within the statistics; the exception, replacements in Xe gas (+4.6 %), is still open ([docs/VALIDATION.md](docs/VALIDATION.md) §2).
+- **SRIM mode** (default) follows TRIM.exe step by step (reverse engineered, [docs/TRIM2013_ALGORITHM.md](docs/TRIM2013_ALGORITHM.md)) with TRIM's inputs (per-element displacement, lattice and surface binding energies; quick Kinchin-Pease or full-cascade damage), tallies and output files (RANGE.txt, VACANCY.txt, ...), and reads TRIM.IN directly. It uses the SRIM-2013 stopping tables of every ion in every element, which come with it (`data/srim2013`). Against 1745 TRIM runs of 174 distinct inputs (made with trimc, a rebuild of TRIM.exe that writes byte-identical files), 2530 of 2549 comparisons of ranges, damage, sputtering and energy partition lie within 3σ and the deviations follow the normal distribution of pure statistics; what is left is the four-digit precision of the bundled stopping tables (at most 0.05 % in the stopping) ([docs/VALIDATION.md](docs/VALIDATION.md) §2.0).
 - **Speed.** The validation cases took AMCSET 0.1.0 53 times less machine time than TRIM.exe; the transport has since become 1.35 times faster with identical results, and optional fast approximations (`--fast`) add a factor of about 2 with statistically the same results (SRIM_MODE.md §8).
 - **GPUs.** SRIM mode can run its histories on a GPU through HIP (AMD), CUDA (NVIDIA; not yet run), OpenCL or Kokkos, from the CLI or the GUI alike, with results that agree with the CPU's within the statistics. On an RX 7900 XTX, 200,000 full cascades of 50 keV Fe in Fe took 6.0 s against 26.0 s on 16 CPU threads (HIP, mixed precision); runs below about 10⁵ ions stay faster on the CPU ([docs/GPU.md](docs/GPU.md), with diagrams of how a run works).
 - **TRIM's bugs** are reproduced by default and can be corrected one by one (SRIM_MODE.md §7). Relativistic Bethe-Bloch stopping extends the energy range to 100 GeV.

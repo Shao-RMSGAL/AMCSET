@@ -43,8 +43,13 @@ and `output` in the working directory for a TRIM.IN.
   element. docs/CLI.md "A recoil inside the target".
 - **Target**: layers from the surface (name, thickness, density, gas phase,
   Bragg compound correction) and the elements of the selected layer
-  (stoichiometry, mass, Ed, Eb, Es). Cells accept units ("1.5 um",
-  "7.87 g/cm3"). *Compound...* adds a layer from a chemical formula
+  (amount, mass, Ed, Eb, Es). *Composition* above the elements says how
+  the amounts of the selected layer are given: *at.%* (numbers of atoms,
+  the default, as TRIM) or *wt.%* (weights, converted to atom fractions
+  with the elements' masses; `layers.N.composition`). Switching converts
+  the numbers, so the material stays the same; the amount column's tooltip
+  gives each element's at.% and wt.%. A crystal layer is always in atoms.
+  Cells accept units ("1.5 um", "7.87 g/cm3"). *Compound...* adds a layer from a chemical formula
   ("Fe2O3", "Ca5(PO4)3OH", "Fe0.91Cr0.09") or a list of common compounds
   with their densities. Ticking *Gas* switches an element's default density
   between its solid and gas values, as TRIM does.
@@ -179,7 +184,8 @@ and `output` in the working directory for a TRIM.IN.
 - **Output**: folder and formats (TRIM text, CSV, JSON, Parquet), the depth
   window and number of bins, the optional lists (ion end points, atoms
   leaving the target, collision details for the first N ions, the EXYZ
-  energy step), the number of ion paths drawn (or *Record every ion's
+  energy step; all off by default, since they grow with the number of
+  ions; a TRIM.IN's disk-file flags turn them on), the number of ion paths drawn (or *Record every ion's
   path*) and *dpa at fluence* (ions/cm², `output.dpa_fluence`, the fluence
   of the dpa plot and table; the arc-dpa/rpa constants are edited in the
   scenario file only). The group *Trajectory and MD event files (not TRIM outputs)*

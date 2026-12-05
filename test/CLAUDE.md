@@ -20,7 +20,7 @@ validation workflow: `docs/TESTING.md`.
 | `cli/cli_test.cpp` | `cli-test` | `RunConfigUnits`, `RunConfig`, `Cli` |
 | `CMakeLists.txt` | `amcset` | `cli.*` end-to-end runs (version, template, elements, stopping, cell, grains, validate, run, convert, trim, bad option, crash reports via `diag-crash`) |
 
-309 CTest tests in total (308 on Linux); 6 are skipped by design (two need SRIM data,
+327 CTest tests in total (326 on Linux); 6 are skipped by design (two need SRIM data,
 one the public grain files and one a GPU through environment variables, one
 needs a Kokkos build, one native test is a placeholder). CTest
 runs everything with the repository root as working directory.

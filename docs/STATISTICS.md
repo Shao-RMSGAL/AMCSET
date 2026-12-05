@@ -470,9 +470,9 @@ per-particle lists list every copy without weights.
 **Streams.** The variance-reduction streams come from `make_tagged_stream`
 (seed, ion, tag, k), mixed differently from `make_stream`, so no copy or point-set stream coincides with an ion's stream
 (`TrimRandom.TaggedStreamsDifferFromTheIonStreams`). (Looking at this
-showed that the existing streams of cascades with `cascade_random_replay`
-fixed overlap the next ion's streams from the third cascade of an ion on:
-docs/KNOWN_ISSUES.md §3.)
+showed that the streams of cascades with `cascade_random_replay` fixed
+overlapped the next ion's streams from the third cascade of an ion on;
+fixed in December 2026, docs/KNOWN_ISSUES.md §3.)
 
 ## Reproducing the measurements
 
@@ -509,7 +509,39 @@ python tools\variance_reduction\vr_experiments.py run ... --seeds 48 --only au_s
 primary energy reproduced were made before AMCSET refused that combination.)
 The grid above took about 3 minutes on 4 cores (768 runs of 0.15 to 1.9 s).
 The diagrams (`batch_statistics.svg`, `antithetic.svg`, `quasi_random.svg`,
-`splitting.svg`, `automatic.svg`) are drawn by hand; the points of
-`quasi_random.svg` are a real Latin hypercube and real pseudo-random points.
+`splitting.svg`, `automatic.svg`) are drawn by hand; `quasi_random.svg` is
+drawn by `tools/variance_reduction/quasi_random_figure.py` from a real
+scrambled Sobol sequence, a real Latin hypercube and real pseudo-random points.
 The measured figures (`vrf.svg`, `bias.svg`, `calibration.svg`) keep the
 removed methods' columns as their evidence.
+
+The numbers this document quotes come from three outputs of that run,
+kept in the repository under `validation/statistics/`: `grid/analysis.txt`
+(with `analysis.json`, which `make_figures.py` reads by default),
+`stop/fe_fe_100keV_kp/stopping_0.005.txt` and the convergence tables in
+`history/`. The runs themselves are not kept (the commands above write
+them into `build\variance_reduction\`).
+Rerunning `analyze` and `stopping` (which skips finished runs) over the
+same runs rewrites the first two unchanged.
+
+## State and open items (December 2026)
+
+- **What was measured:** every number above comes from the runs of
+  2026-11-29, made with the build of the variance-reduction commit
+  (`948c30e`, before AMCSET 1.1.0). The December fidelity fixes of the
+  trim2013 transport (CHANGELOG) came later. They change the transport's
+  results, not the statistics code or the methods, so the conclusions
+  should stand, but the exact values will differ on a rerun with a current
+  build; rerun before quoting new numbers.
+- **Timing:** the efficiency (variance × time) of splitting was not
+  measured cleanly: the machine was busy during the runs. Antithetic pairs
+  and stratified draws cost nothing per ion by construction, so their
+  variance reduction is their gain. To time splitting, rerun the grid with
+  `--methods split2 split4` on an idle machine and read the time row of
+  `analysis.txt`.
+- **Statistics on by default?** They change no result and cost little,
+  but they add `statistics` to `summary.json` and three tables to every
+  output, so they are off by default until the maintainer decides.
+- **Thread count:** full-cascade results at 100 keV and above depend on the
+  thread count (docs/KNOWN_ISSUES.md §3; a single thread count reproduces
+  itself); the statistics follow the tallies there.

@@ -21,9 +21,10 @@ physics, which AMCSET reproduces.*
 
 ## In short
 
-1. **AMCSET reproduces TRIM.exe.** In 1031 of 1032 comparisons of integral
-   quantities with 161 TRIM.exe runs, the difference lies within three
-   standard errors. Its depth profiles match bin by bin, and published SRIM
+1. **AMCSET reproduces TRIM.exe.** Against 1745 TRIM runs of 174 inputs,
+   2530 of 2549 comparisons of means lie within three standard errors, and
+   the deviations are distributed as pure statistics. Its run-to-run
+   scatter and depth profiles match bin by bin, and published SRIM
    damage calculations agree to 0-7 %. [Chapter 1](01-trim.md).
 2. **The stopping tables are SRIM-2013's, and SRIM-2013 fits most
    measurements.** Against 38 268 measurements of the IAEA database the
@@ -38,7 +39,7 @@ physics, which AMCSET reproduces.*
 4. **Ranges agree in Si; heavy ions in light targets go 12-25 % deeper than
    calculated**, as the literature reports for SRIM. [Chapter 4](04-ranges.md).
 5. **Sputtering yields** agree on the median, but each ion-target pair has
-   its own factor, 0.68-1.9. [Chapter 5](05-sputtering.md).
+   its own factor, 0.69-1.9. [Chapter 5](05-sputtering.md).
 6. **Damage**: AMCSET's arc-dpa reproduces published SRIM post-processing to
    0.43 %. TRIM's full-cascade vacancies count 2-2.5 times NRT, which is
    4-19 times the defects that survive in MD. [Chapter 6](06-damage.md).
@@ -56,7 +57,7 @@ and what is left open: [Chapter 9](09-conclusions.md).
 
 | Chapter | Subject | Figures |
 |---|---|---|
-| [1. AMCSET against TRIM.exe](01-trim.md) | the statistical comparison with 161 TRIM runs; Ni-ion runs; published SRIM calculations | 4 |
+| [1. AMCSET against TRIM.exe](01-trim.md) | the statistical comparison with 1745 TRIM runs of 174 inputs; Ni-ion runs; published SRIM calculations | 5 |
 | [2. Electronic stopping](02-stopping.md) | the SRIM-2013 tables against their own Z1 trend, the IAEA database and NIST | 10 |
 | [3. The Ni-ion problem](03-nickel.md) | measured Ni peak depths, the correction, sputtering during implantation | 4 |
 | [4. Ranges](04-ranges.md) | 350 measured ranges in Si, SiO2, C, B and SiC; light ions; peaks in SiC | 7 |

@@ -472,6 +472,11 @@ python tools/gpu_compare/speed.py --amcset build/Release/amcset.exe --live hip:m
 python tools/gpu_compare/make_figures.py
 ```
 
+The analyses the text quotes (`double/`, `mixed/`, `mixed3/` `analysis.json`
+and `speed/speed.json`) are kept in the repository in `validation/gpu/`; the
+runs, including those the figures also read (`more/`, `refcheck/`, `live/`),
+are not kept: the commands above write them into `build/gpu_compare/`.
+
 (`mixed/` holds the comparison before the precision fix; `more/` and
 `refcheck/` the larger checks; the script draws what it finds.) The GUI
 screenshots come from `amcset-gui --screenshots DIR --quit` with

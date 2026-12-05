@@ -1,0 +1,432 @@
+quantity                            n  |z|<2  |z|<3   chi2/n  largest |z|
+mean projected range (A)           19     18     19     1.36  2.1 (fe_fe_1keV_kp)
+range straggling (A)               19     19     19     0.69  1.6 (fe_fe_500keV_fc)
+lateral range (A)                  19     18     19     0.96  2.8 (he_fe_100keV_kp)
+radial range (A)                   19     18     19     0.86  2.1 (he_w_1000keV_fc)
+skewness                           19     17     19     1.27  2.5 (ni_he_ni_100keV_kp)
+kurtosis                           19     17     18     1.44  3.0 (ni_he_ni_100keV_kp)
+backscattered (%)                  19     17     18     1.48  3.5 (he_cr_1000keV_kp)
+transmitted (%)                    19     19     19     0.07  1.1 (h_fe_1000keV_thin_kp)
+vacancies / ion                    19     18     19     0.92  2.0 (opt_xe_uo2_1000keV_fc)
+ionization by ion (%)              19     17     18     3.34  6.6 (h_fe_1000keV_thin_kp)
+ionization by recoils (%)          19     19     19     1.11  1.9 (he_cr_1000keV_kp)
+phonons by ion (%)                 19     18     19     1.14  2.6 (he_fe_100keV_kp)
+phonons by recoils (%)             19     18     19     1.17  2.4 (fe_fe_10keV_fc)
+energy to recoils (%)              19     19     19     0.85  1.4 (he_fe_100keV_kp)
+mean depth of vacancies (A)        19     17     18     1.38  3.1 (he_cr_1000keV_kp)
+vacancies / ion (header)            4      3      4     1.15  2.0 (opt_xe_uo2_1000keV_fc)
+displacements / ion (header)        4      4      4     1.14  2.0 (opt_xe_uo2_1000keV_fc)
+replacements / ion                  6      6      6     1.11  1.9 (h_fe_100keV_fc)
+sputtering yield (atoms/ion)        7      7      7     1.04  1.8 (he_w_1000keV_fc)
+
+scatter (sd TRIM / sd AMCSET)       n  |z|<2  |z|<3 med.ratio  largest |z|
+mean projected range (A)           19     19     19    0.871  1.8 (fe_fe_1keV_kp)
+range straggling (A)               19     16     18    1.011  3.0 (h_fe_1000keV_thin_kp)
+lateral range (A)                  19     19     19    1.008  1.5 (h_ti_1000keV_kp)
+radial range (A)                   19     19     19    1.050  1.2 (he_zr_1000keV_kp)
+skewness                           19     18     19    1.170  2.1 (nb_nb_1000keV_kp)
+kurtosis                           19     19     19    0.957  2.0 (he_zr_1000keV_kp)
+backscattered (%)                  15     15     15    0.887  1.5 (he_fe_100keV_kp)
+transmitted (%)                     1      1      1    0.968  0.0 (h_fe_1000keV_thin_kp)
+vacancies / ion                    19     17     19    1.001  2.9 (fe_fe_10keV_fc)
+ionization by ion (%)              19     19     19    0.969  1.7 (h_ti_1000keV_kp)
+ionization by recoils (%)          19     19     19    0.993  2.0 (fe_fe_1keV_sputt)
+phonons by ion (%)                 19     18     19    1.001  2.9 (h_ti_1000keV_kp)
+phonons by recoils (%)             19     18     19    0.900  2.7 (opt_xe_uo2_1000keV_fc)
+energy to recoils (%)              19     19     19    0.974  1.8 (fe_fe_10keV_fc)
+mean depth of vacancies (A)        19     17     19    1.018  2.3 (h_fe_1000keV_thin_kp)
+vacancies / ion (header)            3      2      3    0.898  2.4 (opt_xe_uo2_1000keV_fc)
+displacements / ion (header)        3      2      3    1.074  2.5 (opt_xe_uo2_1000keV_fc)
+replacements / ion                  6      5      6    0.744  2.2 (opt_xe_uo2_1000keV_fc)
+sputtering yield (atoms/ion)        7      6      6    0.787  3.7 (he_w_1000keV_fc)
+
+all z (means): n 281, |z|<2 94.3 % (normal 95.4 %), |z|<3 98.58 % (normal 99.73 %), mean -0.078, sd 1.126, KS distance 0.071 (p 0.12)
+
+all z (scatter): n 276, |z|<2 95.7 % (normal 95.4 %), |z|<3 99.28 % (normal 99.73 %), mean +0.030, sd 0.977, KS distance 0.047 (p 0.57)
+
+profile: vacancies                 19  median chi2/ndf 1.25, largest 2.39 (fe_fe_1keV_kp)
+                                   19  z<2: 12, z<3: 16 (chi2 tail as a normal deviate)
+profile: ion ranges                19  median chi2/ndf 1.04, largest 1.64 (fe_fe_100keV_kp)
+                                   19  z<2: 15, z<3: 19 (chi2 tail as a normal deviate)
+
+cu_cu_1000keV_kp  (TRIM runs 10, AMCSET seeds 20)
+  mean projected range (A)               3240.8       3236.2   -0.14% +- 0.07%  z   -1.9  sd ratio  0.92 z  -0.2
+  range straggling (A)                   1151.1       1149.2   -0.17% +- 0.15%  z   -1.1  sd ratio  1.79 z  +2.2
+  lateral range (A)                      861.95       862.16   +0.02% +- 0.25%  z   +0.1  sd ratio  1.08 z  +0.3
+  radial range (A)                       1352.4       1352.8   +0.03% +- 0.14%  z   +0.2  sd ratio  0.89 z  -0.3
+  skewness                             -0.10336    -0.096514   +6.62% +- 6.12%  z   +1.1  sd ratio  1.17 z  +0.6
+  kurtosis                               2.6856       2.6921   +0.24% +- 0.26%  z   +0.9  sd ratio  0.86 z  -0.4
+  backscattered (%)                    0.064091     0.065227   +1.77% +- 9.45%  z   +0.2
+  transmitted (%)                             0            0   +0.00% +- 0.00%  z   +0.0
+  vacancies / ion                        4931.5         4932   +0.01% +- 0.02%  z   +0.5  sd ratio  0.89 z  -0.3
+  ionization by ion (%)                   27.25       27.237   -0.05% +- 0.07%  z   -0.7  sd ratio  0.88 z  -0.4
+  ionization by recoils (%)              23.279       23.288   +0.03% +- 0.06%  z   +0.5  sd ratio  0.82 z  -0.6
+  phonons by ion (%)                    0.39475      0.39451   -0.06% +- 0.06%  z   -0.9  sd ratio  0.59 z  -1.6
+  phonons by recoils (%)                 49.466       49.471   +0.01% +- 0.02%  z   +0.5  sd ratio  0.88 z  -0.3
+  energy to recoils (%)                  72.351       72.364   +0.02% +- 0.03%  z   +0.7  sd ratio  0.85 z  -0.5
+  mean depth of vacancies (A)            2289.6       2287.6   -0.09% +- 0.08%  z   -1.1  sd ratio  0.93 z  -0.2
+  profile vacancies                chi2/ndf 1.74 (ndf 52, z 3.2)  worst: 1800 A +3.5, 1950 A +3.4, 450 A -3.0
+  profile ion ranges               chi2/ndf 1.49 (ndf 52, z 2.2)  worst: 5100 A -3.0, 7050 A +2.9, 750 A +2.7
+
+fe_fe_100keV_kp  (TRIM runs 10, AMCSET seeds 20)
+  mean projected range (A)               345.84          346   +0.05% +- 0.05%  z   +1.0  sd ratio  0.77 z  -0.8
+  range straggling (A)                   162.96       162.94   -0.02% +- 0.06%  z   -0.2  sd ratio  0.97 z  -0.0
+  lateral range (A)                      109.43        109.5   +0.06% +- 0.07%  z   +0.8  sd ratio  1.26 z  +0.9
+  radial range (A)                       171.94       171.98   +0.02% +- 0.05%  z   +0.4  sd ratio  1.17 z  +0.6
+  skewness                              0.39196      0.39017   -0.46% +- 0.59%  z   -0.8  sd ratio  1.30 z  +1.0
+  kurtosis                               2.8914       2.8885   -0.10% +- 0.20%  z   -0.5  sd ratio  1.17 z  +0.6
+  backscattered (%)                     0.33794      0.34106   +0.92% +- 1.75%  z   +0.5  sd ratio  0.82 z  -0.6
+  transmitted (%)                             0            0   +0.00% +- 0.00%  z   +0.0
+  vacancies / ion                        658.89       658.87   -0.00% +- 0.00%  z   -1.2  sd ratio  0.70 z  -1.1
+  ionization by ion (%)                  11.341       11.346   +0.05% +- 0.04%  z   +1.3  sd ratio  0.70 z  -1.1
+  ionization by recoils (%)              22.433        22.43   -0.02% +- 0.01%  z   -1.0  sd ratio  0.62 z  -1.4
+  phonons by ion (%)                    0.86642      0.86655   +0.02% +- 0.03%  z   +0.5  sd ratio  0.67 z  -1.2
+  phonons by recoils (%)                 66.206       66.204   -0.00% +- 0.00%  z   -1.2  sd ratio  0.73 z  -1.0
+  energy to recoils (%)                  87.773       87.768   -0.01% +- 0.00%  z   -1.3  sd ratio  0.68 z  -1.2
+  mean depth of vacancies (A)            242.73       242.84   +0.05% +- 0.04%  z   +1.2  sd ratio  0.78 z  -0.8
+  profile vacancies                chi2/ndf 1.46 (ndf 49, z 2.1)  worst: 600 A +2.9, 700 A +2.6, 675 A +2.2
+  profile ion ranges               chi2/ndf 1.64 (ndf 49, z 2.7)  worst: 475 A -2.5, 1075 A +2.4, 225 A -2.4
+
+fe_fe_10keV_fc  (TRIM runs 10, AMCSET seeds 20)
+  mean projected range (A)               54.117        54.13   +0.02% +- 0.06%  z   +0.4  sd ratio  1.52 z  +1.6
+  range straggling (A)                   28.698       28.691   -0.02% +- 0.11%  z   -0.2  sd ratio  1.33 z  +1.1
+  lateral range (A)                      19.798       19.811   +0.07% +- 0.09%  z   +0.7  sd ratio  1.01 z  +0.1
+  radial range (A)                       31.115       31.105   -0.03% +- 0.07%  z   -0.5  sd ratio  1.01 z  +0.1
+  skewness                              0.61611      0.61424   -0.30% +- 0.41%  z   -0.7  sd ratio  1.06 z  +0.3
+  kurtosis                               3.2616       3.2612   -0.01% +- 0.23%  z   -0.0  sd ratio  1.13 z  +0.5
+  backscattered (%)                      1.0768       1.0848   +0.74% +- 1.04%  z   +0.7  sd ratio  1.07 z  +0.3
+  transmitted (%)                             0            0   +0.00% +- 0.00%  z   +0.0
+  vacancies / ion                        147.16       147.14   -0.01% +- 0.01%  z   -1.1  sd ratio  2.17 z  +2.9
+  vacancies / ion (header)                  150          150   +0.00% +- 0.00%  z   +0.0
+  displacements / ion (header)              158          158   +0.00% +- 0.00%  z   +0.0
+  replacements / ion                     7.7921       7.7908   -0.02% +- 0.05%  z   -0.3  sd ratio  1.49 z  +1.5
+  sputtering yield (atoms/ion)           4.9197       4.9231   +0.07% +- 0.14%  z   +0.5  sd ratio  0.72 z  -1.0
+  ionization by ion (%)                  5.6888       5.6881   -0.01% +- 0.06%  z   -0.2  sd ratio  1.33 z  +1.1
+  ionization by recoils (%)              16.092       16.089   -0.02% +- 0.02%  z   -1.1  sd ratio  1.04 z  +0.2
+  phonons by ion (%)                     2.6416       2.6424   +0.03% +- 0.05%  z   +0.5  sd ratio  1.53 z  +1.6
+  phonons by recoils (%)                 77.084       77.067   -0.02% +- 0.01%  z   -2.4  sd ratio  0.82 z  -0.6
+  energy to recoils (%)                  91.632       91.632   -0.00% +- 0.00%  z   -0.0  sd ratio  1.62 z  +1.8
+  mean depth of vacancies (A)            46.167       46.172   +0.01% +- 0.04%  z   +0.3  sd ratio  1.35 z  +1.1
+  profile vacancies                chi2/ndf 0.54 (ndf 40, z -2.4)  worst: 234 A +1.6, 90 A +1.6, 210 A +1.2
+  profile ion ranges               chi2/ndf 1.03 (ndf 39, z 0.2)  worst: 120 A -2.3, 96 A +2.3, 144 A +2.0
+
+fe_fe_1keV_kp  (TRIM runs 10, AMCSET seeds 20)
+  mean projected range (A)               13.497        13.49   -0.05% +- 0.02%  z   -2.1  sd ratio  0.55 z  -1.8
+  range straggling (A)                    6.862       6.8609   -0.02% +- 0.03%  z   -0.6  sd ratio  0.82 z  -0.6
+  lateral range (A)                      5.3465       5.3475   +0.02% +- 0.03%  z   +0.5  sd ratio  1.23 z  +0.8
+  radial range (A)                       8.3994       8.3995   +0.00% +- 0.02%  z   +0.1  sd ratio  1.19 z  +0.7
+  skewness                               0.6474      0.64817   +0.12% +- 0.16%  z   +0.7  sd ratio  1.21 z  +0.7
+  kurtosis                               3.3515        3.355   +0.10% +- 0.12%  z   +0.9  sd ratio  1.31 z  +1.0
+  backscattered (%)                      1.3704       1.3664   -0.29% +- 0.28%  z   -1.0  sd ratio  0.89 z  -0.3
+  transmitted (%)                             0            0   +0.00% +- 0.00%  z   +0.0
+  vacancies / ion                        7.7194       7.7194   -0.00% +- 0.00%  z   -0.2  sd ratio  1.07 z  +0.3
+  ionization by ion (%)                  4.5043       4.5041   -0.00% +- 0.02%  z   -0.1  sd ratio  0.97 z  -0.0
+  ionization by recoils (%)              13.807       13.808   +0.01% +- 0.00%  z   +1.7  sd ratio  0.70 z  -1.1
+  phonons by ion (%)                     11.841       11.838   -0.02% +- 0.02%  z   -1.0  sd ratio  0.73 z  -0.9
+  phonons by recoils (%)                 81.608       81.607   -0.00% +- 0.00%  z   -1.1  sd ratio  1.37 z  +1.2
+  energy to recoils (%)                  83.625       83.628   +0.00% +- 0.00%  z   +0.9  sd ratio  0.73 z  -1.0
+  mean depth of vacancies (A)            9.6339       9.6299   -0.04% +- 0.01%  z   -2.6  sd ratio  0.66 z  -1.3
+  profile vacancies                chi2/ndf 2.39 (ndf 30, z 4.0)  worst: 4 A +4.8, 14 A -3.0, 48 A +3.0
+  profile ion ranges               chi2/ndf 0.82 (ndf 32, z -0.7)  worst: 52 A +2.3, 8 A +2.1, 24 A -1.7
+
+fe_fe_1keV_sputt  (TRIM runs 10, AMCSET seeds 20)
+  mean projected range (A)               14.068       14.072   +0.03% +- 0.03%  z   +1.0  sd ratio  0.68 z  -1.2
+  range straggling (A)                   7.2078       7.2091   +0.02% +- 0.04%  z   +0.5  sd ratio  0.49 z  -2.1
+  lateral range (A)                      6.0477       6.0425   -0.09% +- 0.06%  z   -1.4  sd ratio  0.92 z  -0.2
+  radial range (A)                       9.4924        9.491   -0.01% +- 0.03%  z   -0.4  sd ratio  0.98 z  -0.0
+  skewness                              0.49181      0.49175   -0.01% +- 0.27%  z   -0.0  sd ratio  1.17 z  +0.6
+  kurtosis                               3.0422       3.0413   -0.03% +- 0.12%  z   -0.2  sd ratio  0.98 z  -0.0
+  backscattered (%)                      1.5941       1.5844   -0.61% +- 0.47%  z   -1.3  sd ratio  1.38 z  +1.2
+  transmitted (%)                             0            0   +0.00% +- 0.00%  z   +0.0
+  vacancies / ion                        15.108        15.11   +0.02% +- 0.02%  z   +0.9  sd ratio  0.98 z  +0.0
+  sputtering yield (atoms/ion)            1.934       1.9336   -0.02% +- 0.08%  z   -0.3  sd ratio  1.14 z  +0.5
+  ionization by ion (%)                  4.6744       4.6742   -0.00% +- 0.03%  z   -0.2  sd ratio  0.58 z  -1.7
+  ionization by recoils (%)              18.284       18.284   -0.00% +- 0.02%  z   -0.1  sd ratio  1.71 z  +2.0
+  phonons by ion (%)                      10.02       10.017   -0.03% +- 0.03%  z   -0.9  sd ratio  1.02 z  +0.1
+  phonons by recoils (%)                  71.39       71.387   -0.00% +- 0.01%  z   -0.6  sd ratio  0.90 z  -0.3
+  energy to recoils (%)                  85.282       85.286   +0.00% +- 0.00%  z   +0.9  sd ratio  0.74 z  -0.9
+  mean depth of vacancies (A)            11.945       11.943   -0.01% +- 0.02%  z   -0.4  sd ratio  1.00 z  +0.1
+  profile vacancies                chi2/ndf 0.76 (ndf 30, z -0.9)  worst: 22 A -2.1, 16 A +1.7, 52 A -1.3
+  profile ion ranges               chi2/ndf 0.77 (ndf 31, z -0.9)  worst: 40 A -2.5, 42 A +1.8, 6 A -1.5
+
+fe_fe_500keV_fc  (TRIM runs 10, AMCSET seeds 20)
+  mean projected range (A)               1747.8       1750.5   +0.15% +- 0.17%  z   +0.9  sd ratio  1.01 z  +0.1
+  range straggling (A)                   659.27        655.9   -0.51% +- 0.30%  z   -1.6  sd ratio  1.47 z  +1.4
+  lateral range (A)                      474.44       474.29   -0.03% +- 0.34%  z   -0.1  sd ratio  0.99 z  +0.0
+  radial range (A)                       743.91       745.54   +0.22% +- 0.26%  z   +0.8  sd ratio  0.90 z  -0.3
+  skewness                             -0.02831    -0.023393  +17.37% +-25.93%  z   +0.7  sd ratio  1.20 z  +0.7
+  kurtosis                               2.6292       2.6436   +0.54% +- 0.46%  z   +1.2  sd ratio  0.93 z  -0.2
+  backscattered (%)                     0.07625     0.085625  +12.30% +-14.96%  z   +0.8
+  transmitted (%)                             0            0   +0.00% +- 0.00%  z   +0.0
+  vacancies / ion                        5220.6       5219.6   -0.02% +- 0.03%  z   -0.5  sd ratio  1.24 z  +0.8
+  vacancies / ion (header)               5217.2       5216.8   -0.01% +- 0.04%  z   -0.2  sd ratio  1.07 z  +0.3
+  displacements / ion (header)             5496       5495.6   -0.01% +- 0.04%  z   -0.2  sd ratio  1.07 z  +0.3
+  replacements / ion                     279.04       279.05   +0.00% +- 0.06%  z   +0.0  sd ratio  0.91 z  -0.2
+  sputtering yield (atoms/ion)           2.9747       3.0009   +0.88% +- 1.29%  z   +0.7  sd ratio  0.74 z  -0.9
+  ionization by ion (%)                  26.239        26.28   +0.16% +- 0.16%  z   +1.0  sd ratio  1.05 z  +0.3
+  ionization by recoils (%)              17.883       17.852   -0.17% +- 0.13%  z   -1.3  sd ratio  1.01 z  +0.1
+  phonons by ion (%)                    0.54448      0.54561   +0.21% +- 0.14%  z   +1.4  sd ratio  0.89 z  -0.3
+  phonons by recoils (%)                 56.176       56.177   +0.00% +- 0.04%  z   +0.0  sd ratio  0.98 z  -0.0
+  energy to recoils (%)                  73.211       73.169   -0.06% +- 0.06%  z   -1.0  sd ratio  1.05 z  +0.2
+  mean depth of vacancies (A)            1282.7       1283.5   +0.06% +- 0.15%  z   +0.4  sd ratio  1.41 z  +1.3
+  profile vacancies                chi2/ndf 1.05 (ndf 54, z 0.3)  worst: 1600 A +2.8, 240 A -2.2, 2160 A -2.0
+  profile ion ranges               chi2/ndf 1.22 (ndf 53, z 1.1)  worst: 3120 A -2.0, 2240 A -1.9, 2480 A +1.9
+
+gas_h_n_1000keV_kp_gas  (TRIM runs 10, AMCSET seeds 20)
+  mean projected range (A)           2.3271e+08   2.3272e+08   +0.00% +- 0.00%  z   +1.6  sd ratio  0.91 z  -0.3
+  range straggling (A)               5.3071e+06   5.3209e+06   +0.26% +- 0.55%  z   +0.5  sd ratio  1.50 z  +1.5
+  lateral range (A)                  5.3214e+06   5.3256e+06   +0.08% +- 0.08%  z   +1.0  sd ratio  1.06 z  +0.3
+  radial range (A)                   8.3618e+06   8.3671e+06   +0.06% +- 0.07%  z   +1.0  sd ratio  1.16 z  +0.6
+  skewness                              -6.8954      -6.8504   +0.65% +- 3.30%  z   +0.2  sd ratio  1.42 z  +1.3
+  kurtosis                               181.39       176.19   -2.87% +- 4.57%  z   -0.6  sd ratio  1.45 z  +1.4
+  backscattered (%)                   0.0019545    0.0021364   +9.30% +-17.05%  z   +0.5
+  transmitted (%)                             0            0   +0.00% +- 0.00%  z   +0.0
+  vacancies / ion                        7.3367       7.3432   +0.09% +- 0.13%  z   +0.7  sd ratio  1.00 z  +0.1
+  ionization by ion (%)                  99.867       99.866   -0.00% +- 0.00%  z   -1.3  sd ratio  0.71 z  -1.1
+  ionization by recoils (%)            0.029972     0.030091   +0.40% +- 0.41%  z   +0.9  sd ratio  1.16 z  +0.6
+  phonons by ion (%)                   0.041832      0.04184   +0.02% +- 0.01%  z   +1.5  sd ratio  1.61 z  +1.8
+  phonons by recoils (%)                0.10272      0.10278   +0.06% +- 0.09%  z   +0.7  sd ratio  1.01 z  +0.1
+  energy to recoils (%)                0.090944     0.091119   +0.19% +- 0.22%  z   +0.9  sd ratio  1.12 z  +0.5
+  mean depth of vacancies (A)        1.9634e+08    1.962e+08   -0.07% +- 0.05%  z   -1.4  sd ratio  1.51 z  +1.5
+  profile vacancies                chi2/ndf 1.26 (ndf 64, z 1.4)  worst: 144000000 A +2.8, 112000000 A +2.8, 4000000 A +2.6
+  profile ion ranges               chi2/ndf 0.90 (ndf 64, z -0.5)  worst: 224000000 A -2.9, 52000000 A +2.2, 228000000 A -1.9
+
+h_fe_1000keV_thin_kp  (TRIM runs 10, AMCSET seeds 20)
+  mean projected range (A)                17769        17733   -0.20% +- 0.90%  z   -0.2  sd ratio  0.75 z  -0.9
+  range straggling (A)                   8310.4       8202.7   -1.30% +- 1.02%  z   -1.2  sd ratio  0.35 z  -3.0
+  lateral range (A)                       28247        28418   +0.61% +- 0.97%  z   +0.6  sd ratio  1.00 z  +0.1
+  radial range (A)                        44321        44452   +0.29% +- 0.42%  z   +0.7  sd ratio  1.27 z  +0.9
+  skewness                             -0.38561     -0.38677   -0.30% +- 7.59%  z   -0.0  sd ratio  0.95 z  -0.1
+  kurtosis                               1.9954       2.0131   +0.89% +- 2.14%  z   +0.4  sd ratio  0.73 z  -0.9
+  backscattered (%)                    0.018016     0.018242   +1.26% +- 2.72%  z   +0.5  sd ratio  0.97 z  -0.1
+  transmitted (%)                        99.927       99.926   -0.00% +- 0.00%  z   -1.1  sd ratio  0.97 z  -0.0
+  vacancies / ion                         1.531       1.5345   +0.22% +- 0.29%  z   +0.8  sd ratio  0.65 z  -1.3
+  ionization by ion (%)                  34.719       34.707   -0.04% +- 0.00%  z   -6.6  sd ratio  0.91 z  -0.3 <--
+  ionization by recoils (%)           0.0041935    0.0042085   +0.36% +- 0.39%  z   +0.9  sd ratio  0.70 z  -1.1
+  phonons by ion (%)                  0.0060265    0.0060267   +0.00% +- 0.02%  z   +0.2  sd ratio  1.18 z  +0.7
+  phonons by recoils (%)               0.019797     0.019831   +0.17% +- 0.22%  z   +0.8  sd ratio  0.64 z  -1.4
+  energy to recoils (%)                0.017964     0.018013   +0.27% +- 0.34%  z   +0.8  sd ratio  0.67 z  -1.3
+  mean depth of vacancies (A)             17942        17914   -0.16% +- 0.14%  z   -1.1  sd ratio  1.88 z  +2.3
+  profile vacancies                chi2/ndf 1.03 (ndf 100, z 0.3)  worst: 18900 A -3.1, 6600 A +2.6, 29100 A -2.3
+  profile ion ranges               chi2/ndf 1.04 (ndf 100, z 0.4)  worst: 6900 A +2.5, 7800 A +2.4, 16800 A +2.4
+
+h_fe_100keV_fc  (TRIM runs 10, AMCSET seeds 20)
+  mean projected range (A)               4563.8       4562.4   -0.03% +- 0.02%  z   -1.2  sd ratio  0.82 z  -0.6
+  range straggling (A)                   790.91       792.09   +0.15% +- 0.15%  z   +1.0  sd ratio  0.85 z  -0.5
+  lateral range (A)                       848.7       848.91   +0.02% +- 0.10%  z   +0.2  sd ratio  1.15 z  +0.5
+  radial range (A)                       1332.1       1333.3   +0.09% +- 0.07%  z   +1.3  sd ratio  1.06 z  +0.3
+  skewness                              -1.2551      -1.2564   -0.10% +- 0.37%  z   -0.3  sd ratio  1.00 z  +0.1
+  kurtosis                               5.9836        5.975   -0.14% +- 0.40%  z   -0.4  sd ratio  0.91 z  -0.2
+  backscattered (%)                     0.23924      0.23413   -2.14% +- 2.48%  z   -0.8  sd ratio  0.84 z  -0.5
+  transmitted (%)                             0            0   +0.00% +- 0.00%  z   +0.0
+  vacancies / ion                        9.2926       9.2993   +0.07% +- 0.11%  z   +0.6  sd ratio  0.94 z  -0.2
+  replacements / ion                    0.47626      0.47818   +0.40% +- 0.21%  z   +1.9  sd ratio  0.58 z  -1.7
+  sputtering yield (atoms/ion)       0.00040435   0.00045761  +13.17% +- 9.88%  z   +1.3  sd ratio  1.41 z  +1.3
+  ionization by ion (%)                  99.038        99.04   +0.00% +- 0.00%  z   +0.6  sd ratio  1.23 z  +0.8
+  ionization by recoils (%)            0.089539     0.089414   -0.14% +- 0.11%  z   -1.2  sd ratio  0.94 z  -0.1
+  phonons by ion (%)                    0.40741      0.40732   -0.02% +- 0.02%  z   -0.9  sd ratio  0.75 z  -0.9
+  phonons by recoils (%)                0.69687       0.6966   -0.04% +- 0.08%  z   -0.5  sd ratio  0.87 z  -0.4
+  energy to recoils (%)                 0.49903      0.49927   +0.05% +- 0.13%  z   +0.4  sd ratio  0.97 z  -0.0
+  mean depth of vacancies (A)              3578       3577.5   -0.01% +- 0.07%  z   -0.2  sd ratio  0.95 z  -0.1
+  profile vacancies                chi2/ndf 1.25 (ndf 48, z 1.2)  worst: 2100 A +3.6, 3750 A +2.3, 1200 A +2.0
+  profile ion ranges               chi2/ndf 0.79 (ndf 49, z -1.1)  worst: 2400 A +2.3, 4050 A -2.2, 4650 A +1.7
+
+h_ti_1000keV_kp  (TRIM runs 10, AMCSET seeds 20)
+  mean projected range (A)           1.0598e+05   1.0598e+05   -0.01% +- 0.00%  z   -1.7  sd ratio  1.10 z  +0.4
+  range straggling (A)                   4045.1       4049.6   +0.11% +- 0.43%  z   +0.3  sd ratio  1.10 z  +0.4
+  lateral range (A)                      5230.5       5232.1   +0.03% +- 0.08%  z   +0.4  sd ratio  1.49 z  +1.5
+  radial range (A)                       8215.3       8217.9   +0.03% +- 0.09%  z   +0.4  sd ratio  1.00 z  +0.1
+  skewness                              -6.8175      -6.8583   -0.60% +- 1.16%  z   -0.5  sd ratio  0.98 z  -0.0
+  kurtosis                                108.1       109.06   +0.89% +- 1.88%  z   +0.5  sd ratio  0.96 z  -0.1
+  backscattered (%)                      0.0135      0.01275   -5.56% +- 8.16%  z   -0.7  sd ratio  0.74 z  -0.9
+  transmitted (%)                             0            0   +0.00% +- 0.00%  z   +0.0
+  vacancies / ion                        8.3406       8.3396   -0.01% +- 0.13%  z   -0.1  sd ratio  1.09 z  +0.4
+  ionization by ion (%)                   99.86       99.861   +0.00% +- 0.00%  z   +0.6  sd ratio  0.56 z  -1.7
+  ionization by recoils (%)             0.02069     0.020684   -0.03% +- 0.21%  z   -0.1  sd ratio  0.99 z  +0.0
+  phonons by ion (%)                   0.042023     0.042016   -0.02% +- 0.02%  z   -1.0  sd ratio  2.20 z  +2.9
+  phonons by recoils (%)                0.11286      0.11285   -0.01% +- 0.10%  z   -0.1  sd ratio  1.09 z  +0.4
+  energy to recoils (%)                 0.09162     0.091611   -0.01% +- 0.16%  z   -0.1  sd ratio  1.05 z  +0.2
+  mean depth of vacancies (A)             84180        84152   -0.03% +- 0.07%  z   -0.5  sd ratio  1.03 z  +0.2
+  profile vacancies                chi2/ndf 0.88 (ndf 79, z -0.7)  worst: 6000 A +2.3, 79500 A +2.1, 31500 A -2.1
+  profile ion ranges               chi2/ndf 1.16 (ndf 80, z 1.0)  worst: 52500 A +2.6, 73500 A +2.4, 111000 A -2.2
+
+he_cr_1000keV_kp  (TRIM runs 10, AMCSET seeds 20)
+  mean projected range (A)                16250        16248   -0.01% +- 0.01%  z   -1.4  sd ratio  0.84 z  -0.5
+  range straggling (A)                   1216.8       1218.7   +0.15% +- 0.20%  z   +0.7  sd ratio  1.22 z  +0.8
+  lateral range (A)                      1439.3       1439.8   +0.04% +- 0.11%  z   +0.3  sd ratio  0.98 z  -0.0
+  radial range (A)                       2263.5       2261.6   -0.08% +- 0.07%  z   -1.1  sd ratio  1.21 z  +0.7
+  skewness                              -2.5109      -2.5023   +0.34% +- 1.21%  z   +0.3  sd ratio  1.19 z  +0.7
+  kurtosis                               18.063       17.869   -1.08% +- 2.21%  z   -0.5  sd ratio  1.24 z  +0.8
+  backscattered (%)                    0.024306       0.0175  -28.00% +- 7.14%  z   -3.5 <--
+  transmitted (%)                             0            0   +0.00% +- 0.00%  z   +0.0
+  vacancies / ion                         70.31        70.26   -0.07% +- 0.08%  z   -0.9  sd ratio  0.86 z  -0.4
+  ionization by ion (%)                  99.041       99.044   +0.00% +- 0.00%  z   +2.3  sd ratio  0.91 z  -0.3
+  ionization by recoils (%)             0.16542      0.16499   -0.26% +- 0.14%  z   -1.9  sd ratio  0.80 z  -0.7
+  phonons by ion (%)                    0.14745      0.14748   +0.02% +- 0.02%  z   +1.0  sd ratio  1.12 z  +0.5
+  phonons by recoils (%)                0.78763      0.78713   -0.06% +- 0.07%  z   -0.9  sd ratio  0.80 z  -0.7
+  energy to recoils (%)                 0.80569      0.80473   -0.12% +- 0.10%  z   -1.2  sd ratio  0.81 z  -0.6
+  mean depth of vacancies (A)             13956        13972   +0.12% +- 0.04%  z   +3.1  sd ratio  0.90 z  -0.3 <--
+  profile vacancies                chi2/ndf 1.72 (ndf 40, z 2.7)  worst: 1000 A -4.0, 500 A -2.9, 11500 A +2.3
+  profile ion ranges               chi2/ndf 1.04 (ndf 40, z 0.3)  worst: 1500 A -2.7, 8000 A -1.9, 17500 A -1.7
+
+he_fe_100keV_kp  (TRIM runs 10, AMCSET seeds 20)
+  mean projected range (A)               3016.6       3015.8   -0.03% +- 0.03%  z   -0.9  sd ratio  0.87 z  -0.4
+  range straggling (A)                   796.09       796.82   +0.09% +- 0.14%  z   +0.7  sd ratio  0.80 z  -0.7
+  lateral range (A)                      833.61       831.38   -0.27% +- 0.09%  z   -2.8  sd ratio  1.27 z  +0.9
+  radial range (A)                         1308       1306.4   -0.12% +- 0.06%  z   -1.8  sd ratio  0.95 z  -0.1
+  skewness                             -0.69531     -0.69979   -0.64% +- 0.52%  z   -1.2  sd ratio  0.69 z  -1.1
+  kurtosis                               3.5468       3.5653   +0.52% +- 0.29%  z   +1.7  sd ratio  0.77 z  -0.8
+  backscattered (%)                      0.8331      0.85518   +2.65% +- 1.36%  z   +1.9  sd ratio  0.62 z  -1.5
+  transmitted (%)                             0            0   +0.00% +- 0.00%  z   +0.0
+  vacancies / ion                        52.068       52.104   +0.07% +- 0.05%  z   +1.3  sd ratio  1.08 z  +0.3
+  ionization by ion (%)                  92.885       92.876   -0.01% +- 0.01%  z   -1.6  sd ratio  1.11 z  +0.4
+  ionization by recoils (%)               1.095       1.0962   +0.11% +- 0.08%  z   +1.4  sd ratio  1.04 z  +0.2
+  phonons by ion (%)                      1.134       1.1334   -0.05% +- 0.02%  z   -2.6  sd ratio  0.72 z  -1.0
+  phonons by recoils (%)                 5.8324       5.8358   +0.06% +- 0.04%  z   +1.3  sd ratio  1.04 z  +0.2
+  energy to recoils (%)                  5.7943       5.7994   +0.09% +- 0.06%  z   +1.4  sd ratio  1.05 z  +0.2
+  mean depth of vacancies (A)            2397.5       2396.9   -0.03% +- 0.04%  z   -0.6  sd ratio  1.40 z  +1.3
+  profile vacancies                chi2/ndf 1.57 (ndf 96, z 3.4)  worst: 300 A -4.0, 420 A +3.5, 60 A -3.3
+  profile ion ranges               chi2/ndf 0.93 (ndf 96, z -0.5)  worst: 1200 A -2.5, 4980 A +2.1, 240 A +2.1
+
+he_w_1000keV_fc  (TRIM runs 10, AMCSET seeds 20)
+  mean projected range (A)                13707        13714   +0.05% +- 0.04%  z   +1.3  sd ratio  1.05 z  +0.2
+  range straggling (A)                   1965.5       1964.2   -0.07% +- 0.42%  z   -0.2  sd ratio  1.31 z  +1.0
+  lateral range (A)                      2298.4       2293.6   -0.21% +- 0.24%  z   -0.9  sd ratio  0.99 z  +0.0
+  radial range (A)                       3612.7       3601.2   -0.32% +- 0.15%  z   -2.1  sd ratio  1.28 z  +0.9
+  skewness                              -1.6745      -1.6892   -0.87% +- 1.03%  z   -0.8  sd ratio  0.97 z  -0.0
+  kurtosis                               8.0298       8.1157   +1.07% +- 1.28%  z   +0.8  sd ratio  0.77 z  -0.8
+  backscattered (%)                     0.17542      0.17042   -2.85% +- 6.12%  z   -0.5  sd ratio  1.15 z  +0.6
+  transmitted (%)                             0            0   +0.00% +- 0.00%  z   +0.0
+  vacancies / ion                        151.59       151.42   -0.11% +- 0.13%  z   -0.8  sd ratio  1.01 z  +0.1
+  vacancies / ion (header)                151.5       151.35   -0.10% +- 0.15%  z   -0.7  sd ratio  0.90 z  -0.3
+  displacements / ion (header)              168        167.8   -0.12% +- 0.15%  z   -0.8  sd ratio  1.08 z  +0.3
+  replacements / ion                     16.423       16.398   -0.15% +- 0.13%  z   -1.1  sd ratio  0.74 z  -0.9
+  sputtering yield (atoms/ion)          0.00115       0.0008  -30.43% +-16.67%  z   -1.8  sd ratio  2.79 z  +3.7
+  ionization by ion (%)                  98.967       98.973   +0.01% +- 0.00%  z   +1.5  sd ratio  1.30 z  +1.0
+  ionization by recoils (%)             0.25118      0.25077   -0.16% +- 0.15%  z   -1.0  sd ratio  1.07 z  +0.3
+  phonons by ion (%)                    0.17555      0.17558   +0.01% +- 0.02%  z   +0.6  sd ratio  0.71 z  -1.1
+  phonons by recoils (%)                0.80068      0.79986   -0.10% +- 0.10%  z   -1.0  sd ratio  1.03 z  +0.2
+  energy to recoils (%)                 0.80622      0.80507   -0.14% +- 0.15%  z   -1.0  sd ratio  1.04 z  +0.2
+  mean depth of vacancies (A)             11382        11388   +0.05% +- 0.08%  z   +0.6  sd ratio  1.02 z  +0.1
+  profile vacancies                chi2/ndf 1.79 (ndf 38, z 2.9)  worst: 500 A -3.2, 4000 A +2.5, 11500 A -2.4
+  profile ion ranges               chi2/ndf 1.18 (ndf 38, z 0.8)  worst: 14000 A +2.5, 11500 A -2.0, 3000 A -2.0
+
+he_w_1000keV_kp  (TRIM runs 10, AMCSET seeds 20)
+  mean projected range (A)                13720        13718   -0.02% +- 0.03%  z   -0.7  sd ratio  1.29 z  +1.0
+  range straggling (A)                     1951       1955.1   +0.21% +- 0.20%  z   +1.1  sd ratio  0.86 z  -0.4
+  lateral range (A)                      2268.3       2267.8   -0.02% +- 0.11%  z   -0.2  sd ratio  0.84 z  -0.5
+  radial range (A)                       3562.4       3562.4   +0.00% +- 0.09%  z   +0.0  sd ratio  0.93 z  -0.2
+  skewness                              -1.6835      -1.6986   -0.90% +- 0.53%  z   -1.6  sd ratio  0.60 z  -1.5
+  kurtosis                               8.0909       8.1862   +1.18% +- 0.69%  z   +1.7  sd ratio  0.73 z  -1.0
+  backscattered (%)                     0.16062      0.16406   +2.14% +- 3.61%  z   +0.6  sd ratio  1.26 z  +0.9
+  transmitted (%)                             0            0   +0.00% +- 0.00%  z   +0.0
+  vacancies / ion                        75.032       75.078   +0.06% +- 0.07%  z   +0.9  sd ratio  1.41 z  +1.3
+  ionization by ion (%)                  98.995       98.992   -0.00% +- 0.00%  z   -1.3  sd ratio  1.01 z  +0.1
+  ionization by recoils (%)              0.1212      0.12133   +0.10% +- 0.10%  z   +1.0  sd ratio  1.34 z  +1.1
+  phonons by ion (%)                    0.15488      0.15488   +0.00% +- 0.01%  z   +0.0  sd ratio  1.14 z  +0.5
+  phonons by recoils (%)                0.83803      0.83852   +0.06% +- 0.06%  z   +1.0  sd ratio  1.37 z  +1.2
+  energy to recoils (%)                 0.80445      0.80506   +0.08% +- 0.08%  z   +1.0  sd ratio  1.38 z  +1.2
+  mean depth of vacancies (A)             11425        11424   -0.01% +- 0.04%  z   -0.3  sd ratio  1.23 z  +0.8
+  profile vacancies                chi2/ndf 1.19 (ndf 38, z 0.8)  worst: 500 A +2.6, 11000 A -2.5, 3000 A -2.5
+  profile ion ranges               chi2/ndf 0.69 (ndf 38, z -1.4)  worst: 13000 A +1.8, 11000 A +1.6, 4000 A +1.5
+
+he_zr_1000keV_kp  (TRIM runs 10, AMCSET seeds 20)
+  mean projected range (A)                21458        21458   +0.00% +- 0.02%  z   +0.1  sd ratio  0.63 z  -1.4
+  range straggling (A)                   2039.5       2047.7   +0.40% +- 0.29%  z   +1.4  sd ratio  0.98 z  -0.0
+  lateral range (A)                      2393.6       2390.1   -0.15% +- 0.11%  z   -1.3  sd ratio  0.78 z  -0.8
+  radial range (A)                       3755.6       3752.2   -0.09% +- 0.08%  z   -1.1  sd ratio  0.68 z  -1.2
+  skewness                              -2.1894      -2.2207   -1.43% +- 0.81%  z   -1.7  sd ratio  1.61 z  +1.8
+  kurtosis                               13.271       13.513   +1.82% +- 1.26%  z   +1.4  sd ratio  1.70 z  +2.0
+  backscattered (%)                    0.046974     0.046447   -1.12% +- 6.12%  z   -0.2  sd ratio  0.78 z  -0.8
+  transmitted (%)                             0            0   +0.00% +- 0.00%  z   +0.0
+  vacancies / ion                         62.19       62.257   +0.11% +- 0.09%  z   +1.2  sd ratio  0.72 z  -1.0
+  ionization by ion (%)                  99.169       99.169   -0.00% +- 0.00%  z   -0.1  sd ratio  0.96 z  -0.1
+  ionization by recoils (%)             0.12293      0.12316   +0.19% +- 0.14%  z   +1.3  sd ratio  0.70 z  -1.1
+  phonons by ion (%)                    0.13037      0.13037   +0.01% +- 0.01%  z   +0.4  sd ratio  1.00 z  +0.1
+  phonons by recoils (%)                0.69612      0.69682   +0.10% +- 0.08%  z   +1.3  sd ratio  0.70 z  -1.1
+  energy to recoils (%)                 0.68878       0.6897   +0.13% +- 0.10%  z   +1.3  sd ratio  0.71 z  -1.1
+  mean depth of vacancies (A)             18023        18017   -0.03% +- 0.04%  z   -0.8  sd ratio  0.93 z  -0.2
+  profile vacancies                chi2/ndf 0.92 (ndf 55, z -0.4)  worst: 8000 A +2.6, 9000 A +2.2, 4500 A +2.1
+  profile ion ranges               chi2/ndf 0.90 (ndf 54, z -0.5)  worst: 24500 A +2.0, 23500 A -2.0, 13500 A +2.0
+
+nb_nb_1000keV_kp  (TRIM runs 10, AMCSET seeds 20)
+  mean projected range (A)               2218.7         2217   -0.08% +- 0.08%  z   -0.9  sd ratio  1.19 z  +0.7
+  range straggling (A)                   859.67       859.45   -0.03% +- 0.14%  z   -0.2  sd ratio  1.43 z  +1.3
+  lateral range (A)                      612.13       612.92   +0.13% +- 0.20%  z   +0.6  sd ratio  1.02 z  +0.1
+  radial range (A)                       962.83        962.6   -0.02% +- 0.13%  z   -0.2  sd ratio  1.00 z  +0.1
+  skewness                              0.02613     0.026896   +2.93% +-13.36%  z   +0.2  sd ratio  1.76 z  +2.1
+  kurtosis                                2.649       2.6456   -0.13% +- 0.20%  z   -0.6  sd ratio  0.93 z  -0.2
+  backscattered (%)                     0.11273      0.10758   -4.57% +- 6.69%  z   -0.7  sd ratio  1.04 z  +0.2
+  transmitted (%)                             0            0   +0.00% +- 0.00%  z   +0.0
+  vacancies / ion                        5142.4         5143   +0.01% +- 0.01%  z   +0.8  sd ratio  1.44 z  +1.4
+  ionization by ion (%)                  26.507       26.494   -0.05% +- 0.07%  z   -0.7  sd ratio  1.14 z  +0.5
+  ionization by recoils (%)              21.979       21.986   +0.03% +- 0.05%  z   +0.5  sd ratio  0.95 z  -0.1
+  phonons by ion (%)                    0.24254      0.24244   -0.04% +- 0.07%  z   -0.6  sd ratio  1.07 z  +0.3
+  phonons by recoils (%)                 51.507       51.513   +0.01% +- 0.01%  z   +0.8  sd ratio  1.45 z  +1.4
+  energy to recoils (%)                  73.244       73.257   +0.02% +- 0.02%  z   +0.7  sd ratio  1.16 z  +0.6
+  mean depth of vacancies (A)            1551.5       1550.4   -0.07% +- 0.08%  z   -0.8  sd ratio  1.29 z  +1.0
+  profile vacancies                chi2/ndf 1.49 (ndf 38, z 1.9)  worst: 2400 A -3.1, 750 A +2.3, 1050 A +2.0
+  profile ion ranges               chi2/ndf 0.84 (ndf 38, z -0.7)  worst: 5400 A +2.4, 2700 A -2.3, 4050 A -1.6
+
+ni_he_ni_100keV_kp  (TRIM runs 10, AMCSET seeds 20)
+  mean projected range (A)               2921.7       2922.6   +0.03% +- 0.04%  z   +0.8  sd ratio  0.61 z  -1.5
+  range straggling (A)                   816.73       816.08   -0.08% +- 0.09%  z   -0.8  sd ratio  0.84 z  -0.5
+  lateral range (A)                      855.27       855.63   +0.04% +- 0.12%  z   +0.4  sd ratio  0.84 z  -0.5
+  radial range (A)                       1344.4         1345   +0.04% +- 0.07%  z   +0.6  sd ratio  1.21 z  +0.7
+  skewness                             -0.62993     -0.63506   -0.81% +- 0.31%  z   -2.5  sd ratio  1.40 z  +1.3
+  kurtosis                               3.3507       3.3689   +0.54% +- 0.16%  z   +3.0  sd ratio  1.12 z  +0.5 <--
+  backscattered (%)                      1.0641       1.0659   +0.17% +- 1.46%  z   +0.1  sd ratio  0.77 z  -0.8
+  transmitted (%)                             0            0   +0.00% +- 0.00%  z   +0.0
+  vacancies / ion                        58.501        58.47   -0.05% +- 0.05%  z   -1.1  sd ratio  1.15 z  +0.6
+  ionization by ion (%)                   91.99       91.988   -0.00% +- 0.01%  z   -0.3  sd ratio  1.00 z  +0.1
+  ionization by recoils (%)               1.225       1.2245   -0.04% +- 0.07%  z   -0.5  sd ratio  1.01 z  +0.1
+  phonons by ion (%)                     1.2454       1.2453   -0.01% +- 0.02%  z   -0.4  sd ratio  0.86 z  -0.4
+  phonons by recoils (%)                 6.5339       6.5309   -0.05% +- 0.04%  z   -1.1  sd ratio  1.07 z  +0.3
+  energy to recoils (%)                  6.5144        6.511   -0.05% +- 0.05%  z   -0.9  sd ratio  1.05 z  +0.2
+  mean depth of vacancies (A)            2333.3       2332.5   -0.04% +- 0.03%  z   -1.0  sd ratio  0.99 z  +0.0
+  profile vacancies                chi2/ndf 1.37 (ndf 95, z 2.3)  worst: 780 A -4.0, 1860 A -3.2, 1020 A +3.0
+  profile ion ranges               chi2/ndf 1.46 (ndf 96, z 2.9)  worst: 540 A -3.1, 900 A +2.8, 2760 A +2.5
+
+opt_he_fe_2keV_fc  (TRIM runs 10, AMCSET seeds 20)
+  mean projected range (A)                118.5        118.4   -0.09% +- 0.08%  z   -1.2  sd ratio  0.82 z  -0.6
+  range straggling (A)                   64.441       64.493   +0.08% +- 0.08%  z   +1.0  sd ratio  1.30 z  +1.0
+  lateral range (A)                      70.172       70.102   -0.10% +- 0.10%  z   -1.0  sd ratio  0.82 z  -0.6
+  radial range (A)                       110.16       110.13   -0.03% +- 0.06%  z   -0.4  sd ratio  1.05 z  +0.2
+  skewness                              0.50044      0.50384   +0.68% +- 0.48%  z   +1.4  sd ratio  1.11 z  +0.4
+  kurtosis                               2.8316       2.8344   +0.10% +- 0.22%  z   +0.4  sd ratio  0.89 z  -0.3
+  backscattered (%)                      23.722       23.604   -0.50% +- 0.20%  z   -2.3  sd ratio  1.07 z  +0.3
+  transmitted (%)                     0.0049091    0.0047273   -3.70% +-13.53%  z   -0.3
+  vacancies / ion                        9.1055       9.1076   +0.02% +- 0.05%  z   +0.5  sd ratio  0.87 z  -0.4
+  replacements / ion                    0.46124      0.46074   -0.11% +- 0.19%  z   -0.6  sd ratio  0.64 z  -1.4
+  sputtering yield (atoms/ion)          0.20111      0.20119   +0.03% +- 0.31%  z   +0.1  sd ratio  0.79 z  -0.7
+  ionization by ion (%)                  49.988       49.999   +0.02% +- 0.03%  z   +0.8  sd ratio  1.51 z  +1.5
+  ionization by recoils (%)              4.1584       4.1564   -0.05% +- 0.05%  z   -0.9  sd ratio  1.00 z  +0.1
+  phonons by ion (%)                     17.089       17.095   +0.04% +- 0.04%  z   +0.8  sd ratio  1.05 z  +0.2
+  phonons by recoils (%)                 33.097       33.106   +0.03% +- 0.05%  z   +0.5  sd ratio  0.79 z  -0.7
+  energy to recoils (%)                  23.477       23.489   +0.05% +- 0.05%  z   +1.1  sd ratio  0.83 z  -0.5
+  mean depth of vacancies (A)             80.34       80.321   -0.02% +- 0.06%  z   -0.4  sd ratio  0.50 z  -2.1
+  profile vacancies                chi2/ndf 0.92 (ndf 100, z -0.5)  worst: 52 A +3.1, 12 A -2.2, 8 A -2.1
+  profile ion ranges               chi2/ndf 1.44 (ndf 100, z 2.8)  worst: 152 A -2.9, 80 A +2.9, 112 A -2.7
+
+opt_xe_uo2_1000keV_fc  (TRIM runs 10, AMCSET seeds 20)
+  mean projected range (A)               1707.5       1708.8   +0.07% +- 0.18%  z   +0.4  sd ratio  1.11 z  +0.4
+  range straggling (A)                   757.24       757.29   +0.01% +- 0.28%  z   +0.0  sd ratio  1.01 z  +0.1
+  lateral range (A)                      561.91       564.35   +0.43% +- 0.33%  z   +1.3  sd ratio  1.11 z  +0.4
+  radial range (A)                       882.64       885.41   +0.31% +- 0.30%  z   +1.0  sd ratio  1.28 z  +0.9
+  skewness                              0.16419      0.14443  -12.04% +- 5.33%  z   -2.1  sd ratio  1.60 z  +1.7
+  kurtosis                               2.6703       2.6374   -1.23% +- 0.54%  z   -2.2  sd ratio  1.46 z  +1.4
+  backscattered (%)                       1.219       1.1892   -2.44% +- 3.74%  z   -0.6  sd ratio  0.66 z  -1.3
+  transmitted (%)                             0            0   +0.00% +- 0.00%  z   +0.0
+  vacancies / ion                        6710.7         6704   -0.10% +- 0.05%  z   -2.0  sd ratio  0.42 z  -2.5
+  vacancies / ion (header)               6735.3       6728.6   -0.10% +- 0.05%  z   -2.0  sd ratio  0.44 z  -2.4
+  displacements / ion (header)           7009.8       7003.1   -0.10% +- 0.05%  z   -2.0  sd ratio  0.42 z  -2.5
+  replacements / ion                     274.57       274.36   -0.08% +- 0.06%  z   -1.2  sd ratio  0.47 z  -2.2
+  sputtering yield (atoms/ion)           11.626        11.83   +1.75% +- 1.31%  z   +1.3  sd ratio  0.68 z  -1.2
+  ionization by ion (%)                  16.034       16.057   +0.14% +- 0.14%  z   +1.0  sd ratio  0.82 z  -0.6
+  ionization by recoils (%)              35.915       35.906   -0.02% +- 0.07%  z   -0.4  sd ratio  0.77 z  -0.8
+  phonons by ion (%)                    0.33805       0.3387   +0.19% +- 0.13%  z   +1.5  sd ratio  0.66 z  -1.3
+  phonons by recoils (%)                 46.063       46.019   -0.10% +- 0.05%  z   -2.0  sd ratio  0.40 z  -2.7
+  energy to recoils (%)                  83.476       83.457   -0.02% +- 0.03%  z   -0.8  sd ratio  0.86 z  -0.4
+  mean depth of vacancies (A)            1261.3       1262.7   +0.11% +- 0.14%  z   +0.8  sd ratio  1.17 z  +0.6
+  profile vacancies                chi2/ndf 0.80 (ndf 100, z -1.5)  worst: 780 A -3.1, 720 A -3.0, 840 A -2.3
+  profile ion ranges               chi2/ndf 1.15 (ndf 84, z 1.0)  worst: 3240 A +3.4, 4260 A -2.8, 1080 A -2.5

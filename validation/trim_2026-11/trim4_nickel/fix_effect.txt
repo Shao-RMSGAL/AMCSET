@@ -1,0 +1,46 @@
+Ni-ion batch (results/trim4): TRIM.exe, AMCSET as TRIM, AMCSET with physics.stopping_corrections.nickel_ions
+case                 quantity                         TRIM     AMCSET      z        fix  fix/TRIM
+co_fe_5000keV_kp     mean projected range (A)        13900      13955    1.7      13955     1.004
+co_fe_5000keV_kp     range straggling (A)             2428     2427.8   -0.0     2427.8     1.000
+co_fe_5000keV_kp     vacancies / ion                8597.6     8577.9   -1.0     8577.9     0.998
+co_fe_5000keV_kp     ionization by ion (%)          72.487      72.67    2.0      72.67     1.003
+cu_fe_5000keV_kp     mean projected range (A)        13460      13507    1.4      13507     1.004
+cu_fe_5000keV_kp     range straggling (A)             2411     2429.2    0.5     2429.2     1.008
+cu_fe_5000keV_kp     vacancies / ion                9447.5     9396.3   -2.2     9396.3     0.995
+cu_fe_5000keV_kp     ionization by ion (%)          69.545      69.79    2.3      69.79     1.004
+ni_fe_1000keV_kp     mean projected range (A)         3468     3445.1   -1.4     3373.8     0.973
+ni_fe_1000keV_kp     range straggling (A)             1124     1132.3    0.7     1096.3     0.975
+ni_fe_1000keV_kp     vacancies / ion                  4435     4438.3    0.4     4338.1     0.978
+ni_fe_1000keV_kp     ionization by ion (%)          33.866     33.693   -1.1     35.214     1.040
+ni_fe_11500keV_kp    mean projected range (A)        28400      28500    1.5      22371     0.788
+ni_fe_11500keV_kp    range straggling (A)             3811     3805.7   -0.1     2745.5     0.720
+ni_fe_11500keV_kp    vacancies / ion                 12106      12056   -1.6      10127     0.837
+ni_fe_11500keV_kp    ionization by ion (%)          82.575     82.705    1.6     85.625     1.037
+ni_fe_3000keV_kp     mean projected range (A)        10930      10891   -1.3     9231.6     0.845
+ni_fe_3000keV_kp     range straggling (A)             2435     2463.5    0.8     2016.6     0.828
+ni_fe_3000keV_kp     vacancies / ion                8271.4       8273    0.1     7415.5     0.897
+ni_fe_3000keV_kp     ionization by ion (%)          56.603     56.464   -1.3     61.249     1.082
+ni_fe_5000keV_fc     mean projected range (A)        17090      17282    1.2      13508     0.790
+ni_fe_5000keV_fc     range straggling (A)             3298       3161   -1.6     2360.1     0.716
+ni_fe_5000keV_fc     vacancies / ion                 21315      20987   -2.1      17861     0.838
+ni_fe_5000keV_fc     ionization by ion (%)          66.459     67.358    2.4     72.482     1.091
+ni_fe_5000keV_kp     mean projected range (A)        17130      17289    2.8      13508     0.789
+ni_fe_5000keV_kp     range straggling (A)             3238     3199.8   -0.8     2376.3     0.734
+ni_fe_5000keV_kp     vacancies / ion                 10204      10137   -2.5       8650     0.848
+ni_fe_5000keV_kp     ionization by ion (%)          66.823     67.289    3.4     72.392     1.083
+ni_mo_5000keV_kp     mean projected range (A)        14910      14944    0.8      11723     0.786
+ni_mo_5000keV_kp     range straggling (A)             3365     3292.7   -1.4     2481.6     0.737
+ni_mo_5000keV_kp     vacancies / ion                 10560      10543   -0.6     8935.3     0.846
+ni_mo_5000keV_kp     ionization by ion (%)          68.844     69.002    1.5     73.925     1.074
+ni_ni_2000keV_kp     mean projected range (A)         6536     6557.2    1.1     6049.8     0.926
+ni_ni_2000keV_kp     range straggling (A)             1845       1812   -1.3     1637.8     0.888
+ni_ni_2000keV_kp     vacancies / ion                7210.1     7191.4   -1.7     6774.4     0.940
+ni_ni_2000keV_kp     ionization by ion (%)          44.401       44.7    2.5     48.062     1.082
+ni_ni_5000keV_kp     mean projected range (A)        16010      15992   -0.5      12574     0.785
+ni_ni_5000keV_kp     range straggling (A)             3088     3146.4    1.2     2353.1     0.762
+ni_ni_5000keV_kp     vacancies / ion                 10994      10986   -0.4     9395.2     0.855
+ni_ni_5000keV_kp     ionization by ion (%)          64.891       64.8   -1.0     70.206     1.082
+ni_si_3000keV_kp     mean projected range (A)        24980      24981    0.0      21025     0.842
+ni_si_3000keV_kp     range straggling (A)             4082     4148.6    0.9     3393.5     0.831
+ni_si_3000keV_kp     vacancies / ion                  6143     6142.7   -0.0     5518.3     0.898
+ni_si_3000keV_kp     ionization by ion (%)          63.105     63.079   -0.3     67.155     1.064

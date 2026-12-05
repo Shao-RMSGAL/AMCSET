@@ -14,6 +14,7 @@ changing anything here.
 | `trim_in.cpp`, `trim_dat.cpp` | TRIM.IN and TRIM.DAT (and BACKSCAT/TRANSMIT/SPUTTER as particle lists) readers and writers |
 | `single_precision.cpp` | Reproduces TRIM's single-precision accumulation of its count tables (`output.trim_single_precision`) |
 | `trim_export.h`, `trim_export.cpp` | Not TRIM: the trajectory file and the MD event file (`TrimConfig::trajectory_export`, `md_events`): their columns (keep `docs/OUTPUT.md` in step), the per-block rows and the writers. The events themselves are decided in the Transporter (`md_birth`, `md_crossing`, `md_ion_entry`) |
+| `composition.cpp` | Not TRIM: a layer's composition in atomic or weight fractions (`TargetLayer::composition`); `apply_composition` is the one conversion of weight fractions to the atom fractions (`stoichiometry`) every engine uses; `atom_fractions`, `weight_fractions`, `set_composition` |
 | `target_depth.cpp` | Not TRIM: the ions' path-length estimate (`estimate_penetration`, `estimate_deepest`), `TrimConfig::plausibility_warnings` and the automatic target depth (`size_target`: quick fast-math test runs that size the last layer) |
 
 ## Transporter map (trim2013, the default transport)
@@ -25,7 +26,7 @@ changing anything here.
 | 0x44b330 / 0x44b7a0 | `interface_2013` / `edge_2013` | shortening at layer boundaries / the depth window |
 | SELOSS 0x45d4e0 | `electronic_loss_2013` | S(E)·L + uniform straggling; draws a number every call |
 | 0x45f7c0 | `pick_element` | draws a number even for pure elements |
-| Tmagic 0x467600 | `physics::trim_sin2_half_theta` (`common/src/physics/scattering.cpp`) | magic formula; ε > 10 screened Rutherford |
+| Tmagic 0x467600 | `physics::trim2013_magic_sin2_half_theta` (TRIM's loose closest-approach iteration; `common/src/physics/scattering.cpp`) | magic formula; ε > 10 screened Rutherford |
 | DIRCOS 0x45ce40 | `rotate`, `rotate_about_x_2013` | the second is TRIM's struck-atom bug |
 | 0x44bae0 | `kp_2013` | modified Kinchin–Pease with layer-averaged Robinson partition |
 | STARTRECOIL | `start_cascade_2013` | RNG save/restore (0x434e89, 0x438140) |
@@ -61,7 +62,7 @@ the other two transports (`bench.py compare`).
 2. **TRIM bugs are switches.** To make TRIM's behaviour correct, never edit
    it in place: add a `TrimBugs` member (default `true` = as TRIM) and branch
    on `cfg_.bugs.<name>`. Recipe: `docs/HOWTO.md` "Add a TRIM bug switch".
-   The 11 existing switches and their measured effects:
+   The 12 existing switches and their measured effects:
    `docs/SRIM_MODE.md` §7. They belong to the trim2013 transport. The
    crystal transport takes none of TRIM's bugs: the engine runs it with
    `TrimConfig::effective_bugs()` (all corrected) and
@@ -70,8 +71,11 @@ the other two transports (`bench.py compare`).
    never the scenario's.
 3. **Determinism.** Results must not depend on the thread count. Each ion
    uses `make_stream(seed, ion_index, k)` (k = 0 ion, 1 legacy recoils,
-   2+ cascades when `cascade_random_replay` is fixed). Blocks of 16 ions are
-   merged in order. Do not share mutable state between blocks except through
+   2+ cascades when `cascade_random_replay` is fixed; streams 2 and up are
+   mixed apart from 0 and 1, so no cascade gets another ion's stream). The
+   one exception is the debugging aid `AMCSET_DEBUG_TRIM_RNG` (TRIM's one
+   sequence for every ion, `docs/TESTING.md`), which runs on one thread.
+   Blocks of 16 ions are merged in order. Do not share mutable state between blocks except through
    `TrimTallies::add` in `run()`.
 4. **Units.** `Mover` and the model use Boost.Units quantities; some hot
    loops work in Å and eV as doubles (`in_units(...)` at the boundary, the
@@ -118,6 +122,20 @@ the other two transports (`bench.py compare`).
   stretch into the next flight (and places an amorphous layer's next
   partner one monolayer beyond it), so that the path is charged once.
 - TRIM's stop energy is always 1 eV (`final_energy`), not min(Ed, Es, Eb).
+- The collision pairs (`SpeciesLayer::pairs`) of the trim2013 transport
+  carry TRIM's constants (a = 0.5292 × 0.8853 / (Z1^0.23 + Z2^0.23),
+  e² = 14.41 eV·Å; always, no switch), not `physics::CollisionPair`'s CODATA
+  ones; the difference was a 0.15 % deficit in every energy transfer, found
+  by running AMCSET on TRIM's random-number sequence against trimc
+  (docs/VALIDATION.md §2).
+- The trim2013 transport's stopping curves use a cubic spline through the
+  SRIM tables and 250 points per decade (`StoppingCorrections::cubic_tables`);
+  TRIM evaluates its formulas on a 1000-point grid, and straight lines between
+  the tables' points were 0.03 % low near the stopping maximum. The other
+  transports keep linear log-log at 50 per decade.
+- Tallies over a flight go to `deposit()` with the flight's own ends: it keeps
+  the fraction inside the window (TRIM 0x45e0f0). The ion's exit flight is not
+  tallied at all unless `exit_flight_loss_dropped` is fixed.
 - Recoil electronic stopping uses the recoil species' stopping; the
   straggling constants are the ion's (as TRIM).
 - Depth tallies are per bin of the depth window; totals (TDATA header,
@@ -125,5 +143,6 @@ the other two transports (`bench.py compare`).
 - Replacements need the struck atom of the slot below to be displaced and
   of the same species (`recoil_stop_2013`).
 - Not reproduced on purpose: TRIM's single-precision recoil slots and its
-  recoil-stack limit (`docs/TRIM2013_ALGORITHM.md`). The open Xe-gas
-  difference may come from the first.
+  recoil-stack limit (`docs/TRIM2013_ALGORITHM.md`). The Xe-gas means agree
+  with 33 TRIM runs (docs/VALIDATION.md §2.0); TRIM's larger run-to-run
+  scatter there is open.

@@ -1,0 +1,41 @@
+arc/NRT over all primaries: AMCSET quick calculation vs Mitsi et al. 2023 Table 5 (M1)
+2000 ions x 2 seeds per case; +- standard error over seeds
+
+target beam             AMCSET arc/NRT   Mitsi  diff %
+Fe     H 1 MeV          0.7279 +-0.0094  0.7225    0.74
+Fe     He 1 MeV         0.6510 +-0.0041  0.6559   -0.74
+Fe     Al 3 MeV         0.4100 +-0.0011  0.4077    0.57
+Fe     Fe 5 MeV         0.3675 +-0.0004  0.3665    0.28
+Fe     Au 10 MeV        0.3296 +-0.0001  0.3304   -0.23
+Ni     H 1 MeV          0.6305 +-0.0087  0.6302    0.04
+Ni     He 1 MeV         0.5333 +-0.0045  0.5315    0.34
+Ni     Al 3 MeV         0.3017 +-0.0008  0.3028   -0.37
+Ni     Fe 5 MeV         0.2709 +-0.0002  0.2710   -0.02
+Ni     Au 10 MeV        0.2460 +-0.0000  0.2453    0.29
+Cu     H 1 MeV          0.6269 +-0.0091  0.6287   -0.29
+Cu     He 1 MeV         0.5254 +-0.0046  0.5254    0.01
+Cu     Al 3 MeV         0.2614 +-0.0009  0.2611    0.10
+Cu     Fe 5 MeV         0.2217 +-0.0002  0.2220   -0.14
+Cu     Au 10 MeV        0.1882 +-0.0000  0.1887   -0.30
+Pd     H 1 MeV          0.6133 +-0.0124  0.6190   -0.92
+Pd     He 1 MeV         0.5169 +-0.0053  0.5142    0.53
+Pd     Al 3 MeV         0.2338 +-0.0008  0.2328    0.44
+Pd     Fe 5 MeV         0.1941 +-0.0004  0.1934    0.36
+Pd     Au 10 MeV        0.1658 +-0.0001  0.1657    0.10
+W      H 1 MeV          0.7397 +-0.0098  0.7453   -0.76
+W      He 1 MeV         0.6651 +-0.0051  0.6649    0.02
+W      Al 3 MeV         0.3111 +-0.0013  0.3114   -0.10
+W      Fe 5 MeV         0.2307 +-0.0007  0.2305    0.09
+W      Au 10 MeV        0.1686 +-0.0002  0.1682    0.24
+Pt     H 1 MeV          0.5939 +-0.0084  0.5955   -0.27
+Pt     He 1 MeV         0.4726 +-0.0049  0.4684    0.91
+Pt     Al 3 MeV         0.1784 +-0.0007  0.1778    0.37
+Pt     Fe 5 MeV         0.1407 +-0.0003  0.1402    0.33
+Pt     Au 10 MeV        0.1187 +-0.0001  0.1190   -0.28
+
+rms difference 0.43 %, largest -0.92 % (Table 5 values have 3 digits)
+
+Fe into Fe per ion: AMCSET vs Mitsi et al. 2023 Table 4 (M1)
+    keV       NRT     ref       arc     ref
+   78.7     529.5     530     216.6     217
+   5000    7867.0    7870    2891.2    2900

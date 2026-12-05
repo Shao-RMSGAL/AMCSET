@@ -71,7 +71,7 @@ Models (`stopping.model`):
 
 | Model | Description |
 |---|---|
-| `srim` | SRIM-2013 tables (SR Module output for every projectile/target-element pair), interpolated log-log as TRIM does; velocity scaling for other projectile masses; Bragg's rule times the layer's compound correction. Above the table (2 GeV of projectile energy: 2 GeV/u for H, 37 MeV/u for Fe) the curve continues with Bethe-Bloch, scaled to be continuous. |
+| `srim` | SRIM-2013 tables (SR Module output for every projectile/target-element pair). TRIM.exe evaluates its stopping formulas on a 1000-point grid of its own; the trim2013 transport follows that by interpolating the tables (about 25 points per decade) with a natural cubic spline of ln S against ln E and keeping the curve at 250 points per decade, which follows the tables to about 1e-4 (straight lines between the table's points were up to 0.03 % low near the stopping maximum, e.g. 2 MeV He in Fe). The tables themselves carry SR Module's four significant digits: against TRIM's own full-precision values (its STOPPING.sav) they differ by up to about 5e-4 (docs/VALIDATION.md §2.0). The other transports and the native engine interpolate log-log linearly. Velocity scaling for other projectile masses; Bragg's rule times the layer's compound correction. Above the table (2 GeV of projectile energy: 2 GeV/u for H, 37 MeV/u for Fe) the curve continues with Bethe-Bloch, scaled to be continuous. |
 | `builtin` | No data files: Lindhard-Scharff and a Bethe-Bloch form with a low-velocity term joined as S = (S_LS^-4 + S_BB^-4)^(-1/4). Within ~10 % of SRIM for H, ~25 % for He, up to 2x high for slow heavy ions. |
 | `bethe-bloch` | Relativistic Bethe-Bloch with W_max, Barkas-type effective charge z* = Z1(1 - exp(-125 β Z1^(-2/3))) and the Sternheimer-Peierls density effect (high-energy particles, up to 100 GeV). |
 | `lss` | Lindhard-Scharff only (low-energy heavy ions). |
@@ -286,12 +286,16 @@ TRIM.exe sums its count tables (vacancies and knock-ons in VACANCY.txt,
 replacements in NOVAC.txt, stopped ions and atoms in RANGE.txt) in single
 precision, adding 1/(bin width) per event to a VB `Single`. Once a bin's sum
 is large, every addition is rounded to the sum's precision, so the tables
-are off from the true counts by up to about ±1.5 %, depending on the bin
-width and the number of events (+0.6 % for 2000 Fe ions at 2 MeV into Fe,
-−0.2 % at 1 MeV, +1.3 % for W → W at 1 MeV); the totals in the file headers
-are exact. AMCSET's TRIM-format files reproduce this
-(`output.trim_single_precision`, default `true`); its CSV, JSON and Parquet
-tables and `summary.json` hold the exact values.
+are off from the true counts by up to a few percent, depending on the bin
+width and the number of events (in the TRIM runs of December 2026, VACANCY.txt
+summed to 0.6 % above its header for 2 MeV Fe → Fe and 2.8 % below it for
+1 MeV W → W); the totals in the file headers are exact. The weight is a
+`Single` only when the depth window spans a VB Integer: TRIM reads the window
+and the layer widths as Variants, and a whole number above 32767 Å becomes a
+Long, which makes 1/(bin width) a Double (0x44fc10). Windows wider than
+32767 Å, or with fractional widths, get exact tables. AMCSET's TRIM-format
+files reproduce both (`output.trim_single_precision`, default `true`); its
+CSV, JSON and Parquet tables and `summary.json` hold the exact values.
 
 TRIM's definitions are kept where they define a tally, so that numbers can
 be compared directly (e.g. E2RECOIL counts only transfers that displace an
@@ -331,11 +335,12 @@ for the trim2013 transport.
 | `subthreshold_sputter_counted` | A sputtered atom that was set in motion below Ed adds a displacement and a vacancy to the totals (not to the depth tables) (SPUTTER, 0x441ff0) | Not counted | Total vacancies and displacements -9 % (Fe -> Fe 1 keV), -17 % (Ar -> Cu 1 keV), -2.5 % at 10 keV, none at MeV energies |
 | `ion_phonons_counted_twice` | An ion transfer below the stop energy is booked as ion phonons and again as recoil phonons (0x44d4e0, 0x4575e0) | Once | Recoil phonons -0.02 % |
 | `cascade_random_replay` | The random-number state is saved before and restored after every cascade (0x434e89, 0x438140): cascades replay the ion's next numbers and are correlated | One stream per cascade | Totals within statistics (< 1 %); TRIM's run-to-run scatter is larger than independent cascades would give |
-| `zero_energy_defaults_skip_first_atom` | Zero Ed, Es, Eb become 20, 4, 2 eV for target atoms 2..n; the loop (0x44efc0) skips atom 1 | Every atom | Only inputs with zero energies |
+| `zero_energy_defaults_skip_first_atom` | The first target atom's zero Ed becomes 20 eV but its zero Es and Eb stay; atoms 2..n take the first atom's Ed for a zero Ed, and 4 and 2 eV for zero Es and Eb (0x44efc0) | 20, 4 and 2 eV for every atom | Only inputs with zero energies |
 | `integer_layer_z` | The layer's mean Z is rounded at every element, z = CInt(c Z + z) (0x44f8c0) | Stoichiometric mean | Compounds and alloys, below 0.5 % in the cases tried |
 | `exyz_skips_first_step` | EXYZ.txt: the next record after the start is set a step too low (0x434745) | Every crossing written | EXYZ.txt only |
-| `recoil_event_counted_twice` | TRIM.DAT recoils (code 6) count each event twice in RANGE.txt's ion column | Once | That table only |
-| `single_precision_tables` (`output.trim_single_precision`) | VACANCY/NOVAC/RANGE tables summed in single precision | Exact sums | Table totals of long runs up to +-1.5 %; TRIM-format tables only |
+| `recoil_event_counted_twice` | A TRIM.DAT recoil (code 6) with the ion's Z gets the first species with that Z (0x449330), the ion's: no Ed, Eb or Es, the ion's mass and stopping, its vacancy in VACANCY.txt's knock-on column, its stop in RANGE.txt's ion column (with the event's start: twice), no replacement by it | A target atom like any other | Fe recoils in Fe with an Fe ion: one vacancy per event moves from the knock-on to the vacancy column; replacements about +0.5 %; RANGE.txt's ion column halved |
+| `exit_flight_loss_dropped` | The flight that takes the ion out of the target (backscattered or transmitted) loses its electronic energy, but IONCYCLE (0x433fd0) ends the ion before the flight's tally (0x44d4e0): the loss is booked nowhere | The part of the flight inside the target is booked as ionization by the ion | Ionization by the ion higher where many ions leave (+2 % for 1 keV Ar into Cu at 75°) |
+| `single_precision_tables` (`output.trim_single_precision`) | VACANCY/NOVAC/RANGE tables summed in single precision (windows up to 32767 Å) | Exact sums | Table totals of long runs up to a few percent; TRIM-format tables only |
 
 The effects are AMCSET runs with that one correction against runs with
 none (three seeds of 200-5000 ions each, the inputs of the TRIM validation
@@ -344,6 +349,14 @@ correction, Fe -> Fe at 1 keV has 12 % fewer vacancies and 15 % less recoil
 phonon energy, and Ar -> Cu at 1 keV 19 % fewer vacancies and 23 % less
 sputtering; at 1 MeV the vacancies change by -3 % and the replacements by
 -13 %.
+
+Reproduced without a switch, because the alternative is no physical
+improvement: TRIM's collision constants (a = 0.5292 × 0.8853 /
+(Z1^0.23 + Z2^0.23), e² = 14.41 eV·Å, 0x44f8c0; CODATA's change every
+transfer by 0.13–0.17 %, far less than the uncertainty of the universal
+potential) and Tmagic's loose closest-approach iteration (0x467600; stops at
+|ΔR/R| < 0.0003, 0.01–0.07 % on transfers of 100–1000 eV, far below the
+magic formula's own accuracy).
 
 Not reproduced: TRIM keeps its recoil slots in single precision; AMCSET
 keeps double precision (the difference is far below the statistics in

@@ -30,6 +30,8 @@ routines below were read from disassembly turned into pseudo-code.
 | `RECSTOPDATA` | 0x457970 | A recoil that stops |
 | Displacement / replacement / discard | 0x458b90 / 0x459140 / 0x459b70 | Recoil bookkeeping |
 | Ion energy tallies | 0x44d4e0 | Ionization, E2RECOIL and ion phonons over a flight |
+| Flight's depth bins | 0x45e0f0 | The fraction of a flight inside the depth window, spread over the bins it crosses |
+| Run constants | 0x44fc10 | Beam angle, depth window, bin width and the table weight 1/(bin width) |
 
 Energies are in eV, lengths in Angstrom. `L0 = N^(-1/3)` is the monolayer
 spacing of a layer with atomic density N.
@@ -37,11 +39,18 @@ spacing of a layer with atomic density N.
 ## Constants and layer averages (0x44f8c0)
 
 * Layer mean mass M2 = sum c_j M_j (stoichiometric fractions c_j).
+* Atom density N = rho x 0.6022 / M2 atoms per A^3 (rho in g/cm^3, a VB
+  Single; 2.3e-5 below rho / (M2 u) with CODATA's u).
 * Layer atomic number: an integer, accumulated as z = CInt(c_j Z_j + z) over
   the elements (VB rounding at every step).
 * Screening lengths: a = 0.5292 x 0.8853 / (Z1^0.23 + Z2^0.23) for every pair
   and for the ion on the layer (with the integer layer Z). Reduced energy
   factors use e^2 = 14.41 eV A for pairs and 14.4 eV A for the layer.
+  AMCSET up to 1.1.0 computed the pairs with CODATA constants (0.8854 a0,
+  e^2 = 14.39965 eV A): reduced energies 0.08 % higher than TRIM's, and
+  every collision 0.13-0.17 % less energy. The trim2013 transport now uses
+  TRIM's constants (CODATA's are no physical improvement at this level, so
+  there is no switch).
 * Only the ZBL universal potential is used. No executable of SRIM-2013 reads
   `POTCOEF03.DAT`.
 * Robinson partition for the quick calculation, with the layer's integer Z
@@ -87,18 +96,38 @@ or k_low E when that is smaller (k_low = sqrt(38.4 N (Z1 + Z2)^(8/3) /
    The distance of closest approach starts from R = -2.7 ln(eps b) (taken
    again from that R, and kept only if larger than b; otherwise R = b) and
    takes at most 14 Newton steps, stopping when |dR/R| < 0.0003; R is
-   limited to 200 screening lengths before each step. AMCSET's
-   closest_approach converges fully (Newton with a bisection guard); for
-   the impact parameters TRIM uses the two agree.
+   limited to 200 screening lengths before each step. The potential and
+   its slope in the magic formula are those of the iterate before the last
+   step (computed at the top of the loop), and C3 is 0.0071222. For Fe on
+   Fe at 500 keV this makes transfers of 100-1000 eV (large impact
+   parameters) 0.01-0.07 % larger than the fully converged formula;
+   transfers of several keV are the same, far below the magic formula's own
+   accuracy. The trim2013 transport reproduces it
+   (`physics::trim2013_magic_sin2_half_theta`; no switch).
 5. Tallies over the whole flight (0x44d4e0): ionization; E2RECOIL if T >= Ed,
-   ion phonons if T < Ed.
+   ion phonons if T < Ed. A flight that crosses the edge of the depth window
+   books only its fraction inside the window (0x45e0f0). A flight that takes
+   the ion out of the target (x < 0 or beyond the last layer) ends the ion
+   before this tally, so its electronic loss is booked nowhere (TrimBugs
+   `exit_flight_loss_dropped`).
 6. T below the stop energy: also booked as recoil phonons (counted twice).
 7. Quick mode: Kinchin-Pease with the layer constants; one vacancy if the
    damage energy is at least Ed, 0.8 E_d/(2 Ed) above 2.5 Ed.
 8. Full cascades (STARTRECOIL): the primary takes recoil slot 1 at the ion's
    position. Its direction is turned from the ion's direction after the
-   collision. If T > Ed it is displaced with energy T - Eb; otherwise the slot
-   keeps the energy it had at the end of the previous cascade.
+   collision. If T > Ed it is displaced with energy T - Eb, and inside the
+   window its Eb comes off E2RECOIL at its depth (as in quick mode);
+   otherwise the slot keeps the energy it had at the end of the previous
+   cascade.
+9. TRIM.DAT recoils (codes 6, 7; 0x449330) get the first species with their
+   atomic number, and the ion is species 1: an atom with the ion's Z is
+   taken as the ion, which has no Ed, Eb or Es (they are set for the target
+   atoms only), the ion's mass and stopping, books its vacancy in row 1
+   (VACANCY.txt's knock-on column) and its stop in RANGE.txt's ion column,
+   and never makes a replacement (the atoms it strikes are another species).
+10. Zero energies (0x44efc0): the first target atom's Ed <= 0 becomes 20 eV,
+   its Es and Eb are kept; atoms 2..n take the first atom's Ed for Ed <= 0,
+   4 eV for Es <= 0 and 2 eV for Eb <= 0.
 
 ## Recoils (RECOILLOOP, NEXTRECOIL)
 
@@ -121,6 +150,9 @@ or k_low E when that is smaller (k_low = sqrt(38.4 N (Z1 + Z2)^(8/3) /
   x = 1e-4 A. The sputtered energy tally is E - Es, but SPUTTER.txt lists E
   (the file says "SBE is NOT subtracted") and the direction cosines inside
   the surface, limited to +-0.9999999.
+* A step moves the atom by L0 of the layer it was in (0x435bad); the
+  electronic loss of the step is charged over that same L0 with the stopping
+  of the layer at the new position.
 * Electronic loss over L0 at the energy before the collision; the collision
   also uses that energy, and the mover keeps max(0, E - T - DEE) (0x436de5).
   T + DEE can exceed E for slow atoms; TRIM still books all of DEE as
@@ -130,9 +162,9 @@ or k_low E when that is smaller (k_low = sqrt(38.4 N (Z1 + Z2)^(8/3) /
   turned by DIRCOS from its own direction. The struck atom is turned by a
   second DIRCOS call whose sin x argument is the constant 0, which selects
   DIRCOS's branch for a direction along the x axis: the struck atom leaves
-  along (cx cos t, -sin t cos phi, -sin t sin phi), normalised, where cx is
-  the mover's x cosine before the collision, t the recoil angle and phi the
-  azimuth. Only the mover's x cosine enters: the struck atom's transverse
+  along (cx cos t, -sin t cos phi2, -sin t sin phi2), normalised, where cx is
+  the mover's x cosine before the collision, t the recoil angle and phi2 =
+  phi - pi the recoil's azimuth from Tmagic. Only the mover's x cosine enters: the struck atom's transverse
   direction is random, and its x cosine has the sign of the mover's. (The
   primary recoil of an ion collision is turned correctly, from the ion's
   new direction with its own sin x.) It matters most for sputtering: with
@@ -198,8 +230,10 @@ counted for replacements (0x457970), sub-threshold sputtered atoms counted
 as vacancies (0x441ff0), ion transfers below the stop energy counted twice
 (0x4575e0), the replayed random numbers of cascades (0x434e89/0x438140), the
 zero-energy defaults that skip the first atom (0x44efc0), the rounded layer
-Z (0x44f8c0), EXYZ.txt's skipped first step (0x434745) and the doubled
-TRIM.DAT recoil events. AMCSET reproduces each by default and can correct
+Z (0x44f8c0), EXYZ.txt's skipped first step (0x434745), the doubled
+TRIM.DAT recoil events, the pair constants e^2 = 14.41 eV A and 0.5292 x
+0.8853 (0x44f8c0) and the loosely converged closest approach of Tmagic
+(0x467600). AMCSET reproduces each by default and can correct
 each (`physics.trim_bugs`); `docs/SRIM_MODE.md` §7 gives the corrections
 and their effect.
 

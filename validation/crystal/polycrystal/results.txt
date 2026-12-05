@@ -1,0 +1,36 @@
+Polycrystals in the crystal transport, AMCSET 0.1.0, ions x 1
+30 keV B into Si along the normal of (0 0 1), 300 K; 4000 ions each; SRIM-2013 stopping.
+
+The limits:
+  single crystal, <001>                          range   2668.6 A   straggling   857.8 A   vacancies/ion   53.8     0.99 s
+  single crystal, 7 deg tilt, 22 deg twist       range   1141.2 A   straggling   489.1 A   vacancies/ion  158.1     0.67 s
+  amorphous (crystal transport, no crystal)      range   1120.4 A   straggling   412.9 A   vacancies/ion  152.9     0.09 s
+
+Grains of random orientations (the beam over one period of the grains):
+  grain size 50 A                                range   1161.0 A   straggling   422.8 A   vacancies/ion  152.0     1.50 s
+  grain size 100 A                               range   1182.6 A   straggling   429.3 A   vacancies/ion  151.1     1.23 s
+  grain size 200 A                               range   1177.4 A   straggling   441.9 A   vacancies/ion  151.1     1.13 s
+  grain size 500 A                               range   1197.1 A   straggling   462.9 A   vacancies/ion  150.7     1.09 s
+  grain size 1000 A                              range   1216.9 A   straggling   491.2 A   vacancies/ion  150.2     1.03 s
+  grain size 3000 A                              range   1284.9 A   straggling   556.3 A   vacancies/ion  145.9     1.04 s
+  columns of 200 A                               range   1316.6 A   straggling   624.5 A   vacancies/ion  143.0     0.87 s
+  grain size 200 A, other grains (seed 2)        range   1172.2 A   straggling   440.4 A   vacancies/ion  152.2     1.12 s
+
+Textures, grains of 500 A:
+  fiber, <001> along the normal                  range   1757.9 A   straggling   584.4 A   vacancies/ion  105.4     1.28 s
+  fiber, 2 deg spread                            range   1462.0 A   straggling   506.1 A   vacancies/ion  127.1     1.19 s
+  fiber, 5 deg spread                            range   1281.0 A   straggling   477.1 A   vacancies/ion  143.0     1.10 s
+  mosaic, no spread (lattices not in registry)   range   1751.9 A   straggling   584.2 A   vacancies/ion  105.8     1.28 s
+  mosaic, 0.5 deg spread                         range   1729.7 A   straggling   574.8 A   vacancies/ion  107.0     1.26 s
+  mosaic, 2 deg spread                           range   1518.5 A   straggling   529.2 A   vacancies/ion  123.3     1.17 s
+
+Disordered grain boundaries (treated as amorphous), fiber texture, grains of 100 A:
+  boundary width 0 A                             range   1373.3 A   straggling   439.4 A   vacancies/ion  133.7     1.32 s
+  boundary width 5 A                             range   1249.0 A   straggling   425.6 A   vacancies/ion  143.7     1.11 s
+  boundary width 10 A                            range   1201.4 A   straggling   426.7 A   vacancies/ion  146.9     0.95 s
+  boundary width 20 A                            range   1156.8 A   straggling   418.0 A   vacancies/ion  150.2     0.74 s
+  boundary width 40 A                            range   1135.7 A   straggling   412.7 A   vacancies/ion  151.8     0.48 s
+
+Grains from a grain file (400 seeds in 1600 x 1600 x 3400 A, random orientations):
+  grain file, 3000 A of Si                       range   1193.7 A   straggling   453.7 A   vacancies/ion  152.1     1.08 s
+  generated, the same number of grains           range   1191.6 A   straggling   443.3 A   vacancies/ion  151.7     1.05 s

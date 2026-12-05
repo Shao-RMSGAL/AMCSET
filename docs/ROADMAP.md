@@ -12,7 +12,7 @@ tests, docs). Updated 2026-11-25.
   bundled SRIM-2013 stopping tables (default), TRIM.IN and TRIM.DAT
   (cascade codes 1–7), every TRIM output file plus CSV/JSON/Parquet with
   user-chosen tables, units and formats, seeded and thread-count independent
-  results, continue/superpose runs, 11 switchable TRIM.exe bugs.
+  results, continue/superpose runs, 12 switchable TRIM.exe bugs.
 - Validation against 161 TRIM-2013 runs of 75 inputs (1031 of 1032
   comparisons within 3σ) and run-time comparison (~50× less machine time).
 - CLI with JSON scenarios shared with the GUI; new Qt 6 GUI (undoable

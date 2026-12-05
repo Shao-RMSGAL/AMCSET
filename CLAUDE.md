@@ -19,13 +19,19 @@ verification, and the things that have gone wrong before.
   output under `build\` and never commit sync artefacts (`*.conflict*`).
 - SRIM-2013: `C:\Users\natha\Applications\SRIM-2013-Pro` (TRIM.exe, SR
   Module, Data). Its `_amcset\` subfolder is the TRIM reference workspace:
-  `results\trim\` and `results\trim3\` hold every TRIM reference run
-  (one folder per case with TRIM.IN and all TRIM outputs, `_done.txt` with
-  TRIM's run time), `trim_cases\`, `trim_cases3\` the inputs. Do not modify
-  these folders; they took days of TRIM time.
-- Latest comparison and its statistics: `build\trim_validation\trim3\`
-  (`analysis.txt`, `analysis.json`, `progress.txt` with AMCSET run times);
-  earlier rounds in `trim3_v1`…`trim3_v3`.
+  `results\trim\`, `results\trim3\` and `results\trim4\` hold every TRIM.exe
+  reference run (one folder per case with TRIM.IN and all TRIM outputs,
+  `_done.txt` with TRIM's run time), `trim_cases*\` the inputs. Do not
+  modify these folders; they took days of TRIM time.
+- Latest comparison (December 2026): inputs and analyses in the repository,
+  `validation/trim/`; its 1745 TRIM runs (by trimc) in
+  `build\trim_validation\trim5\trim\` and `followup_final\trim\` (keep them:
+  about 170 h of CPU). trimc, the byte-identical rebuild of TRIM.exe, is in
+  its own private folder `C:\Users\natha\Nextcloud\Code\C++\trimc` (never in
+  this repository).
+- `build\` holds builds and raw runs only. Results worth keeping go into
+  `validation/` (compact summaries, `validation/README.md`), never only into
+  `build\`, which Nextcloud does not sync.
 
 ## Building and testing from Claude Code
 

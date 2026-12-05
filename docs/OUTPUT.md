@@ -4,7 +4,7 @@ A SRIM-mode run writes its results in up to four formats, chosen per run:
 
 | Format | Files | Contents |
 | --- | --- | --- |
-| `trim` | `RANGE.txt`, `VACANCY.txt`, `NOVAC.txt`, `IONIZ.txt`, `PHONON.txt`, `E2RECOIL.txt`, `LATERAL.txt`, `TDATA.txt`, `BACKSCAT.txt`, `TRANSMIT.txt`, `SPUTTER.txt`, `TRIMOUT.txt`, `RANGE_3D.txt`, `COLLISON.txt`, `EXYZ.txt`, `PKA_SPECTRUM.txt` | TRIM's own text layout, so scripts written for TRIM keep working |
+| `trim` | `RANGE.txt`, `VACANCY.txt`, `NOVAC.txt`, `IONIZ.txt`, `PHONON.txt`, `E2RECOIL.txt`, `LATERAL.txt`, `TDATA.txt`, `PKA_SPECTRUM.txt`; when asked for (below): `BACKSCAT.txt`, `TRANSMIT.txt`, `SPUTTER.txt`, `TRIMOUT.txt`, `RANGE_3D.txt`, `COLLISON.txt`, `EXYZ.txt` | TRIM's own text layout, so scripts written for TRIM keep working |
 | `csv` | `csv/<table>.csv` | one file per table; headings `Label [unit]`; `# ...` comment lines with the description and the run data |
 | `json` | `results.json` | everything in one file: run metadata, the scenario, the scalar results (value, unit, dimension) and every table column-wise |
 | `parquet` | `parquet/<table>.parquet` | one Apache Parquet file per table (doubles, 64-bit integers, UTF-8 text); units, labels and run data in the file's key-value metadata |
@@ -27,6 +27,27 @@ used: `physics.fast_math` selects mixed), `device`, `device_blocks`,
 `device_seconds`, `kernel_seconds`, `read_seconds`, `host_seconds`, and
 `launches`, `merges`, `block_steps_mean`, `block_steps_max`, `total_steps`
 (the lines the CLI's summary and the GUI's log show). A CPU run has none.
+
+**Per-particle lists are opt-in.** Outputs whose size grows with the
+number of ions (or of collisions) are off by default, so that large runs do
+not fill the disk:
+
+| List | Files and tables | Turned on by (scenario / CLI / GUI Output tab) | TRIM.IN disk-file flag |
+| --- | --- | --- | --- |
+| Final ion positions | `RANGE_3D.txt`, table `ion_positions` | `output.range_3d: true` / `--range-3d` / *Ion end points (RANGE_3D)* | Ranges |
+| Atoms leaving the target | `BACKSCAT.txt`, `TRANSMIT.txt`, `SPUTTER.txt`, `TRIMOUT.txt`, table `exits` (at most `output.max_exit_records` rows) | `output.exit_lists: true` / `--exit-lists` / *Atoms leaving the target* | any of Backscatt, Transmit, Sputtered (one switch for all four files) |
+| Collision details | `COLLISON.txt`, tables `collisions`, `ion_damage`, `cascade_atoms` | `output.collision_details: N` (+ `collision_recoils`) / `--set` / *Collision details for* | Collisions (1; 2 with the cascade atoms) |
+| Ion energy versus position | `EXYZ.txt`, table `exyz` | `output.exyz_interval` / `--exyz` / *Energy step (EXYZ)* | Special EXYZ.txt (its energy step) |
+| Trajectory points, MD events | the trajectory and MD event files | `output.trajectory_file`, `output.md_events` / `--trajectory-file`, `--md-events` | (not TRIM) |
+
+A run from a TRIM.IN (`amcset trim`, the GUI opening one) follows its
+disk-file flags, so it writes the files the TRIM.IN asks for. Everything
+else — the depth tables, `VACANCY.txt`, `IONIZ.txt`, `TDATA.txt`,
+`summary.json`, the range moments (with skewness and kurtosis), the
+backscattered, transmitted and sputtered counts, energies and yields — are
+fixed-size tallies that do not need the lists and are always written. The
+tables `ion_positions` and `exits` are kept (empty, their description says
+why) when their lists are off, so output specs that name them stay valid.
 
 With the convergence statistics (`statistics`, any `variance_reduction`
 method; docs/STATISTICS.md), `summary.json` gets a `statistics` object:
@@ -424,9 +445,13 @@ The events are what an MD code takes over from the binary-collision
 calculation. For each transition energy E_c (`E_c`, a list in increasing
 order: `"1 keV"` or `["0.5 keV", "1 keV", "2 keV"]`):
 
-1. A **birth** event: an atom set in motion with an energy transfer
-   E_min ≤ T < E_c. Its energy is T, its position the collision site, its
-   direction the one it starts with.
+1. A **birth** event: an atom set in motion by an energy transfer T with
+   E_min ≤ T whose moving energy T − Eb (T for a surface atom) is below E_c.
+   The decision is made on T − Eb, the energy the BCA would follow the atom
+   with: it could not cross E_c later otherwise. The event's energy is T
+   (MD pays the binding energy itself when the atom leaves its site), its
+   position the collision site, its direction the one it starts with. With
+   Eb = 0 this is E_min ≤ T < E_c.
 2. A **crossing** event: a moving atom (the ion or a recoil) whose energy
    was at least E_c and falls below E_c at a collision (or when it loses
    its lattice binding energy Eb as it is displaced, or, in the crystal
@@ -486,11 +511,20 @@ Parquet outputs). In handoff mode the energy deposited by the BCA
 the energy handed to MD add up to the ion energy: 80.355 % + 19.645 % =
 100.000 % for 20 ions of 5 MeV Fe → Fe at E_c = 1 keV (the command below,
 handoff mode) (`TrimMdEvents.HandoffConservesTheEnergy` checks it to 10⁻³).
+An atom struck in a cascade is the exception: as in TRIM it keeps T until
+the cascade takes it up and only then loses Eb (beyond the first two
+monolayers), so the birth decision is made on T, and an atom that this
+takes below E_c is handed over at that moment as a crossing event with
+T − Eb, its Eb booked by the BCA. A handed birth carries T and the BCA
+books no Eb for that atom, so Eb is counted once: by MD for handed atoms,
+as `binding` by the BCA for the recoils it follows (`TrimMdEvents.HandoffDecidesOnTheEnergyTheRecoilMovesWith`
+checks the sum with Eb = 30 eV).
 
 **Which TRIM bugs.** For MD coupling, fix TRIM's bugs: `--fix-trim-bugs`
 (`physics.trim_bugs: "fixed"`). **One caveat:** in a scenario an energy of 0
 means "TRIM's default", and only TRIM's `zero_energy_defaults_skip_first_atom`
-bug lets the first target atom keep Ed, Eb or Es = 0. With every bug fixed,
+bug lets the first target atom keep Eb or Es = 0 (a zero Ed becomes 20 eV
+either way). With every bug fixed,
 an Eb of 0 becomes 2 eV (the run says so: "a zero energy is replaced by
 TRIM's default"). For Eb = 0 keep that one bug:
 `--fix-trim-bugs --set physics.trim_bugs.zero_energy_defaults_skip_first_atom=true`

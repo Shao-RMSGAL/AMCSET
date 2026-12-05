@@ -1,0 +1,47 @@
+Bundled SRIM-2013 tables: S_e(Z1) / geometric mean of the neighbours' S_e at the same energy per mass
+(Z1 +- 1 and Z1 +- 2). Listed: ions whose two ratios both leave 1 +- 0.15 on the same side
+at one velocity of 0.1-10 MeV/u (the largest such departure).
+
+Target C:
+  Li (Z1  3)  ratio 1.233 (Z1+-1), 2.016 (Z1+-2) at 0.251 MeV/u
+  Ni (Z1 28)  ratio 0.688 (Z1+-1), 0.658 (Z1+-2) at 0.1 MeV/u
+  Au (Z1 79)  ratio 0.753 (Z1+-1), 0.750 (Z1+-2) at 0.1 MeV/u
+
+Target Si:
+  Li (Z1  3)  ratio 1.194 (Z1+-1), 2.026 (Z1+-2) at 0.794 MeV/u
+  Ni (Z1 28)  ratio 0.688 (Z1+-1), 0.657 (Z1+-2) at 0.1 MeV/u
+  Au (Z1 79)  ratio 0.753 (Z1+-1), 0.750 (Z1+-2) at 0.1 MeV/u
+
+Target Fe:
+  Ni (Z1 28)  ratio 0.689 (Z1+-1), 0.658 (Z1+-2) at 0.1 MeV/u
+  Au (Z1 79)  ratio 0.753 (Z1+-1), 0.750 (Z1+-2) at 0.1 MeV/u
+
+Target Ni:
+  Li (Z1  3)  ratio 1.165 (Z1+-1), 2.008 (Z1+-2) at 0.794 MeV/u
+  Ni (Z1 28)  ratio 0.689 (Z1+-1), 0.658 (Z1+-2) at 0.1 MeV/u
+  Au (Z1 79)  ratio 0.753 (Z1+-1), 0.750 (Z1+-2) at 0.1 MeV/u
+
+Target Cu:
+  Li (Z1  3)  ratio 1.152 (Z1+-1), 1.950 (Z1+-2) at 0.794 MeV/u
+  Ni (Z1 28)  ratio 0.689 (Z1+-1), 0.658 (Z1+-2) at 0.1 MeV/u
+  Au (Z1 79)  ratio 0.753 (Z1+-1), 0.750 (Z1+-2) at 0.1 MeV/u
+
+Target Mo:
+  Ni (Z1 28)  ratio 0.688 (Z1+-1), 0.658 (Z1+-2) at 0.1 MeV/u
+  Au (Z1 79)  ratio 0.753 (Z1+-1), 0.750 (Z1+-2) at 0.1 MeV/u
+
+Target Ag:
+  Li (Z1  3)  ratio 1.176 (Z1+-1), 2.040 (Z1+-2) at 0.501 MeV/u
+  Ni (Z1 28)  ratio 0.688 (Z1+-1), 0.658 (Z1+-2) at 0.1 MeV/u
+  Au (Z1 79)  ratio 0.753 (Z1+-1), 0.750 (Z1+-2) at 0.1 MeV/u
+
+Target W:
+  Li (Z1  3)  ratio 1.173 (Z1+-1), 2.004 (Z1+-2) at 1 MeV/u
+  Ni (Z1 28)  ratio 0.689 (Z1+-1), 0.658 (Z1+-2) at 0.1 MeV/u
+  Au (Z1 79)  ratio 0.753 (Z1+-1), 0.750 (Z1+-2) at 0.1 MeV/u
+
+Target Au:
+  Li (Z1  3)  ratio 1.184 (Z1+-1), 2.037 (Z1+-2) at 0.794 MeV/u
+  Ni (Z1 28)  ratio 0.688 (Z1+-1), 0.658 (Z1+-2) at 0.1 MeV/u
+  Au (Z1 79)  ratio 0.753 (Z1+-1), 0.750 (Z1+-2) at 0.1 MeV/u
+

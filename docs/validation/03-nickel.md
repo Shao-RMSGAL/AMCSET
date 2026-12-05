@@ -105,8 +105,8 @@ its full-cascade sputtering yield Y: d = Y × fluence / N.
 *Figure 3.4. Depth removed during each implantation, from AMCSET's
 sputtering yield and the papers' fluences.*
 
-The removed depth is 9-108 nm, largest for 2 MeV into Ni at
-4.6·10¹⁷ cm⁻². It moves the peaks by 0.2-9 %, not enough to explain the
+The removed depth is 8-98 nm, largest for 2 MeV into Ni at
+4.6·10¹⁷ cm⁻². It moves the peaks by 0.2-8 %, not enough to explain the
 2 MeV discrepancy. TRIM-type sputtering yields can be off by a factor of up
 to 2 (Chapter 5), so the estimate is uncertain by about as much as itself.
 The papers did not correct their peaks for it (Chauhan et al. say so).

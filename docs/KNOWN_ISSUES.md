@@ -1,6 +1,6 @@
 # Known issues
 
-Status as of AMCSET 1.1.0 (2026-11-30). The native engine's first cleanup
+Status as of AMCSET 1.1.2 (2026-12-05). The native engine's first cleanup
 (November 2026, before 0.1.0) was behaviour-preserving and only documented
 the problems below; the physics fixes P1-P6 were made afterwards, in 0.1.0
 (`CHANGELOG.md`). Severity:
@@ -300,15 +300,27 @@ non-terminating bisection branch was fixed in the November 2026 cleanup.)
 Details, numbers and diagnostics: `docs/VALIDATION.md` and `docs/SRIM_MODE.md` §7–8 and
 `docs/TRIM2013_ALGORITHM.md`.
 
-- **[Medium, open] Replacements in Xe gas.** `gas_xe_xe_1000keV_fc_gas`
-  (Xe → Xe gas, 1 MeV, full cascades) has 4.6 % more replacements than
-  TRIM's single 500-ion run (z = 5.0), with vacancies +0.7 % and recoil
-  ionization −1.6 %; every other comparison (1031 of 1032) is within 3σ.
-  Ruled out: TRIM's recoil-stack limit, Tmagic's iteration limits, the
-  zero-energy defaults. Suspect: TRIM's single-precision recoil slots at
-  depths of 10⁶ Å (not reproduced). Next steps: emulate single precision for
-  the slot coordinates and energies behind an option and compare; a second
-  TRIM run of this input to measure TRIM's own scatter (8 h).
+- **[Low, open] TRIM's run-to-run scatter in Xe gas.**
+  `gas_xe_xe_1000keV_fc_gas` (Xe → Xe gas, 1 MeV, full cascades): with 33
+  TRIM runs (docs/VALIDATION.md §2.0) the means agree (replacements
+  +1.27 %, z = 2.6; vacancies +0.12 %); the +4.6 % of the single earlier
+  TRIM run is gone. TRIM's runs scatter 8.8 times as much as AMCSET's in
+  the replacements and 2.5 times in the vacancies. Probable cause, not
+  tested: TRIM restores the random state after every cascade
+  (`cascade_random_replay`), so in a gas, where a cascade draws millions of
+  numbers, the cascades reach into the numbers of the following ions of
+  TRIM's one sequence and correlate them; AMCSET starts every ion on its
+  own stream. A test: AMCSET on TRIM's one sequence (`AMCSET_DEBUG_TRIM_RNG`
+  with random seeds, docs/TESTING.md) on this input, against its own
+  streams.
+- **[Low] The bundled stopping tables have four significant digits**
+  (SR Module's output). Against TRIM's own values (its STOPPING.sav) they
+  are off by up to about 0.05 %. A comparison sees it only in a quantity
+  set by the stopping at one energy, with millions of ions: the ionization
+  of 1 MeV H crossing 3 µm of Fe is −0.036 % (z = −6.6), and agrees given
+  TRIM's own table (−0.002 %). Full precision would need the stopping
+  computed from SRIM's coefficients (Data/SCOEF03.DAT) rather than
+  tabulated.
 - [High, open] **Full-cascade results depend on the thread count.** Found
   2026-11-29 with `tools/perf/bench.py` (13 reference cases at
   `--scale 0.25`, seed 101): the build of commit 61496bb gives every
@@ -321,16 +333,19 @@ Details, numbers and diagnostics: `docs/VALIDATION.md` and `docs/SRIM_MODE.md` �
   between blocks or a block-size-dependent path in the full-cascade
   transport (e.g. since the GPU-backend commit). `TrimEngine` tests compare
   thread counts only on small or low-energy cases.
-- [Low, open] **Overlapping random streams with `cascade_random_replay`
-  fixed.** With that TRIM bug fixed, the n-th cascade of ion i draws from
-  `make_stream(seed, i, 2 + n)`, and `make_stream` mixes `4 i + k`: the
-  third cascade of ion i (k = 4) gets the ion stream of ion i + 1, the
-  fourth its recoil stream, and so on. The histories stay correct one by
-  one, but ions are no longer independent, which can bias standard errors
-  (not means). The default (the bug reproduced) is not affected. Fix (it
-  changes the results of runs with the bug fixed): give cascades streams
-  through `make_tagged_stream` (`random.h`), as the variance-reduction
-  copies do. Found 2026-11-29 (docs/STATISTICS.md).
+- [Fixed, December 2026] **Overlapping random streams with
+  `cascade_random_replay` fixed.** The n-th cascade of ion i drew from
+  `make_stream(seed, i, 2 + n)`, which mixed `4 i + k`, so cascades shared
+  the streams of the following ions. Streams 2 and up now have their own
+  derivation (CPU and GPU; streams 0 and 1, and every default result, are
+  unchanged; test `TrimRandom.CascadeStreamsAreNoOtherIonsStreams`). Found
+  2026-11-29 (docs/STATISTICS.md).
+- [Note] **AMCSET's random streams depend only on the seed and the ion
+  number**, not on the input: two scenarios run with the same seed draw the
+  same numbers, and their fluctuations are correlated. That is intended
+  (reproducibility), but a comparison over many inputs must give each input
+  its own seeds (`tools/trim_compare/campaign.py` does; `analyze.py` warns
+  otherwise).
 - [Low] TRIM's recoil-stack limit (Data/TRIM.cfg, 200 000 in the reference
   installation) and its "Minor TRIM Error" message box are not reproduced;
   AMCSET's stack is unlimited. Only heavy-ion gas cascades come near it.

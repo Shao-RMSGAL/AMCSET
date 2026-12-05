@@ -63,7 +63,7 @@ amcset trim TRIM.IN -o out --fix-trim-bugs                  # correct TRIM's bug
 | `--stopping MODEL` | `srim`, `builtin`, `bethe-bloch` or `lss` |
 | `--stopping-table PATH` | SRIM stopping-table file, or a folder of SR Module outputs (default: the SRIM-2013 tables in `data/srim2013`) |
 | `--fix-trim-bugs` | Correct every bug of TRIM.exe that SRIM mode reproduces (results then depart from TRIM's; `docs/SRIM_MODE.md` §7). Applied before `--set`, so `--set physics.trim_bugs.NAME=true` keeps one of them (e.g. `zero_energy_defaults_skip_first_atom`, the only way the first atom keeps Ed/Eb/Es = 0) |
-| `--fix-trim-bug NAME` | Correct one of them (repeatable): `stale_primary_energy`, `recoil_energy_created`, `struck_atom_direction`, `replacement_interstitial`, `subthreshold_sputter_counted`, `ion_phonons_counted_twice`, `cascade_random_replay`, `zero_energy_defaults_skip_first_atom`, `integer_layer_z`, `exyz_skips_first_step`, `recoil_event_counted_twice`, `single_precision_tables` |
+| `--fix-trim-bug NAME` | Correct one of them (repeatable): `stale_primary_energy`, `recoil_energy_created`, `struck_atom_direction`, `replacement_interstitial`, `subthreshold_sputter_counted`, `ion_phonons_counted_twice`, `cascade_random_replay`, `zero_energy_defaults_skip_first_atom`, `integer_layer_z`, `exyz_skips_first_step`, `recoil_event_counted_twice`, `exit_flight_loss_dropped`, `single_precision_tables` |
 | `--srim-data DIR` | SRIM `Data` folder: SNUC03 nuclear stopping (`stopping` command), and the POTCOEF03 pair potentials when `physics.pair_potentials` is `recoils` or `all` (TRIM.exe itself never reads them) |
 | `--set KEY=VALUE` | Override any scenario key (repeatable), e.g. `--set "layers.0.elements.0.Ed=25 eV"` |
 | `--save-config FILE` | Write the final scenario (after options and overrides) |
@@ -72,6 +72,8 @@ amcset trim TRIM.IN -o out --fix-trim-bugs                  # correct TRIM's bug
 | `--source beam\|ions\|recoils` | Kind of particle source (TRIM's cascade codes 1-3, 4-5, 6-7) |
 | `--recoil EL,E,DEPTH[,CX,CY,CZ]` | One recoil atom (a PKA) inside the target, without an ion: element EL (a target element), energy E, starting depth DEPTH (lateral position 0), direction cosines along depth, y, z (default `1,0,0`); run `-n` times (`source.repeat`). See "A recoil inside the target" below |
 | `--exyz ENERGY` | Write EXYZ.txt: the ion's position every ENERGY of energy loss |
+| `--range-3d` | Record the final position of every stopped ion: RANGE_3D.txt and the table `ion_positions` (`output.range_3d`). Off by default (it grows with the number of ions; the range distribution and moments do not need it) |
+| `--exit-lists` | Record every backscattered, transmitted and sputtered atom: BACKSCAT.txt, TRANSMIT.txt, SPUTTER.txt, TRIMOUT.txt and the table `exits` (`output.exit_lists`). Off by default; the counts, energies and sputtering yields do not need them. For `amcset trim TRIM.IN` the disk-file flags of TRIM.IN turn both lists on (see "Output" below) |
 | `--formats LIST` | Output formats: any of `trim,csv,json,parquet` (default `trim,csv,json`) |
 | `--output-units LIST` | Output units per dimension, e.g. `length=nm,energy=keV` or just `nm,keV` |
 | `--number-format F` | `general`, `scientific`, `engineering`, `fixed` or `shortest`, optionally `:digits` (e.g. `scientific:4`) |
@@ -227,13 +229,33 @@ number formats are written is set with `--formats`, `--output-units`,
 | `E2RECOIL.txt` | Energy given to recoils and absorbed per element |
 | `LATERAL.txt` | Lateral spread vs depth |
 | `TDATA.txt` | Calculation parameters and totals |
-| `BACKSCAT.txt`, `TRANSMIT.txt`, `SPUTTER.txt` | Exiting ions/atoms (energy, position, direction) |
-| `TRIMOUT.txt` | All exiting ions and atoms (backscattered, transmitted, sputtered) in one file |
-| `RANGE_3D.txt` | Final position of every ion |
+| `BACKSCAT.txt`, `TRANSMIT.txt`, `SPUTTER.txt` | Exiting ions/atoms (energy, position, direction); only with `output.exit_lists` (`--exit-lists`) |
+| `TRIMOUT.txt` | All exiting ions and atoms (backscattered, transmitted, sputtered) in one file; only with `output.exit_lists` |
+| `RANGE_3D.txt` | Final position of every ion; only with `output.range_3d` (`--range-3d`) |
 | `COLLISON.txt` | Primary collisions and cascade sums of the first ions (`output.collision_details`) |
 | `EXYZ.txt` | The ion's energy, position, electronic stopping and last recoil energy at every energy step (`output.exyz_interval`) |
 | `PKA_SPECTRUM.txt` | Energy spectra of primary and all recoils (AMCSET addition) |
 | `summary.json` | All totals and moments in one machine-readable file (always written) |
+
+**Per-particle lists are off by default.** RANGE_3D.txt, the exit lists
+(BACKSCAT, TRANSMIT, SPUTTER, TRIMOUT), COLLISON.txt, EXYZ.txt, the
+trajectory file and the MD event file grow with the number of ions (or of
+collisions); none of them is written unless asked for, so that a run of
+millions of ions does not fill the disk. The fixed-size results — the depth
+tables, VACANCY, IONIZ, PHONON, E2RECOIL, LATERAL, TDATA, PKA_SPECTRUM,
+summary.json and the range moments, backscattered, transmitted and
+sputtered counts and yields — do not need the lists and are always written.
+The tables `ion_positions` and `exits` stay in the CSV/JSON/Parquet output,
+empty, when their lists are off. A scenario turns the lists on with
+`output.range_3d`, `output.exit_lists`, `output.collision_details`,
+`output.exyz_interval`, `output.trajectory_file` and `output.md_events`, the
+command line with `--range-3d`, `--exit-lists`, `--exyz`,
+`--trajectory-file` and `--md-events`, the GUI on the Output tab
+(*Particle lists*). A TRIM.IN decides them with its disk-file flags, as in
+TRIM: Ranges → RANGE_3D.txt; any of Backscatt, Transmit, Sputtered → all
+four exit-list files; Collisions → COLLISON.txt (2: with the cascade
+atoms); Special EXYZ → EXYZ.txt with that energy step. (AMCSET keeps one
+switch for the three exit lists.)
 
 The native engine writes its histogram CSV files and `tallies.json`.
 
@@ -272,11 +294,26 @@ Keys:
   (written only when set; crystal transport only): where the ions meet the
   surface, see "Crystals".
 - `layers[]`: `name`, `thickness`, `density`, `gas`, `compound_correction`
-  (multiplies Bragg's-rule stopping, TRIM's "Compound Corr"), `elements[]`
+  (multiplies Bragg's-rule stopping, TRIM's "Compound Corr"),
+  `composition` (`"atomic"`, the default, or `"weight"`: how the elements'
+  amounts are given; written only when `"weight"`), `elements[]`
   with `element`/`z`, `stoichiometry` (or `fraction`), `mass` (default:
   standard atomic weight), `Ed` (displacement), `Eb` (lattice binding), `Es`
   (surface binding). Defaults: Ed 25 eV, Eb 3 eV, Es = heat of sublimation
-  (TRIM's defaults). `crystal` (optional): the layer's unit cell,
+  (TRIM's defaults). The amounts are relative and normalised per layer: by
+  default numbers of atoms (a formula's numbers, atom fractions or at.%);
+  with `"composition": "weight"` they are relative masses (weight fractions
+  or wt.%), converted to atom fractions with each element's own `mass`,
+  x_i = (w_i/M_i) / Σ_j (w_j/M_j). The engines, TRIM.IN and TRIM.DAT always
+  use atom fractions; the scenario keeps what was entered (a weight layer is
+  written with `"composition": "weight"` and its weights as `fraction`). Both
+  engines take either. A crystal layer's composition is its unit cell's, in
+  atoms: `"weight"` is refused there. Example, a steel by weight:
+  `{"composition": "weight", "density": "7.9 g/cm3", "elements":
+  [{"element": "Fe", "fraction": 70}, {"element": "Cr", "fraction": 18},
+  {"element": "Ni", "fraction": 12}]}`. The TRIM-format files list every
+  layer's atomic and mass percent (as TRIM does), and so does `amcset validate`.
+  `crystal` (optional): the layer's unit cell,
   orientation, temperature and thermal vibrations; it then decides the
   layer's composition and density, and `elements` may be left out. Followed
   by the crystal transport only; see "Crystals" below.
@@ -375,7 +412,10 @@ Keys:
   most 1 - margin), `warn_transmitted` (default `true`); see "Checks and
   warnings" above.
 - `output`: `directory`, `depth_window` (TRIM's plot window, `["0 A","0 A"]`
-  = whole target), `bins` (100 like TRIM), `range_3d`, `exit_lists`,
+  = whole target), `bins` (100 like TRIM), `range_3d` (default `false`:
+  RANGE_3D.txt and the table `ion_positions`), `exit_lists` (default
+  `false`: BACKSCAT, TRANSMIT, SPUTTER, TRIMOUT.txt and the table `exits`;
+  see "Per-particle lists are off by default" above),
   `max_exit_records`, `collision_details` (number of ions in COLLISON.txt),
   `collision_recoils` (COLLISON.txt also lists every displacement and
   replacement of their cascades, TRIM's Collisions = 2),
@@ -416,12 +456,11 @@ as amorphous, as TRIM does, with the unit cell's composition and density,
 and warn that the crystal is not used. Crystals are not TRIM: a TRIM.IN has
 none, and `amcset convert` to TRIM.IN drops them.
 
-**State (November 2026).** Single crystals, a static lattice with thermal
-vibrations, one configuration of the lattice per ion; the GUI's *Crystal*
-tab edits them (docs/GUI.md). Polycrystals (grains generated or read from
-files, "Polycrystals" below) run from a scenario; the GUI cannot edit them,
-and their development is on hold. Not there yet: damage that builds up from ion to ion, TRIM.DAT particle
-sources. The transport reproduces a measured channeling dip and measured
+**State (December 2026).** Single crystals and polycrystals (grains
+generated or read from files, "Polycrystals" below), a static lattice with
+thermal vibrations, one configuration of the lattice per ion; the GUI's
+*Crystal* tab edits both (docs/GUI.md). Not there yet: damage that builds up
+from ion to ion. The transport reproduces a measured channeling dip and measured
 boron profiles in silicon within the spread of those data (docs/VALIDATION.md
 §6), but **the division of the electronic stopping between
 the path and the collisions (`physics.crystal.local_stopping_fraction`) is
@@ -606,7 +645,7 @@ vacancies per ion against NRT's 256.0, and 436.7 with the 1 eV cut-off
 (TRIM's own full cascades in amorphous Si: 379.8).
 
 **Checks** (`tools/crystal/channeling_checks.py`; SRIM-2013 stopping; the
-numbers are in `build/crystal_checks/results.txt` on the workstation). They
+numbers are in `validation/crystal/checks/results.txt`). They
 test trends and internal consistency, not agreement with experiments.
 
 | Check | Result |
@@ -630,7 +669,7 @@ Ions go deeper in a crystal than in the amorphous target of the same
 density: this is channeling, and it is physical. `tools/crystal/range_study.py`
 separates it from the transport's own effects (SRIM-2013 stopping, 300 K,
 Gemmell's Debye temperatures, 1000-3000 ions per run;
-`build/range_study/results.txt` on the workstation). Ratios are mean
+`validation/crystal/range_study/results.txt`). Ratios are mean
 projected ranges over `trim2013`'s amorphous range.
 
 | Ion → crystal | Amorphous, this transport | ⟨001⟩ at 0° | Static lattice, ⟨001⟩ | 7° tilt, 22° twist | Critical angle of ⟨001⟩ | 16 random orientations: median / mean / least |
@@ -783,8 +822,8 @@ outward normal), as `orientation.euler_deg`; the crystal's own `orientation`
 is then not used.
 
 **Checks** (`tools/crystal/polycrystal_checks.py`; 30 keV B into Si along
-the normal of (0 0 1), 4000 ions each; `build/polycrystal_checks/results.txt`
-on the workstation). Trends, not measurements.
+the normal of (0 0 1), 4000 ions each; `validation/crystal/polycrystal/results.txt`).
+Trends, not measurements.
 
 | Target | Mean range | Vacancies per ion |
 |---|---|---|
@@ -872,6 +911,7 @@ logarithmic energy grid (like SRIM's SR Module):
 | `--ion X` | Projectile symbol or Z |
 | `--ion-mass M` | Projectile mass (default: most abundant isotope) |
 | `--target SPEC` | `Fe` or `"Fe:0.91,Cr:0.09"` (atom fractions, normalised) |
+| `--composition atomic\|weight` | The fractions of `--target` are atom fractions (default) or weight fractions, e.g. `--target "Fe:70,Cr:18,Ni:12" --composition weight`; by weight they become atom fractions with the natural masses, x_i = (w_i/M_i) / Σ_j (w_j/M_j), and the header shows them |
 | `--density D` | Target density (default: the element's density; required for compounds) |
 | `--gas` | Gas-phase target |
 | `--from E --to E` | Energy range (default 10 keV .. 10 MeV) |

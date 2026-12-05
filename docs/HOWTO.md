@@ -171,22 +171,26 @@ Only needed for a new SRIM version or a changed energy grid.
 1. Add it to `tools/srim/gen_cases3.py` (or a new batch generator) with a
    descriptive name (`<prefix>_<ion>_<target>_<energy>keV_<kp|fc|...>`;
    replicate seeds as `_s<k>`), regenerate into `<SRIM>\_amcset\trim_cases3`.
-2. Ask before running TRIM: `run_trim_cases3.bat` in the SRIM folder runs
-   the unfinished cases into `results\trim3\` (TRIM.DAT recoil cases need
+2. Ask before running TRIM: `run_trim_cases.ps1 -CaseSet trim_cases3 -OutSet trim3`
+   in the SRIM folder runs the unfinished cases into `results\trim3\` (TRIM.DAT recoil cases need
    `run_held_cases.bat`, which shows TRIM's message box).
 3. Run `tools\windows\compare_with_trim.bat` and update the docs (§10).
 
 ## 10. Refresh the validation numbers in the docs
 
-After a full comparison (`build\trim_validation\<set>\analysis.json`):
+After a full comparison (`build\trim_validation\<set>\analysis.json`, from
+`campaign.py` or `compare_with_trim.bat`):
 
 ```bat
-python tools\trim_compare\doc_tables.py build\trim_validation\trim3\analysis.json --units
+python tools\trim_compare\doc_tables.py build\trim_validation\<set>\analysis.json --units
 ```
 
-Paste the summary and per-unit tables into `docs/VALIDATION.md` §2.2,
-update the headline numbers there, in `README.md`, `AGENTS.md` §1 and
-`CHANGELOG.md`, and explain any unit beyond |z| = 3.
+Paste the summary and per-unit tables into `docs/VALIDATION.md` (§2.0 for a
+campaign like December 2026's), update the headline numbers there, in
+`README.md`, `AGENTS.md` §1 and `CHANGELOG.md`, and explain any unit beyond
+|z| = 3. Copy the inputs and analyses into `validation/trim/` (its
+README lists the files; never the runs) and redraw the review's figures
+(`python tools\validation\make_figures.py`).
 
 ## 11. Change the native engine
 

@@ -1,0 +1,62 @@
+Crystal transport checks, AMCSET 0.1.0, ions x 1
+Stopping: the SRIM-2013 tables that come with AMCSET. Trends and consistency, not measurements.
+
+30 keV B into Si (300 K, Debye temperature 645 K), quick damage, 2000 ions
+  <001>                              range   2863.2 A  straggling   896.0  lateral  101.7  vacancies/ion   45.46
+  <110>                              range   4487.3 A  straggling  1151.7  lateral   41.6  vacancies/ion   14.13
+  7 deg tilt, 22 deg twist           range   1135.6 A  straggling   509.1  lateral  400.7  vacancies/ion  158.25
+  <001> under 100 A of SiO2          range   1552.7 A  straggling   780.0  lateral  316.2  vacancies/ion  127.65
+  amorphous (crystal transport)      range   1140.7 A  straggling   418.9  lateral  368.5  vacancies/ion  151.39
+  amorphous (trim2013)               range   1128.4 A  straggling   414.0  lateral  365.4  vacancies/ion  151.66
+
+30 keV B into Si <001>, 2000 ions: what the channeled range depends on
+  20 K                               range   3292.1 A  straggling   844.1  lateral   66.6  vacancies/ion   26.88
+  300 K                              range   2863.2 A  straggling   896.0  lateral  101.7  vacancies/ion   45.46
+  1200 K                             range   1969.9 A  straggling   686.0  lateral  220.2  vacancies/ion   92.61
+  static lattice                     range   3808.8 A  straggling   677.9  lateral   25.5  vacancies/ion    9.44
+  stopping all on the path           range   2603.5 A  straggling   716.3  lateral  100.0  vacancies/ion   41.34
+  stopping all in the collisions     range   3216.7 A  straggling  1127.8  lateral  112.4  vacancies/ion   47.68
+  sequential collisions (0 A)        range   2878.3 A  straggling   899.5  lateral  101.6  vacancies/ion   44.39
+  simultaneity distance 1.5 A        range   2955.2 A  straggling   807.7  lateral  111.7  vacancies/ion   38.22
+  maximum impact parameter 3 A       range   2904.1 A  straggling   899.9  lateral  101.1  vacancies/ion   43.49
+The same 7 deg off, 22 deg twist (a random direction):
+  stopping all on the path           range   1145.3 A  straggling   499.1  lateral  401.6  vacancies/ion  158.65
+  stopping all in the collisions     range   1141.9 A  straggling   536.5  lateral  395.0  vacancies/ion  158.46
+  maximum impact parameter 3 A       range   1151.0 A  straggling   512.0  lateral  408.4  vacancies/ion  157.89
+
+1 MeV He through 600 A of W along <001> (300 K): atoms displaced by the ion, per ion; psi_1 = 2.10 deg; 6000 ions per angle; twist 17 deg
+  amorphous (trim2013): 0.2775
+  tilt  0.00 deg    0.0063  =  0.023 of the amorphous value
+  tilt  0.50 deg    0.0057  =  0.020 of the amorphous value
+  tilt  1.00 deg    0.0118  =  0.043 of the amorphous value
+  tilt  1.25 deg    0.0198  =  0.071 of the amorphous value
+  tilt  1.50 deg    0.0577  =  0.208 of the amorphous value
+  tilt  1.75 deg    0.1455  =  0.524 of the amorphous value
+  tilt  2.10 deg    0.3173  =  1.144 of the amorphous value
+  tilt  2.50 deg    0.3502  =  1.262 of the amorphous value
+  tilt  3.00 deg    0.3422  =  1.233 of the amorphous value
+  tilt  4.00 deg    0.2753  =  0.992 of the amorphous value
+  tilt  6.00 deg    0.1873  =  0.675 of the amorphous value
+
+1 MeV H through 3000 A of Si, 11 deg tilt / 27 deg twist, no straggling: energy lost to electrons (%)
+  all on the path                      1.2539
+  half and half (default)              1.2547
+  all in the collisions                1.2555
+  all in the collisions, s_max 3.5 A   1.2554
+  trim2013 (amorphous)                 1.2524
+
+Averages over 16 random crystal orientations (quick damage) against the amorphous target
+  1 MeV He, 600 A W    knock_ons/ion   0.2645 +- 0.029 (amorphous 0.2789)
+  20 keV Fe in Fe      vacancies/ion    139.8 +- 3.2 (amorphous 146.3)
+                       range   190.9 +-  38.6 A, smallest 85, largest 676 (amorphous 89.0)
+  30 keV B in Si       vacancies/ion    149.4 +- 2.8 (amorphous 152.2)
+                       range  1240.9 +-  33.3 A, smallest 1095, largest 1667 (amorphous 1128.7)
+  200 keV Fe in Fe     vacancies/ion     1163 +- 29 (amorphous 1219)
+                       range   972.6 +- 130.2 A, smallest 694, largest 2520 (amorphous 675.6)
+
+30 keV B into Si (Ed = 15 eV, Eb = 0), 7 deg tilt / 22 deg twist, 2000 ions: vacancies per ion
+  crystal, full cascades, 1 eV cut-off (TRIM's)     436.7  replacements   48.3
+  crystal, full cascades, cut-off at Ed              293.9  replacements  191.0
+  trim2013 (amorphous), full cascades                379.8  replacements   36.3
+  trim2013 quick calculation (NRT)                   256.0
+
