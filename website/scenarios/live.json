@@ -1,0 +1,144 @@
+{
+ "mode": "srim",
+ "title": "Fe (500 keV) into Fe, full cascades",
+ "ion": {
+  "element": "Fe",
+  "mass": "55.935 amu",
+  "energy": "500 keV",
+  "angle": "0 deg"
+ },
+ "layers": [
+  {
+   "name": "Fe",
+   "thickness": "5000 A",
+   "density": "7.8658 g/cm3",
+   "gas": false,
+   "compound_correction": 1.0,
+   "elements": [
+    {
+     "element": "Fe",
+     "stoichiometry": 1.0,
+     "mass": "55.847 amu",
+     "Ed": "40 eV",
+     "Eb": "0 eV",
+     "Es": "4.34 eV"
+    }
+   ]
+  }
+ ],
+ "ions": 200000,
+ "seed": 716381,
+ "threads": 0,
+ "compute": {
+  "backend": "cpu",
+  "device": 0,
+  "precision": "double",
+  "memory_mib": 0,
+  "recoil_slots": 0,
+  "exit_records": 0
+ },
+ "damage": "full-cascade",
+ "statistics": {
+  "enabled": false,
+  "target_relative_error": 0.0,
+  "targets": [
+   "range",
+   "vacancies"
+  ],
+  "min_ions": 320
+ },
+ "variance_reduction": {
+  "automatic": false,
+  "antithetic": false,
+  "sampling": "pseudo",
+  "sampling_dimensions": 12,
+  "split_depths": [],
+  "split_factor": 2
+ },
+ "stopping": {
+  "model": "srim",
+  "table": ""
+ },
+ "srim_data": "",
+ "physics": {
+  "transport": "trim2013",
+  "pair_potentials": "none",
+  "scattering": "magic",
+  "electronic_straggling": true,
+  "straggling_distribution": "truncated-gaussian",
+  "free_flight_path": true,
+  "min_energy_transfer": "2 eV",
+  "final_energy": "1 eV",
+  "ion_stop_energy": "0 eV",
+  "recoil_stop_energy": "0 eV",
+  "max_impact_parameter_ws": 0.0,
+  "kp_subtract_binding_energy": false,
+  "surface_atom_depth": "0 A",
+  "max_recoils_per_ion": 0,
+  "fast_math": false,
+  "bethe_bloch": {
+   "effective_charge": true,
+   "density_effect": true
+  },
+  "stopping_corrections": {
+   "nickel_ions": false
+  },
+  "trim_bugs": "trim"
+ },
+ "output": {
+  "directory": "output/website_live",
+  "depth_window": [
+   "0 A",
+   "0 A"
+  ],
+  "bins": 100,
+  "range_3d": true,
+  "exit_lists": true,
+  "max_exit_records": 1000000,
+  "collision_details": 0,
+  "collision_recoils": false,
+  "trajectories": 150,
+  "trim_single_precision": true,
+  "files": {
+   "formats": [
+    "json"
+   ],
+   "number_format": {
+    "notation": "general",
+    "digits": 12,
+    "uppercase": true
+   },
+   "csv": {
+    "delimiter": ",",
+    "comments": true
+   },
+   "json": {
+    "pretty": true
+   },
+   "parquet": {
+    "units_in_names": false
+   }
+  }
+ },
+ "native": {
+  "electron": false,
+  "damage_cascade": true,
+  "screening_model": "thomas-fermi",
+  "electronic_stopping_model": "zbl",
+  "custom_electronic_coefficient": 1.0,
+  "custom_electronic_exponent": 100.0,
+  "custom_recoil_electronic_coefficient": 1.0,
+  "custom_recoil_electronic_exponent": 100.0,
+  "custom_nuclear_screening_scale": 1.0,
+  "ion_stop_energy": "40 eV",
+  "displacement_energy": "40 eV",
+  "electron_stop_energy": "40 eV",
+  "angle_divisors": 1000,
+  "flying_distances": 1000,
+  "range": "0 A",
+  "bins": 100,
+  "per_bombardment_output": false,
+  "electron_screening_table": "common/assets/electron_screening_parameters.csv",
+  "mott_table": "common/assets/mott_scattering_parameters.csv"
+ }
+}

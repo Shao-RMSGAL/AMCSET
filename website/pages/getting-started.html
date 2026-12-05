@@ -1,0 +1,30 @@
+<!-- Sources: docs/GUI.md (Setup, Running, Results); docs/CLI.md (Quick start); README.md. -->
+<h2>With the desktop program</h2>
+<ol>
+<li>Start <strong>AMCSET</strong> (<code>amcset-gui</code>).</li>
+<li>In <em>Ion</em>, choose the element, energy and angle.</li>
+<li>In <em>Target</em>, add layers with their thickness, density and elements, or pick a compound.</li>
+<li>In <em>Calculation</em>, choose the damage calculation and the number of ions.</li>
+<li>Press <strong>Run</strong> (F5). Pause, stop or continue at any time.</li>
+<li>Watch the <em>Paths</em>, <em>Plots</em>, <em>Tables</em> and <em>Statistics</em> views fill in.</li>
+</ol>
+<figure><a href="{{media:amcset-gui-paths-fe.png}}"><img src="{{media:amcset-gui-paths-fe.png}}" alt="AMCSET desktop window: setup on the left, four path views in the middle, statistics on the right"></a><figcaption>Setup on the left, results in the middle, running statistics on the right.</figcaption></figure>
+<figure><a href="{{media:amcset-gui-plot-ions.png}}"><img src="{{media:amcset-gui-plot-ions.png}}" alt="Histogram of final ion depths in the Plots view"></a><figcaption>The ion depth distribution in the Plots view.</figcaption></figure>
+<figure><a href="{{media:amcset-gui-tables.png}}"><img src="{{media:amcset-gui-tables.png}}" alt="Table of ion and recoil distributions by depth, with buttons to copy and export"></a><figcaption>Every result table can be copied or exported.</figcaption></figure>
+<p>The desktop and command-line programs open the same scenario files (JSON or TRIM.IN). <a href="https://github.com/Shao-RMSGAL/AMCSET/blob/main/docs/GUI.md">Desktop program guide</a></p>
+
+<h2>On the command line</h2>
+<pre><code>amcset template &gt; fe.json            # example: Fe (1 MeV) into Fe
+amcset run fe.json -n 5000 -o out    # TRIM-format results in out/
+amcset trim TRIM.IN -o out           # run an existing TRIM input
+amcset stopping --ion He --target Fe --from "10 keV" --to "10 GeV"</code></pre>
+<p>Physical values always carry units, such as <code>"1 MeV"</code>, <code>"1.2 um"</code> or <code>"7.87 g/cm3"</code>.</p>
+
+<h2>Documentation</h2>
+<ul>
+<li><a href="https://github.com/Shao-RMSGAL/AMCSET/blob/main/docs/CLI.md">Command line and scenario files</a>, including crystals</li>
+<li><a href="https://github.com/Shao-RMSGAL/AMCSET/blob/main/docs/OUTPUT.md">Output files, tables and units</a></li>
+<li><a href="https://github.com/Shao-RMSGAL/AMCSET/blob/main/docs/GLOSSARY.md">Glossary</a></li>
+<li><a href="https://github.com/Shao-RMSGAL/AMCSET/blob/main/docs/README.md">Index of all documents</a></li>
+</ul>
+<div class="amc-note"><p><strong>Electrons:</strong> electron transport is not yet experimentally verified. Use another electron transport code for results you rely on.</p></div>

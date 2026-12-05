@@ -1,0 +1,44 @@
+<!-- Sources: docs/INSTALL.md; the v1.1.0 release's file list and notes (unsigned Windows files);
+     data/srim2013/README.md; LICENSE. -->
+<p>AMCSET 1.1.0 is distributed through GitHub.</p>
+<p><a class="amc-button" href="https://github.com/Shao-RMSGAL/AMCSET/releases/latest">Get the latest release on GitHub</a></p>
+<div class="amc-note">
+<p><strong>Non-commercial terms of the bundled tables.</strong> AMCSET itself is GPL-3.0-or-later. The SRIM-2013 stopping tables that come with it are derived from SRIM (© James F. Ziegler, <a href="http://www.srim.org">srim.org</a>) and are free for <strong>non-commercial use only</strong>.</p>
+</div>
+
+<h2>Which file</h2>
+<ul>
+<li><strong>Windows 10/11 x64:</strong> <code>AMCSET-1.1.0-windows-x64.msi</code> (recommended). Desktop and command-line programs, Start menu entry.</li>
+<li><strong>Windows 10/11 x64:</strong> <code>AMCSET-1.1.0-windows-x64.zip</code>. The same, portable.</li>
+<li><strong>Linux x86-64:</strong> <code>AMCSET-1.1.0-x86_64.AppImage</code>. Both programs in one file.</li>
+<li><strong>Debian 13, Ubuntu 25.04 and later:</strong> <code>amcset_1.1.0_debian13_amd64.deb</code>. Both programs, using the system's Qt.</li>
+<li><strong>Fedora 42 and later:</strong> <code>amcset-1.1.0-1.fc42.x86_64.rpm</code>. Both programs, using the system's Qt.</li>
+<li><strong>Linux clusters and servers:</strong> <code>amcset-cli-1.1.0-linux-x86_64.tar.gz</code>. Command-line program only (glibc 2.35 or later).</li>
+</ul>
+
+<h2>Windows</h2>
+<p>Run the MSI, or unzip the ZIP and start <code>bin\amcset-gui.exe</code>.</p>
+<h3>The Windows files are not signed</h3>
+<p>Windows will question or block them. Check the download first (below).</p>
+<ul>
+<li><strong>“Windows protected your PC”</strong> (SmartScreen): choose <em>More info</em>, then <em>Run anyway</em>. To avoid the question, right-click the downloaded file, open <em>Properties</em> and tick <em>Unblock</em> before installing or unzipping.</li>
+<li><strong>Smart App Control</strong> (Windows 11) blocks unsigned programs and has no exception for a single program. The choices are to turn it off, which affects the whole PC; to run the Linux package under the Windows Subsystem for Linux; or to wait for a signed release.</li>
+<li><strong>Work and university computers</strong> may forbid unsigned programs by policy. Ask your administrator.</li>
+</ul>
+<p><a href="https://github.com/Shao-RMSGAL/AMCSET/blob/main/docs/INSTALL.md">Full installation guide</a></p>
+
+<h2>Linux</h2>
+<pre><code>chmod +x AMCSET-1.1.0-x86_64.AppImage &amp;&amp; ./AMCSET-1.1.0-x86_64.AppImage
+sudo apt install ./amcset_1.1.0_debian13_amd64.deb
+sudo dnf install ./amcset-1.1.0-1.fc42.x86_64.rpm</code></pre>
+<p>The AppImage needs FUSE 2, or run it with <code>--appimage-extract-and-run</code>. For the command-line tarball, unpack it and run <code>bin/amcset</code>.</p>
+
+<h2>Check your download</h2>
+<p>Each release lists the SHA-256 of every file in <code>SHA256SUMS.txt</code>.</p>
+<pre><code>Get-FileHash AMCSET-1.1.0-windows-x64.msi -Algorithm SHA256
+sha256sum -c SHA256SUMS.txt --ignore-missing
+gh attestation verify AMCSET-1.1.0-x86_64.AppImage --repo Shao-RMSGAL/AMCSET</code></pre>
+<p>The first line is for Windows PowerShell, the second for Linux, the third checks the build attestation with the GitHub CLI.</p>
+
+<h2>Build from source</h2>
+<p>See the <a href="https://github.com/Shao-RMSGAL/AMCSET/blob/main/docs/DEVELOPMENT.md">development guide</a>. Next: <a href="{{page:getting-started}}">getting started</a>.</p>
