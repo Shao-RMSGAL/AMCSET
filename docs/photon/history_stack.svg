@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 560" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13">
+  <title>One coupled history on one stack</title>
+  <defs>
+    <marker id="m_photon" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b45309"/></marker>
+    <marker id="m_electron" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1e3a8a"/></marker>
+    <marker id="m_positron" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#be123c"/></marker>
+    <marker id="m_atom" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker>
+    <marker id="m_green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0f766e"/></marker>
+    <marker id="m_purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7c3aed"/></marker>
+    <marker id="m_grey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#94a3b8"/></marker>
+    <marker id="m_orange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#ea580c"/></marker>
+    <marker id="m_sky" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0284c7"/></marker>
+    <marker id="m_ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#334155"/></marker>
+  </defs>
+  <rect width="980" height="560" fill="#ffffff"/>
+  <text x="490.0" y="26.0" font-size="16" text-anchor="middle" fill="#0f172a" font-weight="600">One history: every particle goes on one stack, last in, first out</text>
+  <text x="490.0" y="46.0" font-size="12" text-anchor="middle" fill="#334155">the loop of ElectronSimulation (electron_simulation.cpp); an example history of a 20 MeV photon in Pb</text>
+  <rect x="30.0" y="70.0" width="200.0" height="60.0" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.4"/>
+  <text x="130.0" y="90.0" font-size="13" text-anchor="middle" fill="#0f172a" font-weight="600">source particle</text>
+  <text x="130.0" y="108.0" font-size="11" text-anchor="middle" fill="#334155">photon, electron or positron</text>
+  <rect x="30.0" y="170.0" width="200.0" height="110.0" rx="6" fill="#f1f5f9" stroke="#475569" stroke-width="1.4"/>
+  <text x="130.0" y="190.0" font-size="13" text-anchor="middle" fill="#0f172a" font-weight="600">stack (LIFO)</text>
+  <text x="130.0" y="208.0" font-size="11" text-anchor="middle" fill="#334155">push: secondaries</text>
+  <text x="130.0" y="223.0" font-size="11" text-anchor="middle" fill="#334155">pop: the newest one</text>
+  <text x="130.0" y="238.0" font-size="11" text-anchor="middle" fill="#334155">empty: the history ends,</text>
+  <text x="130.0" y="253.0" font-size="11" text-anchor="middle" fill="#334155">tallies are added</text>
+  <rect x="330.0" y="120.0" width="250.0" height="100.0" rx="6" fill="#fff7ed" stroke="#b45309" stroke-width="1.4"/>
+  <text x="455.0" y="140.0" font-size="13" text-anchor="middle" fill="#0f172a" font-weight="600">follow_photon</text>
+  <text x="455.0" y="158.0" font-size="11" text-anchor="middle" fill="#334155">free flight (optical depth)</text>
+  <text x="455.0" y="173.0" font-size="11" text-anchor="middle" fill="#334155">pick element and process</text>
+  <text x="455.0" y="188.0" font-size="11" text-anchor="middle" fill="#334155">photoelectric, Compton,</text>
+  <text x="455.0" y="203.0" font-size="11" text-anchor="middle" fill="#334155">Rayleigh, pair, triplet</text>
+  <rect x="330.0" y="260.0" width="250.0" height="100.0" rx="6" fill="#eff6ff" stroke="#1e3a8a" stroke-width="1.4"/>
+  <text x="455.0" y="280.0" font-size="13" text-anchor="middle" fill="#0f172a" font-weight="600">follow_charged</text>
+  <text x="455.0" y="298.0" font-size="11" text-anchor="middle" fill="#334155">electrons and positrons:</text>
+  <text x="455.0" y="313.0" font-size="11" text-anchor="middle" fill="#334155">steps, elastic, Møller/Bhabha,</text>
+  <text x="455.0" y="328.0" font-size="11" text-anchor="middle" fill="#334155">bremsstrahlung, annihilation</text>
+  <text x="455.0" y="343.0" font-size="11" text-anchor="middle" fill="#334155">in flight; absorbed below 40 eV</text>
+  <rect x="660.0" y="120.0" width="290.0" height="100.0" rx="6" fill="#fff7ed" stroke="#b45309" stroke-width="1.4"/>
+  <text x="805.0" y="140.0" font-size="13" text-anchor="middle" fill="#0f172a" font-weight="600">secondaries of a photon</text>
+  <text x="805.0" y="158.0" font-size="11" text-anchor="middle" fill="#334155">photoelectron, Compton electron,</text>
+  <text x="805.0" y="173.0" font-size="11" text-anchor="middle" fill="#334155">e⁻ e⁺ pair, fluorescence X-rays,</text>
+  <text x="805.0" y="188.0" font-size="11" text-anchor="middle" fill="#334155">Auger electrons</text>
+  <text x="805.0" y="203.0" font-size="11" text-anchor="middle" fill="#334155">(scattered photon: same loop)</text>
+  <rect x="660.0" y="260.0" width="290.0" height="100.0" rx="6" fill="#eff6ff" stroke="#1e3a8a" stroke-width="1.4"/>
+  <text x="805.0" y="280.0" font-size="13" text-anchor="middle" fill="#0f172a" font-weight="600">secondaries of a charged particle</text>
+  <text x="805.0" y="298.0" font-size="11" text-anchor="middle" fill="#334155">knock-on electrons,</text>
+  <text x="805.0" y="313.0" font-size="11" text-anchor="middle" fill="#334155">bremsstrahlung photons,</text>
+  <text x="805.0" y="328.0" font-size="11" text-anchor="middle" fill="#334155">annihilation photons (2 × 511 keV</text>
+  <text x="805.0" y="343.0" font-size="11" text-anchor="middle" fill="#334155">at rest, or two in flight)</text>
+  <line x1="130.0" y1="130.0" x2="130.0" y2="168.0" stroke="#475569" stroke-width="2.2" marker-end="url(#m_atom)"/>
+  <line x1="230.0" y1="205.0" x2="328.0" y2="170.0" stroke="#b45309" stroke-width="1.8" marker-end="url(#m_photon)"/>
+  <text x="280.0" y="176.0" font-size="11" text-anchor="middle" fill="#b45309">photon</text>
+  <line x1="230.0" y1="245.0" x2="328.0" y2="300.0" stroke="#1e3a8a" stroke-width="1.8" marker-end="url(#m_electron)"/>
+  <text x="268.0" y="290.0" font-size="11" text-anchor="middle" fill="#1e3a8a">e⁻ / e⁺</text>
+  <line x1="580.0" y1="170.0" x2="658.0" y2="170.0" stroke="#b45309" stroke-width="1.8" marker-end="url(#m_photon)"/>
+  <line x1="580.0" y1="310.0" x2="658.0" y2="310.0" stroke="#1e3a8a" stroke-width="1.8" marker-end="url(#m_electron)"/>
+  <path d="M805,360 L805,400 L130,400 L130,282" fill="none" stroke="#475569" stroke-width="1.8" stroke-linejoin="round"/>
+  <line x1="130.0" y1="300.0" x2="130.0" y2="283.0" stroke="#475569" stroke-width="1.8" marker-end="url(#m_atom)"/>
+  <text x="470.0" y="394.0" font-size="11" text-anchor="middle" fill="#334155">push every secondary above its absorption energy (else deposit it where it is)</text>
+  <text x="30.0" y="430.0" font-size="12" text-anchor="start" fill="#0f172a" font-weight="600">Example (one history of a 20 MeV photon in Pb, schematic):</text>
+  <text x="30.0" y="452.0" font-size="12" text-anchor="start" fill="#334155">1. pop the photon: it flies 0.4 cm, pair production; push e⁻ (8.1 MeV) and e⁺ (10.9 MeV).</text>
+  <text x="30.0" y="470.0" font-size="12" text-anchor="start" fill="#334155">2. pop the e⁺ (newest): it slows down, radiates bremsstrahlung photons (pushed), stops, annihilates at rest: push 2 × 511 keV.</text>
+  <text x="30.0" y="488.0" font-size="12" text-anchor="start" fill="#334155">3. pop a 511 keV photon: Compton scattering, push the electron; the photon continues ... and leaves through the back (tallied).</text>
+  <text x="30.0" y="506.0" font-size="12" text-anchor="start" fill="#334155">4. ... until the stack is empty; then the history's tallies (deposits, escapes, spectra) are added to the run's blocks of 16.</text>
+  <text x="30.0" y="532.0" font-size="11" text-anchor="start" fill="#64748b">Every random number comes from the history's own stream (seed, history number): results do not depend on the thread count.</text>
+</svg>

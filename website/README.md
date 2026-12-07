@@ -25,7 +25,9 @@ documents is taken from them, so it is written once:
 
 | On the site | From |
 |---|---|
-| Notices: electron transport not verified, crystal transport experimental | `README.md`, regions `electron-note`, `crystal-note` |
+| Notices: the electron-photon transport's validation and limits, crystal transport experimental | `README.md`, regions `electron-note`, `crystal-note` |
+| Electron, positron and photon validation (validation page) | `docs/VALIDATION.md` "In brief", region `electrons`; figure `docs/electron/validation_summary.svg` |
+| Physics figures on the features page | `docs/overview/particles.svg`, `docs/ion/delta_electrons.svg`, `docs/ion/scattering_angle.svg` |
 | TRIM comparison, how the TRIM runs were made, comparisons with measurements | `docs/VALIDATION.md` §1 "In brief", regions `trim-headline`, `trim-summary`, `trim-runs`, `measurements` |
 | The three validation figures with their descriptions | `docs/validation/README.md` `overview-figure`, `01-trim.md` `trim-z-figure`, `04-ranges.md` `ranges-figure` |
 | GPU summary and speed | `docs/GPU.md` "Which to choose", region `summary` |
@@ -100,13 +102,18 @@ user agent; the scripts send `amcset-website-script`.
 
 ## State
 
-Published 2026-12-03 by hand: the seven pages with 1.1.0 and the old
-validation numbers. Lab menu item 416 (menu 2) points to page 369; the old
-/amcset-2/ page (398) is in the WordPress Trash. The first automatic upload
-replaces the pages and uploads every medium under its new name; the media of
-2026-12-03 (names without a digest, such as `amcset-gui-tables.png` and
-`amcset-validation-overview-2026-12.png`) then stay unused and can be deleted
-in the Media Library.
+First automatic upload: 2026-12-05 (Website run #3, started by hand after
+1.1.2 was published), from GitHub's Windows runner: the seven pages with 1.1.2
+and the December 2026 validation, 19 media under their new names. Lab menu
+item 416 (menu 2) points to page 369; the old /amcset-2/ page (398) is in the
+WordPress Trash. The media of the hand upload of 2026-12-03 (names without a
+digest, such as `amcset-gui-tables.png` and
+`amcset-validation-overview-2026-12.png`) are unused now and can be deleted in
+the Media Library.
+
+A published release runs the workflow file of its tag's commit. The tag
+v1.1.2 predates website.yml, so publishing 1.1.2 started nothing; later tags
+include it.
 
 Open, for the maintainer:
 

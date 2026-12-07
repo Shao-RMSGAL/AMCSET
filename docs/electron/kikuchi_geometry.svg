@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 430" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13">
+  <title>Kikuchi and channeling patterns: the Monte Carlo, reciprocity and Bloch waves, the pattern (schematic)</title>
+  <defs>
+  <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker>
+  <marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/></marker>
+  <marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/></marker>
+  <linearGradient id="hi" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#fde68a"/><stop offset="1" stop-color="#ffffff"/>
+  </linearGradient>
+  </defs>
+  <rect width="980" height="430" fill="#ffffff"/>
+
+  <!-- Panel 1: the Monte Carlo -->
+  <text x="20" y="28" font-size="15" font-weight="600" fill="#0f172a">1. The Monte Carlo (amorphous)</text>
+  <text x="20" y="48" fill="#64748b">where each electron was scattered incoherently</text>
+  <polygon points="20,190 300,120 300,300 20,370" fill="#e2e8f0" stroke="#94a3b8"/>
+  <text x="200" y="285" fill="#64748b">sample, tilted</text>
+  <line x1="120" y1="70" x2="150" y2="158" stroke="#475569" stroke-width="2.2" marker-end="url(#a)"/>
+  <text x="58" y="88" fill="#334155">beam</text>
+  <polyline points="152,165 170,205 150,240 190,262 222,232 205,196 186,170" fill="none" stroke="#334155" stroke-width="1.4"/>
+  <circle cx="170" cy="205" r="5" fill="#dc2626"/>
+  <circle cx="205" cy="196" r="5" fill="#2563eb"/>
+  <line x1="186" y1="170" x2="250" y2="70" stroke="#2563eb" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#b)"/>
+  <text x="232" y="64" fill="#2563eb">to the detector</text>
+  <text x="20" y="395" fill="#dc2626">first incoherent collision: ECP, B(L)</text>
+  <text x="20" y="413" fill="#2563eb">last one: EBSD, path L out and exit energy</text>
+  <line x1="205" y1="196" x2="186" y2="170" stroke="#2563eb" stroke-width="3"/>
+  <text x="214" y="186" fill="#2563eb">L</text>
+
+  <!-- Panel 2: reciprocity and Bloch waves -->
+  <text x="345" y="28" font-size="15" font-weight="600" fill="#0f172a">2. Reciprocity, Bloch waves</text>
+  <text x="345" y="48" fill="#64748b">a wave coming in along -k, its density at the atoms</text>
+  <rect x="360" y="110" width="250" height="230" fill="url(#hi)" stroke="#cbd5e1"/>
+  <g stroke="#94a3b8" stroke-width="1">
+    <line x1="360" y1="140" x2="610" y2="140"/><line x1="360" y1="185" x2="610" y2="185"/>
+    <line x1="360" y1="230" x2="610" y2="230"/><line x1="360" y1="275" x2="610" y2="275"/>
+    <line x1="360" y1="320" x2="610" y2="320"/>
+  </g>
+  <g fill="#334155">
+    <circle cx="390" cy="140" r="4"/><circle cx="450" cy="140" r="4"/><circle cx="510" cy="140" r="4"/><circle cx="570" cy="140" r="4"/>
+    <circle cx="390" cy="185" r="4"/><circle cx="450" cy="185" r="4"/><circle cx="510" cy="185" r="4"/><circle cx="570" cy="185" r="4"/>
+    <circle cx="390" cy="230" r="4"/><circle cx="450" cy="230" r="4"/><circle cx="510" cy="230" r="4"/><circle cx="570" cy="230" r="4"/>
+    <circle cx="390" cy="275" r="4"/><circle cx="450" cy="275" r="4"/><circle cx="510" cy="275" r="4"/><circle cx="570" cy="275" r="4"/>
+    <circle cx="390" cy="320" r="4"/><circle cx="450" cy="320" r="4"/><circle cx="510" cy="320" r="4"/><circle cx="570" cy="320" r="4"/>
+  </g>
+  <!-- Bloch wave 1 (on the planes) and 2 (between them), as standing-wave intensities across the planes -->
+  <path d="M 620 120 Q 650 140 620 162 Q 650 185 620 207 Q 650 230 620 252 Q 650 275 620 297 Q 650 320 620 340" fill="none" stroke="#dc2626" stroke-width="1.8"/>
+  <path d="M 660 120 Q 630 140 660 162 Q 630 185 660 207 Q 630 230 660 252 Q 630 275 660 297 Q 630 320 660 340" fill="none" stroke="#16a34a" stroke-width="1.8"/>
+  <line x1="372" y1="88" x2="520" y2="102" stroke="#475569" stroke-width="2.2" marker-end="url(#a)"/>
+  <text x="372" y="78" fill="#334155">-k, nearly along the planes</text>
+  <text x="360" y="362" fill="#dc2626">on the atom planes: absorbed more</text>
+  <text x="360" y="380" fill="#16a34a">between them: absorbed less</text>
+  <text x="360" y="402" fill="#334155">pattern = density at the atoms after L, P(L),</text>
+  <text x="360" y="420" fill="#334155">averaged with the Monte Carlo's weights</text>
+
+  <!-- Panel 3: the pattern -->
+  <text x="690" y="28" font-size="15" font-weight="600" fill="#0f172a">3. The pattern</text>
+  <text x="690" y="48" fill="#64748b">one band per set of planes</text>
+  <rect x="700" y="80" width="250" height="190" fill="#1e293b"/>
+  <polygon points="790,80 840,80 860,270 810,270" fill="#f8fafc" opacity="0.55"/>
+  <line x1="790" y1="80" x2="810" y2="270" stroke="#ffffff" stroke-width="1.4"/>
+  <line x1="840" y1="80" x2="860" y2="270" stroke="#ffffff" stroke-width="1.4"/>
+  <polygon points="700,175 950,140 950,160 700,195" fill="#f8fafc" opacity="0.35"/>
+  <circle cx="825" cy="168" r="4" fill="#fbbf24"/>
+  <text x="833" y="190" fill="#fbbf24" font-size="12">pattern centre</text>
+  <text x="700" y="292" fill="#334155">band width 2 theta_B: lambda / d</text>
+  <text x="700" y="312" fill="#334155">band centre: the planes' trace</text>
+  <text x="700" y="340" fill="#334155">EBSD: a detector facing the tilted sample</text>
+  <text x="700" y="358" fill="#334155">ECP: the beam rocks, yield per angle</text>
+  <text x="700" y="376" fill="#334155">contrast: each grain at the yield of</text>
+  <text x="700" y="394" fill="#334155">its own orientation</text>
+</svg>

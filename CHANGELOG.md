@@ -1,6 +1,431 @@
 # Changelog
 
-## Unreleased
+## 1.3.0 — December 2026
+
+There was no 1.2 release: 1.3.0 follows 1.1.2 and contains everything since.
+
+### Highlights
+
+<!-- website:highlights -->
+- Electron, positron and photon transport: one coupled engine from 10 eV to
+  1 GeV, validated against backscatter, range and depth-dose measurements and
+  against Geant4.
+- Ions can now make electrons and photons: delta electrons, PIXE X-rays
+  (ECPSSR inner-shell ionization, EADL relaxation) and ion bremsstrahlung,
+  followed with the electron-photon transport, and the electron emission
+  yield, while TRIM's results stay the same (`physics.particles: "all"`).
+- The path views name every kind of particle and can show or hide each;
+  showers of MeV electrons are drawn complete.
+- Automatic target depth for every kind of beam.
+- Crystals for electrons, positrons and photons: channeling of MeV electrons
+  and positrons on the lattice, Bragg diffraction of photons, and electron
+  diffraction patterns (spots, powder rings, Bloch waves) in a new GUI view
+  where the crystal turns under the mouse.
+- Kikuchi (EBSD) and electron channeling patterns, and the channeling contrast
+  of a polycrystal's grains, from the Monte Carlo and Bloch waves; checked
+  against EMsoft and abTEM.
+- New documents explain the physics with diagrams.
+<!-- /website:highlights -->
+
+### Particles in the path views, optional tallies
+
+- **Paths by particle.** The electron-photon transport's paths now record
+  which particle each one is and how it was made (`CollisionPoint::origin`:
+  knock-on, photoelectron, Compton, pair, Auger, bremsstrahlung, fluorescence,
+  annihilation). The GUI's path views colour each kind on its own, and the
+  legend names them: incident ions, electrons, positrons or photons; recoil
+  atoms by element; knock-on electrons; other electrons; positrons; photons.
+  *Show particles* switches each kind on or off. No result changes (no new
+  random draws).
+- **Optional tallies** (`output.tallies`, CLI `--tally KEY=on|off`, GUI Output
+  tab *Tallies*; docs/OUTPUT.md "Optional tallies"). The first two are for
+  electron, positron and photon runs and are on by default:
+  - `fluence`: the particle fluence of electrons, positrons and photons against
+    depth;
+  - `secondaries`: the particles made per depth by process, and their totals.
+
+  Their plots show live in the GUI. Switched off, they leave every other
+  result the same, bit for bit.
+- **Displaced atoms in electron, positron and photon runs.** Two more optional
+  tallies, both on by default:
+  - `atom_recoils`: atoms given more than Ed in elastic collisions, with their
+    NRT displacements and damage energy against depth, and their energy
+    spectrum. The displacement rate agrees with McKinley-Feshbach: 2 MeV
+    electrons in Cu give 1.018e-2 against 1.022e-2 per electron.
+  - `recoil_cascades`: those atoms run as PKAs through SRIM mode's full
+    cascades after the histories (tables `cascade_*`). Their paths are drawn
+    as recoil atoms.
+- **Electrons made by ions (SRIM mode, not TRIM; docs/ION_EMISSION.md).**
+  A new switch chooses what SRIM mode follows: `physics.particles: "atoms"`
+  (the default: the ions and their atomic cascades, as TRIM) or `"all"` (also
+  the electrons the ions make, and the photons and electrons those make). CLI
+  `--follow atoms|all`; GUI *Calculation* tab, *Particles*. With `"all"`, two
+  more tallies, on by default:
+  - `delta_electrons`: delta electrons above 1 keV, from the PDG free-electron
+    cross section with Barkas's effective charge, followed with the
+    electron-photon transport (tables `delta_electrons`, `delta_spectrum`,
+    `emission_*`; their paths).
+  - `electron_yield`: the kinetic electron emission yield of both surfaces,
+    from Sternglass and Schou's relation.
+
+  Settings are under the scenario key `emission`. They draw from their own
+  random stream, so every TRIM result stays the same bit for bit. Checked
+  against the PDG formulas: 2 MeV protons through 1 µm Al give 3.6 delta
+  electrons per ion.
+- **PIXE and ion bremsstrahlung (SRIM mode, not TRIM; docs/ION_EMISSION.md
+  §3, §4).** Two more tallies with `physics.particles: "all"`, on by default:
+  - `pixe`: inner-shell (K, L1-L3, M1-M5) ionization of the target atoms by
+    the ion, ECPSSR cross sections of Brandt and Lapicki (energy loss, Coulomb
+    deflection, binding and polarization, relativistic electrons) on top of
+    a PWBA computed by AMCSET from numerical hydrogenic oscillator strengths
+    (new data file `common/assets/inner_shell_gos.data`); each vacancy relaxed
+    with EADL into X-rays and Auger electrons, which the electron-photon
+    transport follows. Tables `pixe_ionization`, `pixe_lines`, scalars
+    `pixe_xrays`, `pixe_auger_electrons`.
+  - `ion_bremsstrahlung`: atomic bremsstrahlung and radiative ionization
+    (Ishii and Morita 1984) and nuclear bremsstrahlung (Born with Elwert's
+    factor), photons above `emission.photon_cutoff` (1 keV) followed with the
+    transport; table `ion_bremsstrahlung`. The delta electrons'
+    bremsstrahlung comes from their transport.
+  - New keys `emission.ionization` (`"ecpssr"` or `"pwba"`),
+    `emission.relaxation_cutoff`, `emission.photon_cutoff`; PIXE and the
+    bremsstrahlung draw from random streams of their own.
+  - New command `amcset ionization` (cross sections per subshell and X-ray
+    production with EADL's fluorescence yields; `--table` recomputes the
+    data file). The GUI plots the PIXE lines and the bremsstrahlung spectrum.
+  - Checked against the closed forms and worked examples of Walske, Basbas,
+    Brandt and Laubert, Brandt and Lapicki (1979, 1981) and Choi (1973), and
+    the atomic bremsstrahlung against Ishii and Morita's Al calculation
+    (docs/VALIDATION.md §8.18).
+
+### Paths, target depth, theory documents
+
+- **Paths of MeV electrons are complete.** A history kept at most 50 000 path
+  points, so above about 1 MeV the GUI lost a shower's later particles. The
+  drawn paths of electrons and positrons are now thinned instead (a point
+  about every 1/250 of the particle's CSDA range; births, exits and stops
+  always kept; photons every point), and every particle appears. Results do
+  not change. New `MaterialTables::csda_range` (within 3 % of Lockwood et
+  al.'s CSDA ranges for Al, Cu and U at 1 MeV).
+- **Automatic target depth for every particle.** `auto_depth.enabled` (CLI
+  `--auto-depth`, GUI *Target depth*, now shown for every calculation) also
+  sizes the target of electron, positron and photon runs, and of the native
+  ion engine: test runs of the incident particles, the first in a 10 m deep
+  last layer, trimmed to the deepest point any of them reached. 1.033 MeV
+  electrons in Al: 2 mm (two test runs of 200 electrons; CSDA range 2.1 mm).
+  The ion sizing is unchanged.
+- **Docs explaining the physics**: docs/PHYSICS_OVERVIEW.md (the transports
+  and how they hand particles to each other) and docs/ION_THEORY.md (the ion
+  transport from the ground up), with figures in docs/ion/ and
+  docs/overview/; docs/ION_EMISSION.md and docs/ELECTRON_THEORY.md gained
+  figures (delta electrons, electron yield, the two stages; electron
+  displacement thresholds) and sections on the coupled stack, path drawing
+  and the automatic depth.
+- **Layered depth dose (Lockwood et al.)**: the validation script also
+  compares with the report's own TIGER calculation. Behind the gold of
+  Be/Au/Be the measurement is 0.82 of TIGER's, AMCSET 0.96; behind the Cu,
+  Ta, Au and U of C/x/C and Al/Au/Al the measurements are 0.93-1.00 of
+  TIGER's and AMCSET 0.93-0.96. The +12 % in that Be is the data's
+  departure, not the transport's.
+
+### Crystals for electrons, positrons and photons; electron diffraction
+
+- **Channeling of electrons and positrons** (`physics.transport: "crystal"`
+  in electron, positron and photon runs; GUI *Follow the crystal lattice*):
+  above `native.electron_physics.lattice_energy` (1 MeV) the elastic
+  deflections come from the atoms on the lattice sites of crystal layers,
+  found by the crystal transport's lattice search with thermal vibrations:
+  each atom passed turns the particle by the impulse of its screened
+  potential, f(s)/(p v) (`electron/crystal_lattice.h`). A random orientation
+  scatters like the amorphous layer (energy to the atoms +1.4 %, rms angle +5
+  %, 2 MeV e- in 20 um Si); along Si <001>, 5 MeV positrons give the atoms 0.12
+  of the random value and electrons 2.6 times it, both back to 1 within
+  Lindhard's angle (0.30 deg). With the lattice off a crystal layer is
+  amorphous, bit for bit. docs/ELECTRON_THEORY.md §11, docs/VALIDATION.md
+  §8.16.
+- **Bragg diffraction of photons** in crystal layers (photon session;
+  `photon/crystal_coherent.h`): powder cones in polycrystals, a mosaic model
+  in single crystals; wired into the photon flights with the lattice on.
+  `native.photon_physics.mosaic` (FWHM, default 0.1 deg) and `powder` set the
+  model.
+- **Electron diffraction** (`electron/diffraction.h`): reflections and
+  structure factors with Debye-Waller factors; atomic factors by Mott-Bethe
+  from the photon data's X-ray form factors (within 1.2 % of the Lobato and
+  Kirkland parametrizations for Si and Cu); kinematic spot patterns with the
+  Ewald construction and the thin-foil shape function; Bethe's Bloch waves
+  (Householder and QL); powder rings. Against abTEM 1.0's Bloch waves on
+  Si [110] at 200 keV: within 0.0037 of the beam from 5 to 100 nm
+  (`tools/validation/diffraction_vs_abtem.py`, `validation/diffraction/`).
+  CLI `amcset diffraction` (`--dynamical`, `--rings`, `--gonio`, `--beam`,
+  `--factors`); GUI *Diffraction* view: drag the pattern to turn the crystal,
+  powder rings or the spots of a polycrystal's grains.
+- **Absorption in the Bloch waves** (`--absorption`, GUI *Dynamical with
+  absorption*): the absorptive potential of thermal diffuse scattering from
+  each element's factor and vibrations (Yoshioka; Hall and Hirsch), the
+  non-Hermitian matrix solved as it is (Hessenberg and QR). Against abTEM's
+  frozen-phonon multislice of Si [110] at 200 keV: the coherent intensity
+  0.623 against 0.643 at 100 nm, 0.470 against 0.483 at 200 nm, the beams by
+  shell within 0.016 of the beam to 100 nm. The potential's Fourier
+  coefficients use F(-g) (a crystal without a centre of symmetry would
+  otherwise be inverted): GaAs's Friedel ratios agree with abTEM's (1.542 and
+  1.530 at 10 nm). Beams just outside the cut can enter as Bethe potentials.
+- **Kikuchi and channeling patterns** (`electron/kikuchi.h`; `amcset kikuchi`,
+  GUI *Diffraction* view): the electron transport records, without new random
+  draws, where each incident electron was scattered incoherently for the
+  first and last time and how it left; Bloch waves with absorption give, by
+  reciprocity, the backscattered electrons' Kikuchi pattern (EBSD) and the
+  backscatter yield against the beam direction (ECP). A master pattern over
+  every direction of the crystal (Rosca's equal-area projection, 2 x 2
+  directions per pixel), read by a flat EBSD detector (pattern centre,
+  distance, tilt), a rocking beam, or each grain of a polycrystal (channeling
+  contrast). Against EMsoft's Ni master pattern (20 kV, via kikuchipy): band
+  contrast correlated at 0.84 (`tools/validation/kikuchi_vs_emsoft.py`).
+- docs/ELECTRON_THEORY.md §11-13 explain these, with figures (a channeling
+  dip, the Ewald construction, a rotation series, powder rings and grains,
+  kinematic against dynamical, the pendellosung against abTEM, the Kikuchi
+  geometry, the Ni master pattern against EMsoft's).
+
+### Photon and positron transport (new)
+
+- **Photons are transported** (docs/PHOTON_TRANSPORT.md): the electron engine
+  became a coupled electron-photon engine. `"native": {"particle": "photon"}`
+  runs photon beams into layered targets (also `"positron"`; `"electron"` is
+  `"electron": true`), and in electron runs the bremsstrahlung photons are now
+  followed by default, with everything they set in motion;
+  `native.photon_physics.transport: false` (CLI `--no-photons`) gives the
+  electron transport without photons bit for bit. One stack and one random
+  stream per history; seeded and thread-independent as before.
+- **Interactions**: photoelectric absorption by subshell with Sauter angles,
+  atomic relaxation from EADL (fluorescence X-rays and Auger electrons),
+  incoherent scattering in the impulse approximation (Doppler broadening,
+  binding, shell vacancies; hydrogen-like shell profiles scaled to J(0)), or
+  with S(x, Z), or Klein-Nishina; coherent scattering with atomic form
+  factors; pair and triplet production (Bethe-Heitler with screening); exact
+  photon flights; optional forcing of the first interaction in thin
+  targets; bremsstrahlung angles from Koch and Motz 2BS.
+- **Positrons** with their own physics: Bhabha collisions, ICRU 37 positron
+  stopping, positron bremsstrahlung (Kim et al. ratio), elastic cross
+  sections from AMCSET's partial-wave solver with the positron's sign
+  (`common/assets/positron_elastic_dcs.data`, `amcset electron-dcs --table
+  --positron`), annihilation in flight (Heitler) and at rest.
+- **Data**: EPICS2025 (LLNL; CC BY 4.0) converted by
+  `scripts/generate_photon_data.py` into `common/assets/photon_epics2025.data`,
+  and EGSnrc's Compton-profile parameters (`compton_profiles.data`, AGPL-3.0);
+  terms in `common/assets/README.md`. Against XCOM (Cu, Pb, 2 keV-1 GeV):
+  total attenuation within 0.6 %.
+- **Results**: photons leaving front and back (numbers, energies, spectra),
+  uncollided transmission, positrons escaping, pairs, annihilations,
+  fluorescence X-rays, interactions per process; the energy balance includes
+  the photons and the rest energy; the charge deposition counts photo-,
+  Compton and Auger electrons and positrons.
+- **CLI**: `--particle ion|electron|positron|photon`, `--no-photons`,
+  `amcset attenuation --target X` (attenuation coefficients per process, like
+  XCOM), `amcset electron-dcs --positron`. Scenario keys
+  `native.particle`, `native.photon_stop_energy`, `native.source_lines`,
+  `native.photon_physics.*` (docs/CLI.md, docs/PHOTON_TRANSPORT.md §7).
+- **Validation** (docs/PHOTON_TRANSPORT.md §9, `validation/photons/`):
+  attenuation coefficients against XCOM (16 elements, 1 keV-1 GeV: 440 of
+  448 totals within 1 %); narrow-beam transmission against exp(-mu t)
+  (30 runs, all within 3σ); the energy balance exact; against Geant4 11.4
+  (Livermore) on 14 slabs, 30 keV-20 MeV: 137 of 140 quantities within 3σ.
+  The exceptions are Pb at 20 MeV, where AMCSET lets 4-8 % fewer
+  bremsstrahlung and annihilation photons of 0.1-5 MeV escape, while the
+  energy deposited and the photon energy transmitted agree. The cause is
+  positron bremsstrahlung: AMCSET scales it with Kim et al.'s ratio to the
+  electrons' (as PENELOPE; 0.49-0.84 in Pb at 1-20 MeV), Geant4 with about
+  0.95. 5 MeV positrons on 5 mm of Pb radiate 753 keV in AMCSET, 953 keV in
+  Geant4; electrons agree (1006 and 1004 keV). docs/PHOTON_TRANSPORT.md §9.4.
+- **docs/PHOTON_THEORY.md**: the photon and positron transport explained from
+  the ground up (attenuation and free flights, photoelectric absorption,
+  relaxation, Compton scattering with the impulse approximation, Rayleigh,
+  pair and triplet production, positrons and annihilation, the coupled
+  history, forcing, tallies, data), with ten figures in docs/photon/.
+- The engine has `warnings()`, and its elapsed time is read safely while it
+  runs. Its result labels and descriptions name the source particle
+  ("Incident photons transmitted", "per incident positron").
+- **GUI**: the Ion tab's particle switch has *Positron* and *Photon*; the
+  count on the Calculation tab, the plot notes and the Statistics groups
+  name the incident particle; plots of the photon spectra leaving the front
+  and the back; the energy balance in Statistics includes the photon and
+  positron terms.
+
+### Electron transport (new engine)
+
+- **Electrons have their own engine**, `electron::ElectronSimulation`
+  (docs/ELECTRON_TRANSPORT.md; the algorithm explained in
+  docs/ELECTRON_THEORY.md), run by `"mode": "native"` with
+  `"native": {"electron": true}`. It replaces the native engine's `Electron`
+  class (and `common/src/electron.cpp`), which integrated the cross section
+  at every step, added an interatomic spacing to every flight, was not
+  reproducible and was not validated. Electrons from 10 eV to 1 GeV in
+  layered amorphous targets of elements Z = 1-92; results depend on the seed
+  only (one random stream per history, blocks of 16 merged in order), with
+  standard errors; 2000 electrons of 20 keV in Au take 0.9 s on 4 threads
+  (the old code: 300 in 32 s).
+- **Elastic scattering**: every collision sampled from Dirac partial-wave
+  cross sections computed by AMCSET (static Dirac-Hartree-Fock-Slater field
+  and Furness-McCarthy exchange; `common/src/electron/partial_waves.cpp`),
+  tabulated for Z = 1-92 from 10 eV to 1 MeV
+  (`common/assets/electron_elastic_dcs.data`), above 1 MeV the Born model
+  corrected at equal momentum transfer. Against ELSEPA (Au, 1 keV-1 MeV):
+  cross sections within 3e-4, angular distribution within 2e-4. The
+  first-Born screened Mott model of Shao (2024) remains as
+  `native.electron_physics.elastic: "born"`; for heavy elements below about
+  100 keV it overestimates the cross sections (Au, 10 keV: 2.9 times) and the
+  backscatter (Au, 5 keV: 0.575 against a measured 0.455).
+- **Collision losses**: restricted ICRU 37 stopping with the density-effect
+  parameters of Sternheimer, Berger and Seltzer and the Joy-Luo low-energy
+  correction, Møller collisions above a knock-on cutoff (1 keV) with
+  transported knock-on electrons, soft-loss straggling sampled as in
+  PENELOPE. **Bremsstrahlung** from the Seltzer-Berger cross sections
+  (EGSnrc's copy, AGPL-3.0), discrete above a photon cutoff (1 keV); the
+  photons are followed by the photon transport above (without it their
+  energy is tallied as radiated).
+- **Results**: backscattering coefficient (electrons above 50 eV), the fate
+  of the incident electron, transmitted electrons, the energy deposited,
+  backscattered, transmitted and radiated, atoms given more than Ed; tables
+  `depth_dose`, backscatter and transmission energy and angle spectra,
+  `photon_energy` (CSV, JSON, Parquet).
+- **Scenario keys** `native.electron_physics` (`elastic`, `knock_on_cutoff`,
+  `photon_cutoff`, `max_step_loss`, `joy_luo`, `electron_deflection`,
+  `soft_straggling`); `native.angle_divisors` and `flying_distances` are now
+  ignored (docs/CLI.md "Electrons").
+- **CLI**: `amcset stopping --ion e` prints the electron stopping powers, CSDA
+  range and density effect (like NIST ESTAR); new command `amcset
+  electron-dcs` prints elastic cross sections (partial waves, `--born`,
+  `--tabulated`) and writes the partial-wave table (`--table`).
+- **Validation** (docs/VALIDATION.md §8, `validation/electrons/`,
+  `tools/validation/electron_cases.py`, `electron_data.py`,
+  `geant4_electrons.py`): stopping powers within 0.6 % and CSDA ranges
+  within 1.8 % of NIST ESTAR from 50 keV to 1 GeV; backscattering
+  coefficients of 27 elements at 5-50 keV against Joy's compilation of
+  measurements: mean z +0.06, rms z 0.79, 97 % within 2σ (Be 25-35 % low);
+  Lockwood et al.'s depth-dose (38 tables, 0.06-1 MeV): total deposition
+  within 3.4 % rms, profiles within about 4 %; their number albedos (25 keV-1
+  MeV, 0-83.5 deg): AMCSET 4 % higher on average; Geant4 11.4: energy balance
+  from 10 to 900 MeV within 1-3σ. Not yet against measurements: transmission,
+  ranges and backscatter above 1 MeV.
+- **Tests**: `ElectronPhysics`, `ElectronPartialWaves`, `ElectronEngine`
+  (including backscatter against measurements); CLI end-to-end
+  `cli.run_electron`, `cli.stopping_electron`, `cli.electron_dcs`.
+- The electron validation (docs/VALIDATION.md §8.2-§8.13) was rerun with
+  photon transport, now the default: charge deposition improves (rms z 1.77 →
+  0.86), thick-target depth-dose totals rise by 1.5 % (absorbed
+  bremsstrahlung), MeV backscatter ratios by 2-7 % (photon-made electrons near
+  the surface; Ebert et al.'s saturation backscatter 1.055 → 1.089 of the
+  measured); ranges and keV results are unchanged (§8.15).
+
+### GUI: electron runs
+
+- **Electron beams in the GUI.** The Ion tab has a particle switch, *Ion* or
+  *Electron* (the same choice as the Calculation tab's engine list, now
+  *SRIM mode*, *Native AMCSET engine (ions)* and *Electron transport*). For
+  electrons it shows the energy and angle only (no element, mass or particle
+  list: a TRIM.DAT list or PKA becomes the beam), *Ions* reads *Electrons*,
+  TRIM's damage calculation, the native ion options and the SRIM-mode groups
+  are hidden, and the group *Electron transport* edits
+  `native.electron_stop_energy` and every key of `native.electron_physics`
+  (elastic model, knock-on and photon cutoffs, largest step loss, Joy-Luo,
+  deflections by the atomic electrons, soft straggling) with tooltips. The
+  Output tab gives the profiles' depth range and bins (`native.range`,
+  `native.bins`) and hides the TRIM text files and ion lists. Every edit is
+  checked against the electron transport's limits as well (energy up to
+  1 GeV, cutoffs, step loss, stop energy, bins): a refused value names its
+  key. Electron scenarios save and load as JSON like any other.
+- **Running electrons**: the electron engine reads its cross sections and
+  builds its tables on the worker thread (status *Preparing the electron
+  cross sections...*; *Stop* works then too), then runs with progress, pause
+  and stop; the plots, tables and statistics are live from the engine's own
+  dataset. *Continue* stays for SRIM mode. The Messages tab gets the CLI's
+  summary at the end, and a drawn random seed.
+- **Electron results**: plots of the energy deposition against depth, where
+  the incident electrons stop, the charge deposition, the energy and angle
+  spectra of backscattered and transmitted electrons and the bremsstrahlung
+  spectrum; the Statistics panel groups the electron results (leaving the
+  target, energy balance, incident electron) and shows each with its
+  standard error. The path views draw the electrons' paths with their
+  knock-on electrons (*Knock-on electrons* in the legend; by generation:
+  incident, knock-ons, later generations; *Knock-ons to gen.*).
+- **`config::validate(config, complete)`** (run_config.h): make_engine's
+  checks without building an engine, including the electron transport's;
+  `config::is_electron_run`. The GUI checks every edit with it.
+- **Tests**: new executable `gui-test` (`test/gui/`, with the GUI) for the
+  GUI's model and run controller without a window (engine choice, refused
+  edits, the electron scenario's round trip, electron paths, an electron run,
+  errors at start, stop while preparing); `RunConfig.ValidateChecksTheElectronTransport`.
+  The GUI's scenario model, run controller and path store are now also the
+  library `amcset-gui-core`.
+
+### Fixed (code review of 1.3.0)
+
+A review of the whole code base before the release (every module read against
+its references and tests) found and fixed these; the ones left open are listed
+in docs/KNOWN_ISSUES.md. TRIM's results (the trim2013 transport) do not change.
+
+- **Hangs and crashes.** Compton scattering in heavy atoms summed only the first
+  16 Compton shells: photons of 100-260 eV in U never returned, and the outer
+  electrons of Z above about 57 were never sampled (now every shell; p_z is also
+  drawn above -m c). A GPU backend with every block on the CPU (a short run
+  with the GUI's kept paths) read an empty device list (crash). The PIXE binding
+  integral looped forever for slow heavy ions on M shells.
+- **Stop and Pause** now reach the second stage of SRIM "particles: all" runs and
+  the recoil cascades of electron runs (they ran on to the end), and the front
+  ends no longer read those results while they are being made (a data race).
+  The GUI offers Continue only after a run that finished (after Stop, ions were
+  run twice or skipped), Pause only for engines that can pause, and stops a run
+  on closing only after the scenario is saved.
+- **Electron transport.** Incident positrons that leave the target are counted
+  as backscattered or transmitted (their fractions did not add up to 1); with
+  photon forcing the incident particle's fate is weighted (unbiased); photon or
+  positron source items get their tables (SRIM mode's PIXE X-rays with photons
+  off read unbuilt tables); source items are validated; the soft energy loss
+  can no longer be slightly negative.
+- **Kikuchi and channeling patterns** use the Bloch waves' excitations
+  alpha = C^-1 e0 (they used C_0j*, right only without absorption); a crystal
+  without thermal vibrations is refused with a clear error (it gave NaN).
+- **Ion emission.** On GPU runs it was partly computed with the wrong
+  normalisation (now left out, as the warning said); emission.max_sources caps
+  whole blocks of ions and the transported results are per the ions kept
+  (scalar emission_particles_not_followed); the automatic-depth test runs no
+  longer compute PIXE and bremsstrahlung; the emission's settings are checked
+  by every validation (the GUI's too); relaxation follows the fluorescence
+  switch; S2 of the atomic bremsstrahlung: widths on both energy
+  denominators, the principal value over the tabulated range, the dipole limit
+  at small momentum transfer; ECPSSR gives zero instead of a clamped value when
+  the PSS factor is not positive, and target atoms not heavier than the ion
+  are left out of PIXE.
+- **Scenario and CLI.** `--set` works for keys of objects a scenario leaves at
+  their defaults (`--set emission.photon_cutoff=2keV`,
+  `--set auto_depth.warn_transmitted=false`); `--seed`, `-j` and `--device`
+  refuse values that wrapped around; numeric options of `diffraction` and
+  `kikuchi` give usage errors; TRIM.IN files keep gas densities, dopants of
+  1e-7 and quotes in names (written as apostrophes).
+- **Output.** Column settings of the "*" table spec act on the tables that have
+  the column (they failed the whole output); two tables writing one file are
+  refused; repeated metadata keys (warnings) are written as one key with a
+  list (JSON readers kept only the last); histograms ignore NaN; the native
+  engine's tallies.json keeps every digit and writes no NaN.
+- **GUI.** All emission settings (a new group on the Calculation tab), the
+  transport settings for SRIM "particles: all", separate Fluorescence and Auger
+  switches, seeds up to 4294967295 (they were cut to 2^31), plots of the X-rays
+  and photons leaving the target per ion (new energy columns of the transport's
+  spectra), the PIXE lines as points, emission scalars grouped in the
+  statistics. An unattended run (`--run`, `--screenshots`) given a file it
+  cannot open logs why and exits with code 2 (it waited on a dialog, past
+  `--timeout`). The Crystal tab works for electron, positron and photon runs
+  (it was greyed out under an old note that they ignore crystals, so a crystal
+  for their channeling could only be set up in an ion run or the scenario
+  file).
+- **Native ion engine (physics fix P7).** The laboratory scattering angle used
+  atan instead of atan2: a light ion could never turn back in one collision. A
+  random draw of exactly 0 no longer gives NaN; the "srim" electronic stopping
+  uses the bundled tables by default.
+- **Crystals.** CIF symmetry operations with overlong numbers, grain numbers
+  that are not whole and POSCAR files with three scale factors are refused
+  with a message.
+- **Validation tools.** `batch.py` gives every case its own block of seeds
+  (`--shared-seeds` for the old behaviour: shared seeds make cases fluctuate
+  together); `kikuchi_vs_emsoft.py` calls amcset directly.
 
 ### Repository
 

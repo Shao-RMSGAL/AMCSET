@@ -10,8 +10,16 @@ amcset run <scenario.json> [options]      Run a scenario (SRIM mode or native)
 amcset trim <TRIM.IN> [options]           Run a TRIM batch input in SRIM mode
 amcset convert <in> <out>                 Convert TRIM.IN <-> scenario JSON
 amcset stopping [options]                 Stopping powers and ranges (like SR Module)
+amcset electron-dcs --target X [options]  Elastic cross sections of electrons (partial waves)
+amcset ionization --ion H --target X      Inner-shell ionization by ions (ECPSSR; PIXE)
+amcset attenuation --target X [options]   Photon attenuation coefficients per process (like XCOM)
 amcset elements [symbol|Z ...]            Element data (masses, densities, Es, I)
 amcset cell <file> | --structure NAME     A crystal's unit cell: summary, conversion, scenario object
+amcset diffraction <scenario.json>        Electron diffraction pattern of a crystal layer
+amcset kikuchi <scenario.json>            Kikuchi (EBSD) and channeling patterns of a crystal layer
+amcset crystals [WORDS ...]               Search the crystal database
+amcset grains <scenario.json> [--json]    The grains of each polycrystal layer
+amcset devices                            The compute devices (CPU, OpenCL, HIP, CUDA, Kokkos)
 amcset template [srim|native] [-o FILE]   Print (or save) an example scenario
 amcset validate <scenario.json|TRIM.IN>   Check a scenario without running it
 amcset version | help
@@ -47,7 +55,7 @@ amcset trim TRIM.IN -o out --fix-trim-bugs                  # correct TRIM's bug
 
 | Option | Meaning |
 |---|---|
-| `-o, --output DIR` | Output directory (default `output`) |
+| `-o, --output DIR` | Output directory. `trim` writes to `output` by default; `run` writes files only when `-o` or the scenario's `output.directory` names a folder (otherwise it prints the summary only; the native ion engine writes to `output`) |
 | `-n, --ions N` | Number of incident ions (with `--converge`: the most to run) |
 | `--converge R` | **Stop automatically once converged**: as soon as the relative standard error of every `--targets` quantity (default range and vacancies) is at most R (`1%` or `0.01`); `-n` is then the most ions. Same as `--target-error` (`statistics.target_relative_error`; docs/STATISTICS.md). The same ion count for any number of threads |
 | `-j, --threads N` | Worker threads (0 or omitted: all cores). Results do not depend on it. |
@@ -65,7 +73,7 @@ amcset trim TRIM.IN -o out --fix-trim-bugs                  # correct TRIM's bug
 | `--fix-trim-bugs` | Correct every bug of TRIM.exe that SRIM mode reproduces (results then depart from TRIM's; `docs/SRIM_MODE.md` §7). Applied before `--set`, so `--set physics.trim_bugs.NAME=true` keeps one of them (e.g. `zero_energy_defaults_skip_first_atom`, the only way the first atom keeps Ed/Eb/Es = 0) |
 | `--fix-trim-bug NAME` | Correct one of them (repeatable): `stale_primary_energy`, `recoil_energy_created`, `struck_atom_direction`, `replacement_interstitial`, `subthreshold_sputter_counted`, `ion_phonons_counted_twice`, `cascade_random_replay`, `zero_energy_defaults_skip_first_atom`, `integer_layer_z`, `exyz_skips_first_step`, `recoil_event_counted_twice`, `exit_flight_loss_dropped`, `single_precision_tables` |
 | `--srim-data DIR` | SRIM `Data` folder: SNUC03 nuclear stopping (`stopping` command), and the POTCOEF03 pair potentials when `physics.pair_potentials` is `recoils` or `all` (TRIM.exe itself never reads them) |
-| `--set KEY=VALUE` | Override any scenario key (repeatable), e.g. `--set "layers.0.elements.0.Ed=25 eV"` |
+| `--set KEY=VALUE` | Override any scenario key (repeatable), e.g. `--set "layers.0.elements.0.Ed=25 eV"`, also in objects the scenario leaves out at their defaults (`--set emission.lambda=0.2`); limits under "Scenario files" |
 | `--save-config FILE` | Write the final scenario (after options and overrides) |
 | `--json` | Print the summary as JSON |
 | `--particles FILE` | Particle source: a TRIM.DAT list (ions, or recoils with `--source recoils`), or BACKSCAT/TRANSMIT/SPUTTER/TRIMOUT.txt (recoils) |
@@ -85,7 +93,8 @@ amcset trim TRIM.IN -o out --fix-trim-bugs                  # correct TRIM's bug
 | `--md-ec LIST` | Transition energies E_c, ascending: `"1 keV"`, `"0.5,1,2,5 keV"` or `"500 eV,1 keV"` (repeatable) |
 | `--md-emin E` | Recoils below E are not events (default `Ed`: the struck element's displacement energy) |
 | `--md-handoff` | Handoff mode: the BCA stops following events (one E_c). Not TRIM: the tables then cover the BCA part only. Use `--fix-trim-bugs` for MD coupling |
-| `--auto-depth` | Automatic target depth (`auto_depth.enabled`): before the run, quick test runs size the last layer (grow or shrink, rounded to clean thicknesses) so that no test ion is transmitted and the deepest reaches at least 70 % of the target (`auto_depth.shrink_below`), 90 % after a resize (see "Checks and warnings" below) |
+| `--follow atoms\|all` | SRIM mode: follow the atoms only, as TRIM (`atoms`, the default), or also the electrons the ions make and the photons and electrons those make (`all`; `physics.particles`, docs/ION_EMISSION.md) |
+| `--auto-depth` | Automatic target depth (`auto_depth.enabled`; ions, electrons, positrons and photons): before the run, quick test runs size the last layer (grow or shrink, rounded to clean thicknesses) so that no test ion is transmitted and the deepest reaches at least 70 % of the target (`auto_depth.shrink_below`), 90 % after a resize (see "Checks and warnings" below) |
 | `--statistics` | Report the standard error, relative error, VOV and figure of merit of every main quantity and of every depth-profile bin (`statistics.enabled`; not TRIM; `docs/STATISTICS.md`). Changes no result; CPU only |
 | `--targets LIST` | What `--converge` watches (`statistics.targets`, default `range,vacancies`): `range`, `straggling`, `radial`, `backscattered`, `transmitted`, `sputtered`, `vacancies`, `displacements`, `replacements`, `ionization`, `phonons`, `nrt`, `damage_energy`, or a profile `range_profile`, `vacancy_profile`, `replacement_profile`, `ionization_profile`, `phonon_profile`, `damage_profile` |
 | `--variance-reduction auto\|off` (`--vr`) | `auto`: AMCSET picks the methods that pay for this scenario: antithetic pairs with stratified first draws when the ion's reduced energy in the first layer is below 1 (slow heavy ions), splitting at the mean range and one straggling beyond when `--targets` has `transmitted`; it says what it chose and why. `off`: none (`variance_reduction.automatic`) |
@@ -128,6 +137,10 @@ a field is edited):
 Numbers must be whole where a count is expected, finite, and in range (no
 wrap-around of a negative or huge count), also in TRIM.IN and TRIM.DAT
 files; a TRIM.DAT line that cannot be transported is skipped with a warning.
+On the command line `--seed` (0 to 4294967295), `-j` (at most 4096) and
+`--device` (at most 1024) are range-checked the same way, and the numeric
+options of `diffraction` and `kikuchi` (`--gmax`, `--smax`, `--distance`,
+...) give a usage error for anything that is not a number.
 
 Values that are allowed but probably not meant are printed as warnings
 (`validate` and before a run; the GUI shows them in the status bar):
@@ -167,6 +180,21 @@ depth window that ended beyond the new target is reset to the whole target.
 It is not used for recoil sources (TRIM.DAT atoms start at given depths).
 Leave it off to study transmission
 through a given target.
+
+The same option sizes the target of **electron, positron and photon runs**
+(and of the native ion engine, with SRIM-mode test runs):
+`auto_depth.test_ions` incident particles are followed with the
+electron-photon transport (the photons an electron or positron makes are not
+followed, and no optional tallies are kept), the first test run in a 10 m deep
+last layer. The deepest point any incident particle *reached* (electrons
+often go deep and turn back) then gives the thickness, deepest/(1 − margin)
+rounded up, and a second run checks that none leaves through the back. 1.033
+MeV electrons in aluminium give about their CSDA range, 2 mm, in two test
+runs of 200 electrons (deepest 1.78 mm; test
+`ElectronEngine.AutomaticTargetDepth`). For a photon beam the target becomes
+deep enough to absorb the most penetrating test photon, many mean free paths:
+537 mm of aluminium for 200 photons of the same energy (deepest 483 mm;
+docs/ELECTRON_THEORY.md §6.7).
 
 **Transmitted ions.** During a SRIM-mode beam run, the first ion that
 leaves through the back prints a warning that suggests `--auto-depth` (the
@@ -235,7 +263,7 @@ number formats are written is set with `--formats`, `--output-units`,
 | `COLLISON.txt` | Primary collisions and cascade sums of the first ions (`output.collision_details`) |
 | `EXYZ.txt` | The ion's energy, position, electronic stopping and last recoil energy at every energy step (`output.exyz_interval`) |
 | `PKA_SPECTRUM.txt` | Energy spectra of primary and all recoils (AMCSET addition) |
-| `summary.json` | All totals and moments in one machine-readable file (always written) |
+| `summary.json` | All totals and moments in one machine-readable file (written with every run that writes files, i.e. one with an output folder) |
 
 **Per-particle lists are off by default.** RANGE_3D.txt, the exit lists
 (BACKSCAT, TRANSMIT, SPUTTER, TRIMOUT), COLLISON.txt, EXYZ.txt, the
@@ -265,9 +293,19 @@ the ion number of TRIM.IN is ignored).
 
 ## Scenario files
 
-`amcset template` prints a complete scenario with every key; omitted keys
-take their defaults and unknown keys are an error (so typos do not pass
-silently). Relative paths are resolved against the scenario file's folder.
+`amcset template` prints an example scenario with the keys every run
+uses; objects at their defaults (`auto_depth`, `emission`, `ion.spot`,
+`physics.crystal`, `source`, `output.tallies`, ...) are left out and are
+described below. Omitted keys take their defaults and unknown keys are an
+error (so typos do not pass silently). Relative paths are resolved against
+the scenario file's folder, except the native engine's `mott_table` and
+`electron_screening_table` and `native.photon_physics.photon_table` and
+`compton_table`, which are resolved against the working directory. A
+polycrystal's grain file (`layers.N.crystal.polycrystal.file`) is kept as
+written: after `--set` (which reads the scenario again) or in a scenario
+written by `--save-config` to another folder, a relative grain file is
+looked for from the working directory or the new folder (a limitation; use
+an absolute path there).
 
 ```json
 {
@@ -353,6 +391,12 @@ Keys:
   `docs/SRIM_MODE.md` §8.2 (tabulated scattering angle, stopping powers and
   power functions; cheaper sine, cosine and rotations) — about 2x faster, statistically the same results, but not
   number for number, so not a step-by-step reproduction of TRIM.exe.
+  `particles` (SRIM mode; always written): `"atoms"` (the default) follows the
+  ions and their atomic cascades, as TRIM; `"all"` also makes the electrons the
+  ions knock out of the atoms (delta electrons, the electron emission yield)
+  and follows them, and the photons and electrons they make, with the
+  electron-photon transport; TRIM's results stay the same bit for bit
+  (docs/ION_EMISSION.md). CLI `--follow atoms|all`.
   `stopping_corrections` (always written): `{"nickel_ions": false}`; `true`
   gives Ni projectiles (and recoils) the geometric mean of Co's and Cu's
   SRIM-2013 stopping at the same velocity, correcting SRIM-2013's too-low
@@ -406,8 +450,9 @@ Keys:
   MD events. Sobol draws (`sampling: "sobol"`) and roulette of cascades
   (`roulette_energy`) were measured and removed; a scenario naming them is
   refused with that reason.
-- `auto_depth` (written only when not the defaults): `enabled` (default
-  `false`), `test_ions` (1 to 10 000 000, default 1000), `margin` (0.01 to
+- `auto_depth` (written only when not the defaults; every kind of run):
+  `enabled` (default `false`), `test_ions` (incident particles per test run,
+  1 to 10 000 000, default 1000), `margin` (0.01 to
   0.5, default 0.1), `shrink_below` (0.1 to 0.99, default 0.7; used as at
   most 1 - margin), `warn_transmitted` (default `true`); see "Checks and
   warnings" above.
@@ -437,14 +482,40 @@ Keys:
   `dpa` table is given for, ions/cm² as a number or a string with `/cm2`,
   `ions/cm2`, `cm-2`, `/m2`, `ions/m2` or `m-2`; above 0 and at most 1e30.
   See docs/OUTPUT.md "dpa".
-- `native`: options of the native engine (electron beam, screening and
-  electronic-stopping models, thresholds, histogram range and bins, electron
-  parameter tables).
+- `emission` (SRIM mode): settings of the electrons and photons made by the ions
+  (docs/ION_EMISSION.md §6): `delta_cutoff` (default `1 keV`, at least 10 eV), `lambda`
+  (Å/eV, default 0.1), `escape_depth` (default `10 A`), `transport` (follow the particles
+  made, default true), `max_sources` (default 1000000), `ionization` (PIXE cross sections:
+  `"ecpssr"`, default, or `"pwba"`), `relaxation_cutoff` (subshells bound by less are not
+  relaxed; default `500 eV`, at least 10 eV) and `photon_cutoff` (ion bremsstrahlung photons
+  above it are made; default `1 keV`, at least 100 eV). They apply with
+  `physics.particles: "all"`; the parts are then switched on and off with the tallies
+  `delta_electrons`, `electron_yield`, `pixe` and `ion_bremsstrahlung`.
+- `output.tallies`: optional tallies switched on or off by key, e.g.
+  `{"fluence": false}`. A key that is left out keeps its default, and an unknown
+  key is an error. The command line does the same with `--tally KEY=on|off`
+  (repeatable); `amcset help` lists the keys: `fluence`, `secondaries`,
+  `atom_recoils` and `recoil_cascades` for electron-photon runs, and
+  `delta_electrons`, `electron_yield`, `pixe` and `ion_bremsstrahlung` for
+  SRIM mode with `--follow all`. The keys, which runs they apply to, their defaults and their
+  tables are in docs/OUTPUT.md "Optional tallies".
+- `native`: options of the native engine (screening and electronic-stopping
+  models, thresholds, histogram range and bins) and of the electron transport
+  (`native.electron: true`; its keys are under "Electrons" below).
 
 `--set` addresses keys with dots and array indices: `ion.energy`,
 `layers.1.density`, `layers.0.elements.2.Es`, `physics.final_energy`,
 `output.bins`, `native.screening_model`. A list is given as JSON where the
 key holds a list: `--set "layers.0.crystal.orientation.surface=[1,1,0]"`.
+An object the scenario leaves out at its defaults (`emission`,
+`auto_depth`, `output.tallies`, `ion.spot`, ...) is created by the
+override, and the parser then refuses a key that does not exist. Two
+limits remain: a key with a unit in its name (`ion.energy_keV`, ...) is
+ignored when the key with a unit string (`ion.energy`) is present, as it
+always is after the scenario has been read, so set the unit-string key
+(`--set "ion.energy=2 MeV"`); and a key that holds a string keeps a string,
+so after `"trajectories": "all"` the override
+`--set output.trajectories=10` is refused (edit the file instead).
 
 ## Crystals
 
@@ -892,6 +963,90 @@ mass density (standard atomic weights), composition, the sites, the
 neighbour shells of the first lattice site (8 at 2.48 A and 6 at 2.87 A
 identify bcc iron) and the crystal directions of the laboratory axes.
 
+## `diffraction`
+
+The electron diffraction pattern of a crystal layer of a scenario
+(docs/ELECTRON_THEORY.md §12): the spots of the single crystal for the
+scenario's beam direction (kinematic, or Bloch waves with `--dynamical`), or
+the powder rings of a polycrystal (`--rings`).
+
+```bash
+amcset diffraction si.json                                   # spots along the beam, 200 keV, kinematic
+amcset diffraction si.json --beam "1 1 0" --dynamical --thickness "50 nm"
+amcset diffraction si.json --gonio 1.5,0 --csv               # the crystal tilted 1.5 deg about the pattern's x
+amcset diffraction si.json --rings                           # powder rings
+amcset diffraction si.json --factors                         # the atomic scattering factors
+```
+
+| Option | Meaning |
+|---|---|
+| `--layer N` | The layer (1-based; default: the first with a crystal) |
+| `--energy E` | The electrons' energy (default: the scenario's electron beam, else 200 keV) |
+| `--beam "u v w"` | The beam along this crystal direction (a zone axis); default: the scenario's beam direction in the crystal (its orientation and `ion.angle`) |
+| `--gonio A,B` | Turn the crystal by A degrees about the pattern's x axis, then B about its y axis |
+| `--dynamical` | Bethe's Bloch waves: the fraction of the beam in each spot after `--thickness` |
+| `--absorption` | With `--dynamical`: absorption by thermal diffuse scattering (the crystal's vibrations; docs/ELECTRON_THEORY.md §12.5): the spots then add up to less than 1 |
+| `--thickness T` | The foil (default 500 A) |
+| `--beams N`, `--smax S` | At most N Bloch waves (default 400), the excitation-error cut (default 0.05 1/A) |
+| `--rings` | Powder rings (kinematic): d, g, 2theta, multiplicity, intensity |
+| `--gmax G` | Largest \|g\| (1/A, default 1.5) |
+| `--factors` | The layer's elements' electron scattering factors: Mott-Bethe from the photon data's X-ray form factors (the patterns'), and the Born factor of the screening (the lattice transport's) |
+| `--csv` | Comma-separated output |
+
+The columns: h k l, the spot's position across the beam (x, y in 1/A; x =
+up x beam, up = the target's lateral z), d, the excitation error s and the
+intensity (kinematic: relative to the strongest spot; dynamical: fraction of
+the beam). Checked against abTEM (docs/VALIDATION.md §8.17).
+
+## `kikuchi`
+
+Kikuchi patterns (electron backscatter diffraction, EBSD), electron
+channeling patterns (ECP) and the channeling contrast of a polycrystal's
+grains, for a crystal layer of a scenario (docs/ELECTRON_THEORY.md §13). The
+command runs the electron transport on the layer's material (amorphous) to
+find where the backscattered electrons were scattered incoherently and how
+far they travelled in the crystal, then the Bloch waves with absorption in
+every direction of the crystal (a master pattern), then reads the master
+pattern for the detector, the rocking beam or each grain.
+
+The scenario's beam angle (`ion.angle`) is the sample tilt: EBSD is usually
+recorded at 70°, channeling patterns and contrast near normal incidence.
+
+```bash
+amcset kikuchi ni.json                                       # EBSD at the scenario's energy and tilt
+amcset kikuchi ni.json --size 201 --electrons 100000 --pc 0.5,0.3 --distance 0.55
+amcset kikuchi si_normal.json --pattern ecp --half-angle 8   # the beam rocks by 8 deg
+amcset kikuchi grains.json --pattern grains -o contrast      # a polycrystal's surface as a BSE detector sees it
+```
+
+| Option | Meaning |
+|---|---|
+| `--pattern P` | `ebsd` (default), `ecp` or `grains` (needs a polycrystal) |
+| `--layer N` | The layer (default: the first with a crystal) |
+| `--energy E` | The electrons' energy, 1 keV to 1 MeV (default: the scenario's electron beam, else 20 keV) |
+| `--electrons N` | Monte Carlo electrons (default 20000) |
+| `--energy-bins N` | EBSD: the exit energies in N bins, each with its own Bloch waves (default 3) |
+| `--min-exit-energy E` | EBSD: only electrons leaving with at least E (default: all but the slowest 5 %) |
+| `--size N` | The master pattern: N × N pixels for each hemisphere (default 101) |
+| `--beams N`, `--gmax G`, `--smax S` | Bloch waves: at most N strong beams (default 80), \|g\| up to G (default 1.5 1/A), \|s\| up to S (default 0.1 1/A); beams up to 0.3 1/A enter as Bethe potentials |
+| `--detector WxH` | EBSD detector pixels (default 160x120) |
+| `--pc X,Y` | The pattern centre, fractions of the detector's width (from the left) and height (from the top) (default 0.5,0.5) |
+| `--distance D` | Sample to detector along the pattern centre, in detector widths (default 0.6) |
+| `--detector-tilt DEG` | The detector's tilt about its horizontal axis (default 0) |
+| `--half-angle DEG` | ECP: how far the beam rocks (default 10) |
+| `-o DIR` | Where the files go (default `./kikuchi`) |
+| `--csv` | Also the master pattern as CSV (every pixel's direction and intensity) |
+| `-j N` | Threads |
+
+Files: `master_ebsd.png` or `master_ecp.png` (the two hemispheres of the
+crystal frame side by side, Rosca's equal-area projection, [001] at the
+centres), `ebsd.png`, `ecp.png` or `grains.png`, and `kikuchi_weights.csv`
+(the Monte Carlo's weights: the backscattered electrons per exit energy and
+path length, and the probability of backscattering after a first
+incoherent collision at each path length). The report gives the
+backscattered fraction, the mean path lengths and each image's range and
+contrast. Intensities are relative to a crystal without diffraction (1).
+
 ## `devices`
 
 `amcset devices` lists the compute devices of every backend this machine
@@ -939,3 +1094,145 @@ Nuclear stopping uses the ZBL universal fit, or SRIM's SNUC03 pair fits
 with `--srim-data`. Above the SRIM tables (and for `builtin` above ~1 MeV/u)
 the electronic stopping is relativistic Bethe-Bloch with effective charge
 and density-effect correction, so the energy range extends to 100 GeV.
+
+`--ion e` prints the electron transport's stopping instead (docs/ELECTRON_TRANSPORT.md):
+collision (ICRU 37 with the density effect and the Joy-Luo correction), radiative
+(Seltzer-Berger) and total stopping, the CSDA range from 10 eV (in um and g/cm2) and
+the density-effect correction delta, as NIST ESTAR lists them. `--units` takes `eV/A`,
+`keV/um` or `MeV/(mg/cm2)`.
+
+```bash
+amcset stopping --ion e --target Au --from "10 keV" --to "1 GeV" --per-decade 1 --units "MeV/(mg/cm2)"
+```
+
+## Electrons
+
+`"mode": "native"` with `"native": {"electron": true}` runs the electron transport
+(docs/ELECTRON_TRANSPORT.md; the algorithm explained: docs/ELECTRON_THEORY.md): `ion.energy`
+is the electrons' kinetic energy (above `native.electron_stop_energy`, at most 1 GeV),
+`ion.angle` their angle to the surface normal; `ion.element` is ignored; `ions` is the
+number of electrons. Targets: layers of elements with Z = 1-92 (any composition and
+density). Keys:
+
+| Key | Default | Meaning |
+|---|---|---|
+| `native.electron_stop_energy` | 40 eV | Electrons below it are absorbed where they are |
+| `native.bins` | 100 | Bins of the depth profiles and the spectra |
+| `native.range` | 0 A | Depth extent of the profiles (0 = the target) |
+| `native.electron_physics.elastic` | `partial-waves` | Elastic cross sections: `partial-waves` (Dirac partial waves, static DHFS field and exchange) or `born` (Shao 2024) |
+| `native.electron_physics.knock_on_cutoff` | 1 keV | Energy transfers above it are Moller collisions with a transported knock-on electron |
+| `native.electron_physics.photon_cutoff` | 1 keV | Bremsstrahlung photons above it are emitted one by one (followed by the photon transport, or leaving the target without it) |
+| `native.electron_physics.max_step_loss` | 0.02 | Largest mean fraction of the energy lost continuously in one step |
+| `native.electron_physics.joy_luo` | true | Joy-Luo low-energy correction of the mean excitation energy |
+| `native.electron_physics.electron_deflection` | true | Deflections by soft collisions with atomic electrons (Z(Z + 1)) |
+| `native.electron_physics.soft_straggling` | true | Energy-loss straggling of the soft collisions |
+| `native.electron_physics.lattice_energy` | `1 MeV` | With `physics.transport: "crystal"`: electrons and positrons above it follow the lattice of crystal layers (channeling; docs/ELECTRON_THEORY.md §11); below, and in amorphous layers, the amorphous transport. Photons in crystal layers then scatter by Bragg diffraction (docs/PHOTON_TRANSPORT.md §2.6) |
+| `native.electron_physics.soft_loss` | `gaussian` | How the soft loss of a step is drawn: `gaussian` (mean and Bohr variance) or `events` (Poisson numbers of excitations and close collisions; docs/ELECTRON_TRANSPORT.md §5) |
+| `native.mott_table`, `native.electron_screening_table` | bundled | Other coefficient tables (Boschini Mott ratio, Salvat screening) |
+
+`native.electron_physics.photon_cutoff`: with photon transport (below) the photons above it
+are followed and the softer ones deposited along the path.
+
+The native keys `angle_divisors` and `flying_distances` (the earlier electron model) are
+accepted and ignored. Results (per incident electron, with standard errors): backscattering
+coefficient (electrons above 50 eV leaving the surface), the fate of the incident electron,
+transmitted electrons, the energy deposited, backscattered, transmitted and radiated,
+atoms given more than Ed; tables `depth_dose`, `backscatter_energy`, `backscatter_angle`,
+`transmission_energy`, `transmission_angle`, `photon_energy` (CSV/JSON/Parquet as in SRIM
+mode). The run prints a summary; `--json` prints the scalars.
+
+```json
+{"mode": "native", "ion": {"element": "H", "energy": "20 keV"},
+ "layers": [{"thickness": "10 um", "elements": [{"element": "Au"}]}],
+ "ions": 10000, "seed": 1, "native": {"electron": true}}
+```
+
+## Photons and positrons
+
+The same engine follows photons and positrons (docs/PHOTON_TRANSPORT.md). `native.particle`
+chooses the source: `"electron"` (the same as `"electron": true`), `"positron"`, `"photon"`,
+or `"ion"` (the native ion engine). `ion.energy` is the source energy (for photons up to
+1 GeV, above `native.photon_stop_energy`), `ion.angle` its angle. In electron and positron
+runs photons are followed by default. Keys:
+
+| Key | Default | Meaning |
+|---|---|---|
+| `native.particle` | `electron` with `electron: true` | `ion`, `electron`, `positron` or `photon` |
+| `native.photon_stop_energy` | 1 keV | Photons below it are absorbed where they are (at least 100 eV; below 1 keV a warning); also the relaxation cutoff |
+| `native.source_lines` | none | Discrete source lines `[["1.1732 MeV", 1], ["1.3325 MeV", 1]]` (energy, relative weight) instead of `ion.energy` |
+| `native.photon_physics.transport` | true | Follow photons in electron and positron runs (false: they leave, their energy is tallied as radiated) |
+| `native.photon_physics.compton` | `impulse` | Incoherent scattering: `impulse` (binding, Doppler broadening), `scattering-function` (EPDL S(x)), `klein-nishina` |
+| `native.photon_physics.rayleigh` | true | Coherent scattering |
+| `native.photon_physics.fluorescence` | true | Atomic relaxation: fluorescence X-rays and Auger electrons |
+| `native.photon_physics.auger` | true | Auger electrons (false: their energy is deposited) |
+| `native.photon_physics.photoelectron_angles` | `sauter` | `sauter` or `forward` |
+| `native.photon_physics.brems_angles` | `koch-motz` | Bremsstrahlung angles: `koch-motz` (2BS) or `leading` |
+| `native.photon_physics.positrons` | `transport` | `transport` (followed, annihilated in flight or at rest) or `local` |
+| `native.photon_physics.forcing` | false | Force the first interaction of source photons in the target (weighted; thin targets) |
+| `native.photon_physics.mosaic` | `0.1 deg` | Crystal layers with `physics.transport: "crystal"`: full width at half maximum of a single crystal's mosaic spread for the Bragg diffraction of photons (docs/PHOTON_TRANSPORT.md §2.6) |
+| `native.photon_physics.powder` | false | Treat single crystals as powders too (the orientation average) |
+| `native.photon_physics.photon_table`, `compton_table` | bundled | Other data files |
+
+Results add photons leaving the front and the back (numbers, energies, the tables
+`photon_backscatter_energy`, `photon_backscatter_angle`, `photon_transmission_energy`,
+`photon_transmission_angle`), `uncollided_transmission`, positrons escaping, pairs,
+annihilations, fluorescence X-rays and the interactions per process
+(docs/PHOTON_TRANSPORT.md §5). CLI: `--particle P` (sets `mode: native`), `--no-photons`.
+Electron, positron and photon runs also compute the optional tallies `fluence`, `secondaries`, `atom_recoils` and `recoil_cascades` (displaced atoms and their SRIM-mode cascades; `--tally`; docs/OUTPUT.md "Optional tallies").
+
+```json
+{"mode": "native", "ion": {"element": "H", "energy": "662 keV"},
+ "layers": [{"thickness": "1 cm", "elements": [{"element": "Pb"}]}],
+ "ions": 10000, "seed": 1, "native": {"particle": "photon"}}
+```
+
+## `attenuation`
+
+Photon mass attenuation coefficients of a target per process (cm2/g), like NIST XCOM, from
+the transport's data (EPICS2025) and incoherent model: coherent, incoherent,
+photoelectric, pair in the nuclear and in the electron field, the total with and without
+coherent scattering, and mu (1/cm). Options: `--target`, `--composition`, `--density`
+(needed for compounds), `--gas`, `--from`, `--to`, `--per-decade`, `--csv`, `--compton
+impulse|scattering-function|klein-nishina` (`scattering-function` is XCOM's model).
+
+```bash
+amcset attenuation --target Pb --from "1 keV" --to "1 GeV" --per-decade 5 --compton scattering-function
+```
+
+## `electron-dcs`
+
+Elastic cross sections of electrons on one element: the total cross section sigma, the
+first transport cross section sigma_1 and, with `--angles 1,10,90`, dsigma/dOmega (A^2/sr)
+at those angles, on a logarithmic energy grid (`--from`, `--to`, `--per-decade`; `--csv`).
+Dirac partial waves (static DHFS field and Furness-McCarthy exchange) by default,
+`--no-exchange` without exchange, `--born` the first-Born screened Mott model of Shao (2024).
+`--tabulated` prints what the transport uses instead (its tables of sigma and sigma_1, at the
+transport's grid energies nearest to the requested ones; partial waves up to 1 MeV and the
+corrected Born model above, or with `--born` the Born model).
+A partial-wave calculation takes from 0.1 s (1 keV) to about 100 s (3 MeV, Au) per energy.
+
+`--table FILE` writes the table of partial-wave DCS the transport uses
+(`common/assets/electron_elastic_dcs.data`; every element, or `--target`'s, 10 eV to
+`--to`, `--per-decade` energies, `-j N` threads):
+
+```bash
+amcset electron-dcs --target Au --from "1 keV" --to "100 keV" --angles 30,90,180
+amcset electron-dcs --table electron_elastic_dcs.data --to 1MeV --per-decade 8 -j 4
+amcset electron-dcs --table positron_elastic_dcs.data --positron --to 1MeV --per-decade 8 -j 4
+```
+
+## `ionization`
+
+Inner-shell ionization cross sections of one element by a bare ion, as SRIM mode's PIXE
+uses them (docs/ION_EMISSION.md §3): for each subshell (`--shell K`, `L`, `M`, `all`
+(default) or a list such as `K,L3,M5`) the EADL binding energy, the reduced binding θ, the
+velocity variable ξ, the PSS factor ζ, the ionization cross section, EADL's fluorescence
+yield and their product, the X-ray production cross section (barn). `--theory ecpssr`
+(default; Brandt and Lapicki) or `pwba`. One energy (`--energy`) or a logarithmic grid
+(`--from`, `--to`, `--per-decade`); `--ion-mass`, `--csv`. `--table FILE` recomputes the
+hydrogenic table (`common/assets/inner_shell_gos.data`; about ten minutes on 6 threads, `-j N`).
+
+```bash
+amcset ionization --ion H --target Cu --energy "2 MeV" --shell K,L3
+amcset ionization --ion He --target Au --from "0.5 MeV" --to "10 MeV" --per-decade 5 --shell L --csv
+```

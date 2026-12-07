@@ -6,8 +6,8 @@ A SRIM-mode run writes its results in up to four formats, chosen per run:
 | --- | --- | --- |
 | `trim` | `RANGE.txt`, `VACANCY.txt`, `NOVAC.txt`, `IONIZ.txt`, `PHONON.txt`, `E2RECOIL.txt`, `LATERAL.txt`, `TDATA.txt`, `PKA_SPECTRUM.txt`; when asked for (below): `BACKSCAT.txt`, `TRANSMIT.txt`, `SPUTTER.txt`, `TRIMOUT.txt`, `RANGE_3D.txt`, `COLLISON.txt`, `EXYZ.txt` | TRIM's own text layout, so scripts written for TRIM keep working |
 | `csv` | `csv/<table>.csv` | one file per table; headings `Label [unit]`; `# ...` comment lines with the description and the run data |
-| `json` | `results.json` | everything in one file: run metadata, the scenario, the scalar results (value, unit, dimension) and every table column-wise |
-| `parquet` | `parquet/<table>.parquet` | one Apache Parquet file per table (doubles, 64-bit integers, UTF-8 text); units, labels and run data in the file's key-value metadata |
+| `json` | `results.json` | everything in one file: run metadata, the scenario, the scalar results (value, unit, dimension) and every table column-wise; a metadata key given several times (for example `warning`, `table`) is written once with a list of values |
+| `parquet` | `parquet/<table>.parquet` | one Apache Parquet file per table (doubles, 64-bit integers, UTF-8 text); units, labels and run data in the file's key-value metadata (the run data as a JSON object under `amcset.metadata`, repeated keys as lists, as in `results.json`) |
 
 `summary.json` (AMCSET's short summary) is always written. The default
 formats are `trim`, `csv` and `json`. The files are written concurrently
@@ -67,7 +67,11 @@ mode's decisions with their reasons). `null` stands for an error that cannot be 
 (variance reduction), the backscattered and transmitted fractions,
 TRIM's "Transmitted/Backscattered Ions" lines and the tables are weighted
 by the history weights; the per-particle lists (exits, RANGE_3D) list every
-copy without its weight.
+copy without its weight. The count tables of the TRIM text files (VACANCY,
+NOVAC, RANGE) with TRIM's single-precision emulation
+(`output.trim_single_precision`, on by default and used when the depth
+window's ends are whole numbers of Å) round the weighted counts to whole
+numbers; the CSV, JSON and Parquet tables are exact.
 
 ## Tables
 
@@ -103,14 +107,55 @@ dimension and a unit). The tables, in TRIM's units:
 backscattered/transmitted fractions, sputtering yield, vacancies,
 displacements, replacements and interstitials per ion and the energy
 balance. The quick (Kinchin-Pease) calculation follows no recoils: its
-displacements equal its vacancies, it has no replacements or
-interstitials, and `knock_ons_per_ion` counts the atoms the ion itself
-displaces.
+scalar `displacements_per_ion` equals its vacancies, it has no replacements
+or interstitials, and `knock_ons_per_ion` counts the atoms the ion itself
+displaces. (The convergence statistics' quantity `displacements` is the
+engine's displacement count, which in the quick calculation is the
+knock-ons; there, give the stopping rule `vacancies` instead.)
 
 `surface_energy` is the data behind TRIM's sputtering plots: the number of
 target atoms per ion that reach the surface with a given normal energy
-(E cos²θ, 0.1 eV bins as TRIM). `yield_above_<element>` at energy E is the
-sputtering yield the target would have if its surface binding energy were E.
+(E cos²θ, 0.1 eV bins as TRIM: the row at E counts normal energies that
+round to E, so the first row also collects everything below 0.15 eV and the
+last everything above). `yield_above_<element>` at energy E is the
+sputtering yield the target would have if its surface binding energy were
+E − 0.05 eV.
+
+## Optional tallies
+
+Some results are computed only when they are switched on. The scenario's
+`output.tallies` object switches them on or off by key, the command line does
+the same with `--tally KEY=on|off`, and the GUI has one switch per tally on its
+Output tab (*Tallies*). The catalog is in `common/include/output/tally_catalog.h`.
+
+```json
+"output": {"tallies": {"fluence": true, "secondaries": false}}
+```
+
+A tally that is off is not computed: its tables are absent, and so are its plots
+in the GUI. The transport and every other result stay exactly the same. A key
+missing from `output.tallies` takes the tally's default, and an unknown key is an
+error.
+
+| Key | Runs | Default | Tables and scalars |
+|---|---|---|---|
+| `fluence` | electron, positron and photon sources | on | `fluence`: track length of `electrons`, `positrons` and `photons` of every generation per depth bin, per incident particle and per unit bin width (with `*_error`). This is the fluence relative to the beam's: a beam of N per cm² at normal incidence gives N times this value per cm². |
+| `secondaries` | electron, positron and photon sources | on | `secondaries_depth`: particles set in motion and followed (above the absorption energies) per incident particle and unit depth (1/Å), by how they were made: `knock_on` (Møller or Bhabha delta electrons), `photoelectrons`, `compton`, `pair`, `auger`, `bremsstrahlung`, `fluorescence`, `annihilation` (with `*_error`). Scalars `secondaries_<process>` give the number per incident particle, wherever it was made. |
+| `atom_recoils` | electron, positron and photon sources | on | Atoms given more than their displacement energy Ed in elastic collisions with electrons and positrons (primary knock-on atoms). `recoils_depth`: their number (`pka`), NRT displacements (`nrt`: 0.8 T_d/2Ed from Robinson's damage energy T_d, 1 between Ed and 2Ed/0.8) and damage energy (`damage_energy`, eV/Å) per incident particle and unit depth. `pka_spectrum`: their number by recoil energy, 10 bins per decade from 1 eV. Scalars `nrt_displacements` and `damage_energy`. The rate agrees with the McKinley-Feshbach displacement cross section: 2 MeV electrons in Cu with Ed = 25 eV give a ratio of 0.996 ± 0.05 (test `ElectronEngine.DisplacementRateMatchesMcKinleyFeshbach`). |
+| `recoil_cascades` | electron, positron and photon sources | on | The displaced atoms run, after the histories, as primary recoils through SRIM mode's full cascades in the same target (the scenario's SRIM-mode settings, a TRIM.DAT recoil source, their own random streams). Every SRIM-mode table and scalar appears with the prefix `cascade_`, per cascade: for example `cascade_damage`, `cascade_vacancies` and `cascade_range`. Multiply by `cascade_per_incident` for results per incident particle. `cascade_atoms` counts the atoms run, and `cascade_atoms_dropped` those beyond the limit of 10^6. Their paths join the path views as recoil atoms. Not available with forced photon interactions (`native.photon_physics.forcing`). |
+| `delta_electrons` | SRIM mode with `physics.particles: "all"` (trim2013 transport, CPU) | on | Delta electrons above `emission.delta_cutoff` made by the ions and recoils: tables `delta_electrons` (per ion and unit depth) and `delta_spectrum`, scalars `delta_electrons` and `delta_energy`. They are then followed with the electron-photon transport: tables `emission_*` per ion and their paths. TRIM's tables do not change. docs/ION_EMISSION.md §1. |
+| `electron_yield` | SRIM mode with `physics.particles: "all"` (trim2013 transport, CPU) | on | Kinetic electron emission yield of the entrance and exit surfaces, `electron_yield_backward` and `electron_yield_forward` (with `_error`): Lambda times the electronic deposit near each surface. docs/ION_EMISSION.md §2. |
+| `pixe` | SRIM mode with `physics.particles: "all"` (trim2013 transport, CPU) | on | Inner-shell (K, L, M) ionization by the ion, ECPSSR cross sections; the vacancies relaxed with EADL into X-rays and Auger electrons, then followed with the electron-photon transport: tables `pixe_ionization` (vacancies per ion by element and subshell) and `pixe_lines` (X-rays made per ion by element and energy), scalars `pixe_xrays`, `pixe_auger_electrons`. TRIM's tables do not change. docs/ION_EMISSION.md §3. |
+| `ion_bremsstrahlung` | SRIM mode with `physics.particles: "all"` (trim2013 transport, CPU) | on | Photons above `emission.photon_cutoff` radiated by the ion: atomic bremsstrahlung, radiative ionization, nuclear bremsstrahlung; then followed with the electron-photon transport: table `ion_bremsstrahlung` (per ion and keV, by component), scalar `ion_bremsstrahlung_photons`. docs/ION_EMISSION.md §4. |
+
+The particles of `delta_electrons`, `pixe` and `ion_bremsstrahlung` (delta
+electrons, PIXE X-rays and Auger electrons, bremsstrahlung photons) are followed up to `emission.max_sources`
+in all, by whole blocks of 16 ions. The `emission_*` tables are per the ions
+whose particles were all followed; when some were not, the scalar
+`emission_particles_not_followed` gives their number (docs/ION_EMISSION.md
+§1). The photon spectra `emission_photon_backscatter_energy` and
+`emission_photon_transmission_energy` have `energy_from` and `energy_to`
+columns (eV).
 
 ## Choosing what is written
 
@@ -167,9 +212,16 @@ controls the files:
   `include`; `columns` (which, in this order); `exclude`; `units`, `labels`
   and `formats` per column; `filters` (keep rows whose value lies in
   `[min, max]`, bounds as numbers in the column's output unit or as text
-  with a unit); `drop_zero_rows` (rows whose columns after the first are all
-  zero); `every` (every n-th row); `max_rows`; `number_format`;
-  `file_name`.
+  with a unit); `drop_zero_rows` (rows whose numeric columns after the first
+  selected column are all zero; text columns are not considered); `every`
+  (every n-th row); `max_rows`; `number_format`; `file_name`.
+
+  The column settings of `"*"` (`columns`, `exclude`, `units`, `labels`,
+  `formats`, `filters`) apply to the tables that have those columns and are
+  ignored by the others; those of a named table must name columns it has, and
+  a named table must exist, or the spec is refused. Two tables may not write
+  the same file name (compared without regard to case): the spec is refused,
+  and one of them needs another `file_name`.
 
 On the command line:
 

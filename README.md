@@ -2,12 +2,13 @@
 
 # AMCSET
 
-AMCSET simulates ions (and electrons) moving through layered materials and
-the radiation damage they cause: ranges, vacancies, replacements,
-interstitials, displacements per atom, energy deposition, backscattering,
-transmission and sputtering. Its SRIM mode reproduces SRIM-2013's TRIM
-statistically and runs on every processor core; beyond TRIM, layers can be
-crystals in which ions channel. It has a desktop program (`amcset-gui`) and a
+AMCSET simulates ions, electrons, positrons and photons moving through
+layered materials and the radiation damage they cause: ranges, vacancies,
+replacements, interstitials, displacements per atom, energy deposition,
+backscattering, transmission and sputtering. Its SRIM mode reproduces
+SRIM-2013's TRIM statistically and runs on every processor core; beyond TRIM,
+layers can be crystals in which ions channel, and the electrons the ions knock
+loose can be followed with the coupled electron-photon transport. It has a desktop program (`amcset-gui`) and a
 command-line program (`amcset`) for scripts and computing clusters.
 
 Developed at Texas A&M University. License: GPL-3.0-or-later.
@@ -20,10 +21,13 @@ also included electron transport, implementing the methods of
 which is yet to be verified against experiment.
 
 <!-- website:electron-note -->
-**Electron transport is not yet verified.** AMCSET can transport electrons
-(native engine), but those results have not been verified against
-experiments. Use another, established electron transport code until a
-release of AMCSET offers experimentally verified electron transport.
+**Electron, positron and photon transport is new in 1.3.** It is validated
+against measurements of backscatter (2 keV to 20 MeV), transmission and
+ranges (1 to 30 MeV), energy and charge deposition, and against Geant4
+([validation](docs/VALIDATION.md#8-electron-transport-and-the-native-engine-for-ions)).
+Below a few keV and in films of a few hundred ångströms it departs from the
+measurements; the validation runs predate the photon transport and are to be
+repeated with it.
 <!-- /website:electron-note -->
 
 <!-- website:crystal-note -->
@@ -57,7 +61,10 @@ build from source, see "Building" below.
 - **Coupling to molecular dynamics.** Every trajectory point and hybrid BCA-MD recoil events (CSV or Parquet), LAMMPS electronic-stopping tables ([docs/OUTPUT.md](docs/OUTPUT.md)).
 - **Outputs.** TRIM's text files, CSV, JSON and Parquet, with the tables, columns, rows, units and number format chosen by the user.
 - **Safety nets.** Inputs are checked against the program's physical limits, implausible set-ups are warned about, the target depth can be sized automatically, and a crash leaves a report naming the ion that caused it.
-- The **native engine** (AMCSET's original code) also transports electrons. Several of its physics bugs were fixed in 0.1.0, but its results are not yet validated ([docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md)).
+- **Electrons, positrons and photons** (new in 1.3): a coupled transport from 10 eV to 1 GeV in layered targets. Every elastic collision comes from AMCSET's own Dirac partial-wave cross sections; knock-on electrons, bremsstrahlung, photoelectric absorption with X-rays and Auger electrons, Compton and Rayleigh scattering, pair production and annihilation are followed together on one stack, and atoms the electrons displace can run as SRIM-mode cascades. Against measurements: backscatter from 2 keV to 20 MeV, ranges from 1 to 30 MeV within 1-3 % on average, Lockwood et al.'s depth-dose data ([docs/ELECTRON_TRANSPORT.md](docs/ELECTRON_TRANSPORT.md), [docs/PHOTON_TRANSPORT.md](docs/PHOTON_TRANSPORT.md), [docs/VALIDATION.md](docs/VALIDATION.md) §8).
+- **Electrons and photons made by ions** (not TRIM): with `physics.particles: "all"`, SRIM mode also makes the delta electrons the ions knock out of the atoms, the X-rays and Auger electrons of the inner-shell vacancies they leave (PIXE: ECPSSR ionization cross sections on AMCSET's own hydrogenic form factors, EADL relaxation; `amcset ionization`), and the ions' bremsstrahlung, follows them all with the electron-photon transport, and computes the electron emission yield of the surfaces; TRIM's own results stay the same bit for bit ([docs/ION_EMISSION.md](docs/ION_EMISSION.md), [docs/VALIDATION.md](docs/VALIDATION.md) §8.18).
+- **The physics, explained** for readers new to it, with diagrams: [docs/PHYSICS_OVERVIEW.md](docs/PHYSICS_OVERVIEW.md), [docs/ION_THEORY.md](docs/ION_THEORY.md), [docs/ELECTRON_THEORY.md](docs/ELECTRON_THEORY.md), [docs/PHOTON_THEORY.md](docs/PHOTON_THEORY.md).
+- The **native ion engine** (AMCSET's original ion code). Several of its physics bugs were fixed in 0.1.0, but its results are not validated ([docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md)).
 
 ## Quick start
 

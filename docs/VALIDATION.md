@@ -27,7 +27,9 @@ document stays the reference for the tables and parameters.
 | Damage functions | arc-dpa/rpa MD fits, SRIM post-processing, 6 K resistivity | arc-dpa reproduces the published post-processing to 0.43 % rms; TRIM's vacancies overestimate surviving defects 4-19 × | §5 |
 | Crystal transport | channeling dip of He in Ge; B profiles in Si; As channeling tails against tilt (Tasch et al. 1994) | dip and peak positions within the data; the stopping division is not fixed by them; As tails 9-20 × too high at 100 nm (perfect crystal) | §6 |
 | Ionization of keV recoils | Ge (Bonhomme 2022), Si (Chavarria 2016, Izraelevitch 2017) | Ge 25-32 % below the data, Si 28 % to 3 × above; not fixed by a change of the stopping | §7 |
-| Native engine (electrons) | — | not validated | §8 |
+| Electron transport (1.3) | NIST ESTAR; backscatter measurements (Joy's compilation, 2-50 keV; Martin et al.; Tabata, Harder et al., Miller, Ebert et al. to 14 MeV); Lockwood et al. albedos, depth-dose and layered targets (0.025-1 MeV); transmission and ranges 1-30 MeV (Tabata et al., Miller, Ebert et al., Harder and Poschet); charge deposition 4-24 MeV; Hanson's widths; Geant4 11.4 | stopping within 0.6 % and CSDA ranges within 1.8 % (50 keV-1 GeV); keV backscatter rms z 0.79; MeV backscatter 1.02-1.06 (Tabata, Harder-Metzger); depth-dose totals within 3.4 % rms; ranges within 1-3 % on average (rms 3-6 %); charge-deposition peaks and widths within 0.5 %; Geant4 energy balance to 900 MeV within 1-3σ; rerun with photon transport (§8.15). Open: keV films | §8 |
+| Inner-shell ionization (PIXE), ion bremsstrahlung | closed forms, Basbas et al., Brandt and Lapicki, Choi, Ishii and Morita; Al K X-ray production by protons (Basbas et al. 1973) | tables and worked examples within 1-10 %; Al K data: ECPSSR 0.87-1.17 below 0.2 MeV, 1.21-1.49 above (as the authors' PWBA) | §8.18 |
+| Native engine (ions) | — | not validated | §8 |
 
 The deviations and the corrections that can be switched on: §9. What is not
 covered yet: §10.
@@ -83,6 +85,27 @@ inputs it cannot run kept TRIM.exe's runs.
   three times high in silicon.
 <!-- /website:measurements -->
 
+**Electrons, positrons and photons** (§8; the photons in
+docs/PHOTON_TRANSPORT.md §9):
+
+<!-- website:electrons -->
+- **Stopping powers and CSDA ranges** against NIST ESTAR: within 0.6 % and
+  1.8 % from 50 keV to 1 GeV.
+- **Backscatter** of thick targets: 5-50 keV, Joy's compilation, 97 % of 110
+  points within two standard errors; 3-14 MeV, Tabata's 33 points, mean ratio
+  1.02; Harder and Metzger at 10 and 20 MeV, 1.06.
+- **Ranges** from 1 to 30 MeV (Tabata, Miller, Ebert et al., Harder and
+  Poschet): within 1-3 % on average, 3-6 % rms.
+- **Energy and charge deposition** against depth (Lockwood et al., 0.06-1
+  MeV; Tabata et al., 4-24 MeV): totals within 3.4 % rms; charge peaks and
+  widths within 0.5 % on average.
+- **Geant4**: the energy balance from 10 to 900 MeV within 1-3 standard
+  errors; photon interactions, 137 of 140 quantities within 3σ.
+- **Open:** below a few keV and in films of a few hundred ångströms AMCSET
+  departs from the measurements; the electron runs predate the photon
+  transport.
+<!-- /website:electrons -->
+
 ## How the cases are rerun
 
 | Section | Command (Windows, after `build\Release\generators\conanrun.bat`) | Results kept in the repository |
@@ -94,6 +117,12 @@ inputs it cannot run kept TRIM.exe's runs.
 | §2.4, §4, §6 (As), §7 | `python tools\validation\literature_cases.py --exe build\Release\amcset.exe --out build\validation\literature` (4 seeds; about half an hour) | `validation/literature/` (`results.json`, `results.txt`, `ranges.csv`, `sputtering.csv`; the runs stay cached in the output folder's `runs\`) |
 | §5 | `tools\damage_models\pka_damage_functions.py`, `arc_dpa_vs_srim_postprocessing.py` | `validation/damage_models/` |
 | §6 | `tools\crystal\calibration.py`, `range_study.py`, `channeling_checks.py` | `validation/crystal/` |
+| §8.1-8.13 | `python tools\validation\electron_cases.py --exe build\Release\amcset.exe --out build\validation\electrons` (4 seeds x 2000 electrons, 4 threads; about 2 hours; `--physics elastic=born --out ...` for the Born model) | `validation/electrons/` (`results.txt`, `results.json` and one CSV per case; `born_model/`) |
+| §8.14 | `python tools\validation\geant4_electrons.py --exe build\Release\amcset.exe --out build\validation\electrons_geant4` (needs geant4_pybind, a Python 3.13 wheel, and Geant4's G4EMLOW and G4ENSDFSTATE data; about an hour on 4 processes) | `validation/electrons/geant4/` |
+| §8.15 (rerun with photons) | the same, with photon transport on (the default since 1.3); parts on the lab PCs with `--only` | `validation/electrons/with_photons/` |
+| §8.17 | `tools\validation\diffraction_vs_abtem.py`, `absorption_vs_abtem.py` (a Python with abtem), `kikuchi_vs_emsoft.py . OUT --size 161 --electrons 200000 --gmax 1.6 --beams 100` (a Python with kikuchipy; about 4 minutes on 8 threads) | `validation/diffraction/` |
+| §8.18 | `python tools\validation\pixe_checks.py --exe build\Release\amcset.exe --out validation\pixe` (seconds) | `validation/pixe/` |
+| docs/PHOTON_TRANSPORT.md §9 | `tools\validation\photon_cases.py`, `geant4_photons.py` (needs geant4_pybind) | `validation/photons/` |
 
 The scripts write their runs into `build\`; the results the documents quote
 are copied into `validation/` (`validation/README.md`), which keeps no raw
@@ -446,11 +475,14 @@ taken from AMCSET's seeds; its z is the upper tail of χ² as a normal
 deviate.
 
 With z normally distributed, 95 % of the units would be within |z| < 2 and
-99.7 % within 3; with the run-to-run scatter estimated from a few runs the
-tails are wider (t with 7-17 degrees of freedom). 1031 of the
-1032 comparisons of integral quantities are within |z| < 3 (RMS of z
-1.10); the one beyond is the replacements of Xe -> Xe gas
-(below):
+99.7 % within 3 (the t of the difference, with 7-17 degrees of freedom from
+the few runs, is converted to the normal z of the same tail probability).
+1031 of the 1032 comparisons of integral quantities are within |z| < 3 (RMS
+of z 1.10); the one beyond is the replacements of Xe -> Xe gas (below).
+This round gave every case the same AMCSET seeds (101-108), so cases with
+similar physics fluctuate together and the pooled numbers are not of
+independent units; the December round (§2.0) and `batch.py` now give every
+case its own seeds:
 
 | Quantity | Units | \|z\| < 2 | \|z\| < 3 | χ²/n of z | Largest \|z\| |
 |---|---|---|---|---|---|
@@ -1316,12 +1348,404 @@ Above some tens of keV per recoil, where most of the ionization comes from
 fast atoms, this matters less (the TRIM comparison, §2, checks only that
 AMCSET books ionization as TRIM does).
 
-## 8. The native engine
+## 8. Electron transport, and the native engine for ions
 
-The native engine (AMCSET's original code, ions and electrons) has not been
-validated against measurements or another code. Its physics bugs P1-P6 were
-fixed in 0.1.0 (CHANGELOG.md); docs/KNOWN_ISSUES.md §1 lists what is known.
-Use SRIM mode for ions.
+The native engine for ions (AMCSET's original code) has not been validated
+against measurements or another code. Its physics bugs P1-P6 were fixed in
+0.1.0 (CHANGELOG.md); docs/KNOWN_ISSUES.md §1 lists what is known. Use SRIM
+mode for ions.
+
+Electrons run in the electron transport of 1.3 (docs/ELECTRON_TRANSPORT.md;
+explained in docs/ELECTRON_THEORY.md), compared here with reference data,
+measurements and Geant4. Script: `tools/validation/electron_cases.py` (cases
+`estar`, `backscatter`, `albedo`, `depth_dose`, `mev_backscatter`, `transmission`,
+`miller_ranges`, `ebert`, `harder_poschet`, `charge_deposition`, `thin_films`,
+`angular_widths`, `layered_depth_dose`, `martin_backscatter`, `young_ranges`,
+`compounds`; the measured values and their sources are in
+`tools/validation/electron_data.py`); every run has its own
+seed, 4 seeds x 2000 electrons per case; z = (AMCSET - measured) /
+sqrt(sigma_AMCSET^2 + sigma_measured^2). Results: `validation/electrons/`
+(`results.txt` and the CSV files); about 2 hours on 4 threads. All with the
+defaults (partial-wave elastic scattering, knock-on and photon cutoffs 1 keV,
+absorption at 50 eV).
+
+### 8.1 Stopping powers and CSDA ranges (NIST ESTAR)
+
+`amcset stopping --ion e` against ESTAR (NIST SRD 124; the same collision
+formula with the full Sternheimer density effect, Seltzer-Berger radiative
+stopping) for Be, C, Al, Fe, Cu, Mo, Ag, Ta, Au, Pb and U at 16 energies from
+10 keV to 1 GeV: from 50 keV to 1 GeV the largest deviation is 0.59 % in the
+collision stopping, 1.01 % in the radiative, 0.60 % in the total stopping and
+1.81 % in the CSDA range. Below 50 keV AMCSET's stopping is higher on purpose
+(the Joy-Luo correction; ESTAR has none and calls its values below 10 keV
+uncertain): +2.4 % for Au and +2.9 % for U at 10 keV.
+
+### 8.2 Backscattering coefficients, 2-50 keV (Joy's compilation)
+
+Thick targets, normal incidence; electrons above 50 eV leaving the surface.
+Measured: D. C. Joy, "A database of electron-solid interactions" (rev. 04-02,
+2004), 207 data sets of 48 elements from 0.1 to 102 keV, each traced to its
+original measurement (Hunger and Kuechler 1979, Reimer and Tollkamp 1980,
+Bishop 1963, Heinrich 1966, Neubert and Rogaschewski 1980, Drescher et al.
+1970, ...). At each element and energy (2, 5, 10, 20, 30, 50 keV) with at least
+two data sets: their mean, and their standard deviation as the uncertainty.
+
+| Energies | Points | mean z | rms z | \|z\| < 2 | \|z\| < 3 |
+|---|---|---|---|---|---|
+| 5-50 keV | 110 (27 elements) | +0.06 | 0.79 | 97 % | 100 % |
+| 2 keV | 14 | -0.24 | 1.10 | 93 % | 100 % |
+
+Examples (AMCSET / measured): Al 20 keV 0.153 / 0.148 +- 0.012; Cu 10 keV
+0.314 / 0.322 +- 0.024; Ag 30 keV 0.405 / 0.407 +- 0.011; Au 5 keV 0.469 /
+0.455 +- 0.021; Au 30 keV 0.499 / 0.500 +- 0.016; U 20 keV 0.510 / 0.510 +-
+0.027. Left: Be is 25-35 % low at 5-30 keV (5 keV 0.039 / 0.060 +- 0.010, z
+-2.1 to -1.5); light targets' backscatter is sensitive to surface oxide and
+contamination, and Lockwood's Be albedos (§8.3) are on the other side.
+
+The first model, the first-Born screened Mott cross section of Shao (2024)
+(`native.electron_physics.elastic: "born"`), overestimated the backscatter of
+every element from Ti up: on the same cases mean z +1.77, rms z 2.59,
+|z| < 2 for 58 %; Au at 5 keV 0.575, U at 5 keV 0.593 (ratios 1.26 and 1.23).
+That model's total elastic cross section for Au is 2.9 times the partial-wave
+value at 10 keV; it led to the partial-wave model (ELECTRON_TRANSPORT.md §2.1).
+
+### 8.3 Albedos, 25 keV-1 MeV, 0-83.5 deg (Lockwood et al. 1981)
+
+G. J. Lockwood, L. E. Ruggles, G. H. Miller, J. A. Halbleib, Sandia report
+SAND80-1968 (1981): number and energy albedos of thick Be, C, Al, Ti, Mo, Ta
+and U targets (the report's thicknesses), measured calorimetrically, at 0.025
+to 1.033 MeV and incidence angles from 0 to 83.5 deg. The report states no
+number for the uncertainty of the number albedos and expects them to be low
+(its +55 V bias on the target collected some ionization electrons); its energy
+albedos exclude the bremsstrahlung escape, as AMCSET's do.
+
+| Target | Number albedo, AMCSET/measured: 0-46 deg / 60-83.5 deg | Energy albedo: 0-46 / 60-83.5 deg |
+|---|---|---|
+| Be | 1.075 / 1.162 | 1.240 / 1.129 |
+| C | 1.014 / 1.069 | 0.745 / 0.947 |
+| Al | 1.037 / 1.063 | 1.078 / 1.033 |
+| Ti | 1.066 / 1.052 | 0.971 / 1.013 |
+| Mo | 1.013 / 1.030 | 0.992 / 1.000 |
+| Ta | 1.011 / 1.037 | 0.988 / 0.998 |
+| U | 1.031 / 1.054 | 0.905 / 0.956 |
+
+All 226 number albedos: mean ratio 1.043, rms deviation 8.4 %; 208 energy
+albedos: mean 0.982, rms deviation 16.3 %. Ten measured energy albedos (C at
+low energies) exceed the number albedo at the same point, which no
+measurement can (no electron leaves with more than the incident energy); they
+are left out. The small energy albedos of Be and C at small angles (0.01-0.1)
+carry the largest relative differences.
+
+### 8.4 Energy deposition against depth, 0.06-1 MeV (Lockwood et al. 1980)
+
+G. J. Lockwood, L. E. Ruggles, G. H. Miller, J. A. Halbleib, Sandia report
+SAND79-0414 (1980): calorimetric depth-dose in semi-infinite Be, C, Al, Fe,
+Cu, Mo, Ta and U at 0.058-1.033 MeV, 0, 30 and 60 deg, 38 tables, 482 points,
+stated uncertainties 1.2-2.2 % per table. AMCSET: bins of 0.01 of the
+report's CSDA range, J (MeV cm2/g per electron) at the measured depths.
+
+| | Result |
+|---|---|
+| Total energy deposited (36 tables) | AMCSET/report mean 1.017, rms deviation 3.4 %, range 0.963-1.080 |
+| Profile (421 points with J >= 10 % of the table's peak) | mean z +0.74, rms z 2.92, \|z\| < 2: 64 %, \|z\| < 3: 77 % |
+| Tail (61 points below 10 % of the peak) | mean \|AMCSET - measured\| 1.0 % of the peak, largest 6.4 % |
+
+Per table the profile ratios are mostly 0.98-1.05 (Be, C, Al, Cu, Mo at 0 deg,
+Ta, U; e.g. U 1 MeV 0.982, Al 0.521 MeV 1.019, Cu 1 MeV 1.010). The stated
+uncertainties are smaller than the experiment's own consistency: for Ta the
+report's two calorimeter methods give profiles that differ by up to about 20 %
+(AMCSET/measured at 0.3 MeV: 0.930 for method A, 1.122 for method B). Largest
+deviations: Fe at 1 MeV (+7 % over the first third of the range, total
++7.9 %, while Cu at the same energy agrees to 1 %), Al and Mo at 60 deg and
+1 MeV (totals +7.4 % and +5.7 %), and the two points of Be at 0.058 MeV
+(0.76). The measured tail beyond the electrons' reach includes bremsstrahlung
+absorbed in the target, which AMCSET does not transport.
+
+### 8.5 Backscatter above 1 MeV (Tabata 1967, Harder and Metzger 1968, Miller 1970)
+
+Thick targets (half an AMCSET CSDA range), normal incidence; AMCSET counts
+electrons above each experiment's threshold (Tabata about 100 keV, Harder and
+Metzger 25 keV), with 2000-6000 electrons per point.
+
+| Data | Points | Mean ratio AMCSET/measured | rms z | \|z\| < 2 |
+|---|---|---|---|---|
+| Tabata 1967, Be-U, 3.2-14 MeV | 33 | 1.023 (Z >= 13: 1.033) | 0.84 | 97 % |
+| Harder and Metzger, 10 and 20 MeV | 5 | 1.060 | 1.31 | 80 % |
+| Harder-Ferbert, corrected values | 20 | 1.115 | 1.42 | 75 % |
+| Miller 1970, alloys Ti-6Al-4V and CuAu, 1-3 MeV | 10 | 1.018 | 1.16 | 90 % |
+
+Counting every electron above 50 eV instead raises Tabata's ratio to 1.245:
+the thresholds matter. Photons were not followed in these runs; by Geant4, the
+electrons they set free add 0.01-0.1 % (absolute) to the backscatter of Al and
+Cu at 15-20 MeV and 0.3-0.7 % to that of Au and Pb (§8.14).
+
+### 8.6 Transmission and ranges, 1-30 MeV
+
+| Data | Quantity | Result |
+|---|---|---|
+| Tabata, Ito and Okabe 1972, Eq. 6 (a fit to measurements, 4.5 % rms), 1-10 MeV | extrapolated range R_ex | 18 curves, mean ratio 0.989, rms deviation 4.0 % |
+| Miller 1970, Al, Ti, V, Cu, Au, alloys, 1-3 MeV | R_ex | 35 points, mean ratio 0.979, rms z 1.29, 89 % within 2σ |
+| Ebert, Lauzon and Lent 1969, C-U, 4-12 MeV | saturation backscatter B_s | 30 points, mean ratio 1.055, rms z 0.81 |
+| | transmission against thickness | 344 points, rms z 1.53, 80 % within 2σ |
+| | R_ex | 18 curves, mean ratio 1.031, rms deviation 5.9 % |
+| Harder and Poschet 1967, 4-30 MeV | mean range R | 21 points, mean ratio 1.022, rms deviation 4.1 % |
+| | practical range R_p | mean ratio 0.989, rms deviation 3.0 % |
+
+Harder and Poschet's counter behind a 14 mg/cm² wall registers each incident
+electron once, however many electrons of its shower arrive: AMCSET compares the
+fraction of incident electrons that leave the back. Counting every electron
+above 100 keV instead (knock-ons included) gave R 1.069 times the measured; it
+is printed for comparison but is not the paper's quantity.
+
+### 8.7 Charge deposition, 4-24 MeV (Tabata, Ito, Okabe and Fujita 1971)
+
+Net charge deposited per unit depth (electrons stopping −1, knock-ons
+starting +1), normalised per absorbed electron, in Be to U: 519 points, mean z
+−0.20, rms z 1.77, 92 % within 2σ. The peak depth x_m is 1.005 times the
+measured (rms 6.5 %), the width w 1.002 (rms 3.0 %).
+
+### 8.8 Thin films and keV energies (Kanter 1961, Young 1956)
+
+- **Transmission of C, Al, Ni, Ag and Au films at 2.5-40 keV** (Kanter, Phys.
+  Rev. 121, 461): 43 points, mean z +2.29, rms z 2.63: AMCSET transmits more
+  (rms difference 0.03-0.08 in η_T); Au agrees (rms z 1.25).
+- **Backscatter of a free 500 Å Al film** (Kanter, Phys. Rev. 121, 681): AMCSET
+  is higher by 0.02-0.07 at 2-5 keV (z up to +14) and lower above 10 keV; the
+  film's backscatter at a few keV depends on electrons far below the 1 keV
+  knock-on cutoff and on the film's oxide.
+- **Practical ranges in Al₂O₃ at 0.3-7.25 keV** (Young 1956): AMCSET's energy for
+  a given film is 1.03-1.25 times Young's above 2 keV, 1.3-1.8 times below.
+  Geant4 transmits about as little as AMCSET through Young's films (§8.14):
+  both codes disagree with the measurement in the same way.
+
+Below a few keV the transport is at the edge of its models
+(docs/ELECTRON_TRANSPORT.md); these cases mark where.
+
+### 8.9 Multiple-scattering widths at 15.7 MeV (Hanson et al. 1951)
+
+1/e half-widths of the transmitted electrons' angular distribution through
+Be and Au foils: ratios 0.975 (Au 18.7 mg/cm²), 1.009 (Au 37.3), 1.041 (Be 257)
+and 1.069 (Be 491; z +2.75); rms z 1.69. The paper's beam was about 1° wide,
+which AMCSET's pencil beam does not include (it would widen 2.5° by about 2 %).
+
+### 8.10 Layered targets (Lockwood et al. 1980)
+
+Energy deposition across Be/Au/Be, C/Cu/C, C/Ta/C, C/Au/C, C/U/C, Al/Au/Al
+(1 MeV) and Ta/Al (0.3-1 MeV), 161 points: mean z +0.25, rms z 3.32. The C/x/C
+and Al/Au/Al tables agree within 3-4 % on average (mean ratios 0.966-1.009).
+The report also prints its own TIGER calculation, a third opinion:
+
+| Layer | AMCSET / TIGER | measured / TIGER |
+|---|---|---|
+| Be behind Au (Be/Au/Be), 14 points | 0.963 | **0.816** |
+| C behind Cu, Ta, Au, U; Al behind Au (5 tables) | 0.933-0.959 | 0.927-0.998 |
+| front layers of the same six tables | 1.03-1.06 | 0.99-1.10 |
+
+Behind the gold of Be/Au/Be the measured dose is 18 % below TIGER's while
+AMCSET is within 4 %: that series, not the transport, departs (the report
+itself notes larger discrepancies in light media near high-Z interfaces).
+Ta/Al at 0.3-0.5 MeV depends on the Ta thickness, which the report does not
+print (0.079-0.083 g/cm²), and on its two Ta calorimeter methods (§8.4).
+
+### 8.11 Be and Si, 43-124 keV (Martin et al. 2006)
+
+Backscatter of thick Be and Si by two methods: a Si detector (AMCSET/measured
+0.951 for Be, 0.920 for Si) and current integration (1.062 and 1.091); every
+point within 2σ (rms z 0.36-1.05). These are the cleanest Be data; Joy's Be sets
+(§8.2) split by the samples' condition: clean ones (Shimizu) give 0.78-0.86,
+those likely contaminated 0.55-0.72.
+
+### 8.12 Compounds
+
+Joy's compound data (one set each, preparation and charging undocumented):
+PMMA 1.05, TiC 0.92, SiO₂ 0.61, TaC 1.69, ZrC 1.63, V₂O₅ 1.83 (AMCSET/measured).
+Geant4 gives about AMCSET's values for SiO₂, PMMA and Al₂O₃ (§8.14): the data,
+not the transport, scatter.
+
+### 8.13 The knock-on cutoff
+
+Knock-on electrons above the cutoff W_c (default 1 keV) are followed; below,
+their energy is deposited along the path. Against Joy's 124 backscatter points
+(2-50 keV, `validation/electrons/knock_on_cutoff_study.txt`):
+
+| W_c | χ²/n | mean ratio |
+|---|---|---|
+| 1 keV (default) | 0.68 | 0.992 |
+| 500 eV | 0.79 | 1.010 |
+| 250 eV | 1.79 | 1.033 |
+| 100 eV | 5.31 | 1.075 |
+
+Lower cutoffs make too many slow electrons escape (Au and Pt at 2 keV: 1.09
+becomes 1.58-1.69 at 100 eV): following sub-keV electrons as continuously
+slowing particles overestimates their escape. Geant4 does the same (Au 10 keV
+with a 100 eV threshold: 0.50 against a measured 0.476). Cutoffs scaled with the
+beam energy (1-5 % of E0) gave χ²/n 2.1-4.8. 1 keV stays.
+
+### 8.14 Against Geant4
+
+`tools/validation/geant4_electrons.py` runs Geant4 11.4.1 (geant4_pybind,
+G4EmStandardPhysics_option4, electrons tracked to 50 eV, photons killed where
+they are made unless stated) and AMCSET on the same slabs (NIST material
+densities); `validation/electrons/geant4/results.txt` (the MeV backscatter with
+the cut fixed: `mev_backscatter_cut_fixed.txt`). z uses both codes'
+standard errors.
+
+**The production cut.** Until 2026-12-05 the script set Geant4's production cut
+in the physics list's constructor, which Geant4 overrides with its default of
+1 mm (an electron threshold of about 0.5 MeV in C): Geant4 made no knock-on
+electrons below about 0.5 MeV in those runs. The script now sets it with
+`/run/setCut` (1 µm: 743 eV in C). Quantities of the incident electron alone
+are not affected; counts that include knock-ons are. The rows below were
+rerun with the cut fixed on 2026-12-06 (4000 electrons per point, compounds
+20000; AMCSET with its photon transport off, as Geant4 kills its photons;
+`validation/electrons/geant4/results_cut_fixed.txt`,
+`compounds_cut_fixed.txt`).
+
+| Case | Result |
+|---|---|
+| Thick C, Al, Cu, Ag, Au, 5 keV-1 MeV: backscatter coefficient and energy albedo | Cu within 2σ except 1 MeV (0.236 / 0.257, z −2.1); Ag and Au within 2σ from 20 keV up, AMCSET higher at 5 keV (Ag 0.407 / 0.365, Au 0.472 / 0.424, z +3.8 and +4.2); C at 5-300 keV Geant4 higher by 9-23 % (C 10 keV 0.0575 / 0.0707, z −2.4); Al within 7 % (z within ±1.4). Against the measurements of §8.2: C 10 keV AMCSET 0.058, Geant4 0.071, measured 0.069 ± 0.005; Au 5 keV 0.472, 0.424, 0.455 ± 0.021. The cut changed little here (knock-ons add 0.003 to C at 10 keV) |
+| Foils of 0.25-0.75 CSDA range, Al and Au, 0.1-10 MeV: energy transmitted | within 1-2 % (z within ±2.2) |
+| Same foils: electrons transmitted and backscattered (all generations) | transmission within 2σ (largest: Al 1 MeV 0.5 R 0.431 / 0.410, z +1.8); backscatter within 2.4σ (Al 0.1 MeV 0.25 R 0.108 / 0.125); 10 MeV Au now 0.126 / 0.124, 0.144 / 0.142, 0.145 / 0.139 (the 15-25 % excess before the fix was Geant4's missing knock-ons) |
+| Depth-dose, 1 MeV, Al and Au | Al: rms z 1.10, energy deposited 0.9516 / 0.9514; Au: rms z 1.40, 0.6136 / 0.6381 (Geant4 deposits the radiative loss below its cut where it happens; AMCSET's photons left) |
+| Compounds, thick, 5-20 keV: backscatter, AMCSET / Geant4 | SiO₂ 0.137-0.124 / 0.149-0.128, PMMA 0.064-0.052 / 0.073-0.058, Al₂O₃ 0.136-0.124 / 0.143-0.124 (z +0.1 to −3.7); Al₂O₃ films at Young's energies: transmission 0.0015 / 0.0022 at 2.75 keV, 0.071 / 0.080 at 3.58 keV: the codes agree with each other better than with Joy's or Young's data |
+| 10, 100, 900 MeV through 1 and 10 mm of Al and Pb: energy transmitted, deposited, radiated | within 1-3σ; e.g. Pb 900 MeV 10 mm: transmitted 0.1640 / 0.1647, radiated 0.8190 / 0.8182 |
+| MeV backscatter, cut fixed (10 000 electrons; above 25 keV, AMCSET / Geant4 with photons killed) | Al 15 MeV 0.75 / 0.84 %, Al 20 MeV 0.75 / 0.90 %, Cu 15 MeV 2.32 / 2.39 %, Cu 20 MeV 1.80 / 1.62 %, Pb 20 MeV 6.04 / 5.93 %, Au 3.24 MeV 32.80 / 32.99 %, Au 14.1 MeV 9.05 / 9.57 %; electrons set free by photons add 0.01-0.10 % (Al, Cu) and 0.30-0.70 % (Au, Pb) |
+
+The photon transport's own comparison with Geant4 (137 of 140 quantities
+within 3σ; Pb at 20 MeV open) is in docs/PHOTON_TRANSPORT.md §9.
+
+### 8.15 What this covers, and what not
+
+Covered: stopping powers and CSDA ranges from 10 keV (50 keV to within 1 %) to
+1 GeV; backscatter of thick targets from 2 keV to 14 MeV (Be to U, alloys);
+number and energy albedos from 25 keV to 1 MeV at 0-83.5°; transmission,
+extrapolated, mean and practical ranges from 1 to 30 MeV; charge and energy
+deposition against depth from 0.06 to 24 MeV, also across interfaces;
+multiple-scattering widths at 15.7 MeV; the energy balance up to 900 MeV
+against Geant4; electrons and positrons in a crystal lattice against the
+amorphous transport and Lindhard's angle (§8.16); electron diffraction against
+abTEM (§8.17).
+
+Open:
+
+- The runs of §8.2-§8.13 were made without photon transport (they predate
+  it, docs/PHOTON_TRANSPORT.md). They were rerun with photons followed
+  (December 2026, the default since 1.3; outputs in `validation/electrons/with_photons/`):
+
+  | Case | Without photons (sections above) | With photons |
+  |---|---|---|
+  | Backscatter 5-50 keV, 2 keV (Joy, §8.2) | mean z +0.06, rms z 0.79; −0.24, 1.10 | +0.06, 0.78; −0.24, 1.10 |
+  | Number and energy albedos (§8.3) | 1.043 (8.4 %), 0.982 (16.3 %) | 1.043 (8.3 %), 0.982 (16.3 %) |
+  | Depth-dose (§8.4): totals; profile | 1.017 (3.4 %); mean z +0.74, rms z 2.92, 64 % within 2σ | 1.032 (4.5 %, 0.986-1.100); +1.14, 3.02, 58 % |
+  | MeV backscatter (§8.5): Tabata; Harder-Metzger; Harder-Ferbert; Miller alloys | 1.023, 1.060, 1.115, 1.018 | 1.045, 1.126, 1.168, 1.021 |
+  | R_ex: Tabata's Eq. 6; Miller (§8.6) | 0.989 (4.0 %); 0.979, rms z 1.29 | 0.988 (4.0 %); 0.979, rms z 1.27 |
+  | Ebert et al. (§8.6): B_s; transmission; R_ex | 1.055, rms z 0.81; rms z 1.53, 80 % within 2σ; 1.031 (5.9 %) | 1.089, rms z 1.09; rms z 1.42, 85 %; 1.040 (6.0 %) |
+  | Harder and Poschet (§8.6): R; R_p | 1.022 (4.1 %); 0.989 (3.0 %) | 1.023 (4.1 %); 0.989 (2.7 %) |
+  | Charge deposition (§8.7) | mean z −0.20, rms z 1.77, 92 % within 2σ; x_m 1.005, w 1.002 | +0.08, 0.86, 98 %; x_m 1.010, w 1.000 |
+  | Kanter's films (§8.8) | mean z +2.29, rms z 2.63 | +2.30, 2.64 |
+  | Hanson's widths (§8.9) | rms z 1.69 | 1.68 |
+  | Layered targets (§8.10) | mean z +0.25, rms z 3.32 | +0.42, 3.28 |
+  | Martin et al. (§8.11), four series | 0.951, 0.920, 1.062, 1.091 | 0.950, 0.920, 1.061, 1.091 |
+
+  The photons' electrons carry charge beyond the primaries' range, and the
+  charge-deposition profiles agree much better with them (rms z 1.77 → 0.86).
+  The bremsstrahlung absorbed in the thick targets adds about 1.5 % to the
+  deposited energy (§8.4 totals). In MeV backscatter, the electrons the
+  photons set free near the surface count as backscattered, which raises the
+  ratios to the measurements by 2-7 % (relative); Harder and Metzger's and
+  Harder and Ferbert's counters had energy windows and walls that may not
+  have registered those (§8.5). Ebert et al.'s Faraday cups count every
+  electron, those the photons set free included, and their saturation
+  backscatter rises the same way (1.055 → 1.089 of the measured, rms z 0.81 →
+  1.09, all 30 points within 3σ). The ranges hardly move. Everything at keV
+  energies is unchanged.
+- keV energies below a few keV and films of a few hundred Å (§8.8).
+- Compounds have no reliable data (§8.12).
+
+### 8.16 Electrons and positrons in a crystal lattice
+
+The lattice transport (`physics.transport: "crystal"`; docs/ELECTRON_THEORY.md
+§11) is checked against the amorphous transport and against channeling theory;
+a comparison with measured channeling of MeV electrons and positrons is still
+to be made.
+
+| Check | Result |
+|---|---|
+| Random orientation (Euler angles 17°, 33°, 41°), 2 MeV electrons through 20 µm of Si, 1000 electrons | energy given to the atoms 1.414 eV against 1.394 eV amorphous (+1.4 %); rms transmitted angle 7.67° against 7.31° (+5 %) |
+| Along ⟨001⟩ of Si, 5 MeV, 0.5 µm, 4000 per point, energy given to the atoms relative to a random orientation | positrons 0.12 on the axis, back to 1 near 0.3° (Lindhard's ψ₁ = 0.30°), shoulders 1.07-1.23 at 0.4-0.5°; electrons 2.6 on the axis, about 1 from 0.4° |
+| Tilting along a low-index plane instead (no twist) | positrons stay below the random value (0.3-0.5 up to 2.5°): planar channeling |
+| Photons at 8.05 keV through 20 µm of a randomly oriented Si crystal | coherent scattering 0.0003 against 0.0034 per photon amorphous: no Bragg condition met |
+
+The scans: `build/lattice_dev/` (scenarios and runs); the figure
+docs/electron/channeling_dip.svg.
+
+### 8.17 Electron diffraction against abTEM and EMsoft
+
+`tools/validation/diffraction_vs_abtem.py` and `absorption_vs_abtem.py`
+compare AMCSET's diffraction (docs/ELECTRON_THEORY.md §12) with abTEM 1.0.12,
+`kikuchi_vs_emsoft.py` its Kikuchi patterns (§13) with EMsoft's: independent
+open-source codes, run as external programs; results in
+`validation/diffraction/`.
+
+| Case | Result |
+|---|---|
+| Atomic scattering factors f(g), Si, Cu, Au, g = 0-2 1/Å, against the Lobato (2014) parametrization | Mott-Bethe from the EPICS2025 form factors (the default): Si 0.989-1.001, Cu 0.999-1.012, Au 1.008-1.017 from g = 0.3 1/Å and 1.03-1.08 below; the Born factor of the transport's Salvat screening: 0.92-0.95 at small g |
+| Si [110], 200 keV, Bloch waves, thermal rms 0.075 Å, \|s_g\| ≤ 0.05 1/Å, \|g\| ≤ 2 1/Å; beams 000, 1-11, 002, 2-20, 004, 1-13, 2-22 at 50-1000 Å | within 0.0028 of the beam at 50-300 Å (e.g. 000 at 100 Å: 0.1936 / 0.1927), within 0.0037 at 500-1000 Å (000 at 500 Å: 0.4668 / 0.4705; 002 at 1000 Å: 0.2572 / 0.2576) |
+
+An earlier cut of the beams at a fixed number (129) gave a different set of
+beams than abTEM's and departed by up to 0.1 of the beam at 500 Å; AMCSET now
+keeps every beam within the cuts (here 259) and never splits a group of
+equally excited beams.
+
+| Case | Result |
+|---|---|
+| Absorption: Si [110], 200 keV, rms 0.075 Å, against abTEM's frozen-phonon multislice (16 configurations, the coherent wave), beams summed by shell of \|g\| at 10-210 nm | coherent total 0.9533 / 0.9559 at 10 nm, 0.6228 / 0.6428 at 100 nm, 0.4696 / 0.4832 at 200 nm (AMCSET's mean loss about 4 % stronger); shells 000, {111}, {002}, {220}, {113} within 0.016 of the beam to 100 nm (e.g. {002} at 100 nm: 0.4258 / 0.4258), within 0.10 at 110-210 nm |
+| Polarity: GaAs [110], 200 keV, static lattice: Friedel ratios I(g)/I(-g) | 1-11/-11-1: 1.542 / 1.530 (10 nm), 2.850 / 2.793 (20 nm); 1-1-1/-111: 0.648 / 0.654, 0.351 / 0.358 |
+| Kikuchi: Ni EBSD master pattern, 20 keV at 70°, exit energies 19-20 keV, against EMsoft's (kikuchipy 0.14), on the same stereographic grid | Pearson correlation 0.83 (intensities), 0.84 (band contrast); the same bands, zone axes and their brightness; AMCSET shows more fine structure between the bands |
+
+The Kikuchi comparison also chose between ways of computing the patterns
+(docs/ELECTRON_THEORY.md §13.1): one direction per master-pattern pixel gave
+speckle (band contrast correlated 0.74 at 121 pixels, 0.81 with 2 × 2
+directions per pixel); taking the Monte Carlo's own attenuation back out of
+its path weights gave 0.69; a first-order perturbation for the absorption
+was ill-conditioned (speckle); without absorption the patterns were clean but
+the zone axes too bright (0.80).
+
+### 8.18 Inner-shell ionization (PIXE) and ion bremsstrahlung
+
+SRIM mode's PIXE and ion bremsstrahlung (docs/ION_EMISSION.md §3, §4) rest on
+AMCSET's own calculation of the hydrogenic oscillator strengths, checked
+against closed forms and the published tables (`test/common/inner_shell_test.cpp`):
+
+| Check | Reference | Result |
+|---|---|---|
+| 1s form factor, continuum and below threshold | Walske 1952, Eq. 9 | within 5·10⁻⁵ |
+| F_K, slow collisions (ξ = 0.01-0.19) | 2⁹ξ⁸/45 and Basbas et al.'s interpolation | within 0.3 % and 1 % |
+| F_K, ξ = 0.24-7.3 (y = 0.014-13) | Basbas, Brandt and Laubert 1973, Table V (Al) | −8 % to +6 % |
+| F_L1-L3 (α on Au) | Brandt and Lapicki 1979, Table I | 80 MeV: within 0.8 %; 1 MeV: L2, L3 +2 to +4 %, L1 +8.5 % |
+| ECPSSR worked example: 25-keV p and 50-keV d on Al K | Brandt and Lapicki 1981, App. B | ζ, C, f as published; σ within 2 % and 3 % |
+| PSSR L-subshell example: 1-MeV α on Au | Brandt and Lapicki 1979, App. B | ζ within 0.01; σ within 5 % (L2, L3), 10 % (L1) |
+| M-shell PWBA of Au, 1-10 MeV/u protons | Choi 1973, Table I | within 8 % |
+| Atomic bremsstrahlung, 1-MeV p on Al, 2-6 keV, 90° | Ishii and Morita 1984, Fig. 3 (read off) | within 25 % to 5 keV, −36 % at 6 keV |
+| Radiative ionization, same | the same | +31 % to −17 % to 5 keV, +66 % at 6 keV |
+
+**Against measurements**: Al K-shell X-ray production by protons, 25 keV-3 MeV
+(Basbas, Brandt and Laubert 1973, Table I, ±25 %; `tools/validation/pixe_checks.py`,
+`validation/pixe/al_k_protons.txt`), ionization times EADL's ω_K:
+
+| Energy | ECPSSR / measured | PWBA / measured |
+|---|---|---|
+| 25-200 keV (8 points) | geometric mean 1.01, 0.87-1.17, all within ±25 % | 6.1, 2.8-32 |
+| 0.2-3 MeV (17 points) | 1.40, 1.21-1.49 | 1.57, 1.29-2.46 |
+
+Below 0.2 MeV the corrections of ECPSSR (mainly the Coulomb deflection and
+the binding) bring the PWBA down by factors of 3 to 30, onto the data. Above,
+where ECPSSR approaches the PWBA, both lie 30-50 % above this data set; the
+authors' own PWBA (their Table V, which AMCSET's F_K reproduces within 8 %)
+lies as far above it (at 1.12 MeV, ξ = 1.48: σ_x ≈ 740 b from Table V with
+ω_K = 0.039, measured 484 b). The difference is between this data set and the
+PWBA, not in AMCSET's evaluation; other measurements of Al and heavier
+targets (the compilations of Paul and Sacher, Lapicki) are the next check.
 
 ## 9. Deviations and the corrections that can be switched on
 
@@ -1387,4 +1811,12 @@ ten peaks would then be both the fit and the test.
   not read (§5 item 4); defect ranges by TEM (Lu et al., Sci. Rep. 6, 19994
   (2016): 3 MeV Au in Ni, damage seen to 1.1 µm where SRIM's ends near
   0.5 µm) are a matter of defect migration, outside a binary-collision code.
-- **Electrons** (native engine): §8.
+- **PIXE and ion bremsstrahlung** (§8.18): measured L- and M-shell X-ray
+  production, the K shells of heavier targets and the compilations of Paul and
+  Sacher (At. Data Nucl. Data Tables 42, 105 (1989)) and Lapicki (J. Phys.
+  Chem. Ref. Data 18, 111 (1989)); measured continuum spectra (Ishii, Morita
+  and Tawara 1976) through the whole chain, ion bremsstrahlung plus the
+  transported delta electrons' bremsstrahlung.
+- **Electrons**: keV films and energies below a few keV (§8.8), compounds
+  (§8.12), and the Geant4 rows that predate the production-cut fix (§8.14);
+  §8.15.

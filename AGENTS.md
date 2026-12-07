@@ -6,7 +6,7 @@ it is short on purpose and links to the details. Directory-specific rules
 live in `CLAUDE.md` files next to the code (`common/`, `common/src/trim/`,
 `gui/`, `cli/`, `test/`, `tools/`); they are loaded when you work there.
 
-State of this file: AMCSET 1.1.2, 2026-12-05.
+State of this file: AMCSET 1.3.0 (tagged `v1.3.0`), 2026-12-07.
 
 ---
 
@@ -35,8 +35,8 @@ State of this file: AMCSET 1.1.2, 2026-12-05.
    significant comparison with TRIM reference runs (`tools/trim_compare`,
    `docs/VALIDATION.md` §2). Fe → Fe is the priority case; never tune to a
    single case.
-5. **Every change builds and passes the tests** (327 CTest tests on Windows, 326 on Linux: the
-   GoogleTest suites and the CLI end-to-end runs). Add a focused test for
+5. **Every change builds and passes the tests** (466 CTest tests on Windows, 453 on Linux
+   without the GUI: the GoogleTest suites, the GUI's model tests and the CLI end-to-end runs). Add a focused test for
    every bug fix or feature.
 6. **One scenario model.** `config::RunConfig` (`run_config.h`) describes a
    calculation for both engines and both front ends. A new setting is added
@@ -70,7 +70,8 @@ amorphous targets.
 | Engine | Code | Status |
 |---|---|---|
 | **SRIM mode** (default) | `trim::TrimSimulation`, `common/src/trim/` | Reproduces SRIM-2013 TRIM statistically: over 1745 TRIM runs of 174 inputs, 2530 of 2549 compared means within 3σ, z distributed as a normal (KS p = 0.43; `docs/VALIDATION.md` §2.0). Bundled SRIM-2013 stopping tables, TRIM.IN/TRIM.DAT input, every TRIM output file, CSV/JSON/Parquet output, 12 switchable TRIM bugs, about 50× less machine time than TRIM.exe. |
-| **Native engine** | `common::Simulation`, `common/src/{ion,electron,simulation,...}.cpp` | The original AMCSET binary-collision code (ions and electrons). Physics bugs P1–P6 fixed in 0.1.0; transport results **not validated**. |
+| **Native engine** | `common::Simulation`, `common/src/{ion,simulation,...}.cpp` | The original AMCSET binary-collision code for ions. Physics bugs P1–P6 fixed in 0.1.0; transport results **not validated**. |
+| **Electron transport** (1.3) | `electron::ElectronSimulation`, `common/src/electron/` | Electrons 10 eV–1 GeV in layered amorphous targets (`mode: native`, `native.electron: true`): every elastic collision from AMCSET's Dirac partial-wave cross sections (checked against ELSEPA), Møller knock-ons, Seltzer–Berger bremsstrahlung; seeded and thread-independent. The same engine transports photons (followed by default in electron runs) and positrons, and runs photon and positron sources (`native.particle`; `docs/PHOTON_TRANSPORT.md`). Validated against ESTAR, backscatter measurements, Lockwood et al. and Geant4 (`docs/VALIDATION.md` §8; `docs/ELECTRON_TRANSPORT.md`, explained in `docs/ELECTRON_THEORY.md`). |
 
 Both implement `common::SimulationEngine` (`simulation_engine.h`): `run()`
 on a worker thread; progress, live tallies and trajectories polled from
@@ -99,7 +100,10 @@ common/                     amcset-common (static library): everything except th
   include/simulation_engine.h Engine interface (both engines, both front ends)
   include/run_config.h        RunConfig (scenario JSON) <-> engines; unit parsing; make_engine
   include/physics/            stopping.h (models, SRIM tables, StoppingCurve),
-                              scattering.h (screening, magic formula, kinematics)
+                              scattering.h (screening, magic formula, kinematics),
+                              inner_shell.h (ECPSSR inner-shell ionization by ions; PIXE),
+                              hydrogenic_gos.h (hydrogenic oscillator strengths, the PWBA table
+                              assets/inner_shell_gos.data), ion_bremsstrahlung.h (AB, RI, NB)
   include/trim/               trim.h (TrimConfig, TrimBugs, TrimTallies, TrimSimulation),
                               random.h (L'Ecuyer, per-ion streams), trim_in.h, trim_dat.h,
                               trim_tables.h (tallies -> output::Dataset), single_precision.h
@@ -116,7 +120,20 @@ common/                     amcset-common (static library): everything except th
   include/data_files.h        Locates data/ (the bundled SRIM tables) at run time
   include/element_data.h      Element table (TRIM's ATOMDATA values + NIST I-values)
   include/isotope_data.h      NIST isotopes (generated database)
-  include/amcset_common.h     Native engine: Particle/Ion/Electron/Layer/Volume/Simulation
+  include/amcset_common.h     Native engine: Particle/Ion/Layer/Volume/Simulation
+  include/electron/           electron_physics.h (data tables, elastic/collision/Moller/bremsstrahlung,
+                              MaterialTables), partial_waves.h (Dirac phase shifts, the DCS table),
+                              electron_simulation.h (ElectronConfig, ElectronTallies, ElectronSimulation)
+  include/electron/crystal_lattice.h, diffraction.h  Electrons and positrons on a crystal's lattice
+                              (channeling); electron diffraction (spots, Bloch waves with absorption, rings;
+                              amcset diffraction)
+  include/electron/kikuchi.h  Kikuchi (EBSD) and channeling patterns, grain contrast: the Monte Carlo's
+                              records with Bloch waves, master patterns (amcset kikuchi)
+  src/electron/               The electron transport (docs/ELECTRON_TRANSPORT.md); the coupled
+                              electron-photon-positron history in electron_simulation.cpp
+  include/photon/, src/photon/  Photon data (photon_data.h: EPICS2025, Compton profiles) and
+                              interactions (photon_physics.h: Compton, Rayleigh, photoelectric,
+                              pair, annihilation, relaxation, PhotonMaterial); docs/PHOTON_TRANSPORT.md
   include/tallies.h           Welford, Histogram, Tallies (live statistics of both engines)
   src/trim/                   SRIM mode: trim_engine.cpp (model + transport + driver),
                               target_model.h (the precomputed target, internal),
@@ -139,9 +156,12 @@ common/                     amcset-common (static library): everything except th
 data/srim2013/              Bundled SRIM-2013 stopping tables (42 MB) + README (terms)
 cli/                        amcset-cli-lib (cli.cpp: options -> RunConfig, stopping tables)
                             and amcset (main.cpp: commands, help text)
-gui/                        amcset-gui: src/{app,model,run,setup,views}, shaders/ (+ baked .qsb)
+gui/                        amcset-gui: src/{app,model,run,setup,views}, shaders/ (+ baked .qsb);
+                            the model and run controller also as the library amcset-gui-core
 test/common/, test/cli/     GoogleTest suites (common-test, cli-test); CLI e2e tests are
                             declared in test/CMakeLists.txt
+test/gui/                   gui-test: the GUI's scenario model and run controller without a
+                            window (amcset-gui-core; built with the GUI)
 tools/trim_compare/         TRIM output readers, AMCSET-vs-TRIM statistics (batch, analyze)
 tools/damage_models/        Damage functions per PKA and model; arc-dpa vs published SRIM post-processing
 tools/validation/           SRIM-2013 table scan over every ion; stopping against the IAEA database and
@@ -206,7 +226,7 @@ GoogleTest.
 cmake -S . -B build-noqt -G Ninja -DCMAKE_BUILD_TYPE=Release -DAMCSET_BUILD_GUI=OFF \
       [-DCMAKE_PREFIX_PATH=/path/to/abseil-install]
 cmake --build build-noqt -j
-ctest --test-dir build-noqt --output-on-failure        # 326 tests, a few minutes
+ctest --test-dir build-noqt --output-on-failure        # 453 tests, a few minutes
 build-noqt/common-test --gtest_filter='Trim*'         # one suite
 ```
 
@@ -249,7 +269,7 @@ under clang).
 | native engine (`common/src/*.cpp`) | determinism harness before and after (`docs/TESTING.md`) |
 | `run_config.*`, `cli/` | `cli-test`; `ctest -R cli` |
 | output tables or writers | `common-test --gtest_filter='Output*:TrimTables*'` |
-| `gui/` | build with the GUI; `tools\windows\gui_smoke_test.bat` (screenshots of every view) |
+| `gui/` | build with the GUI; `gui-test`; `tools\windows\gui_smoke_test.bat` (screenshots of every view) |
 
 ---
 
@@ -392,6 +412,11 @@ in **`docs/HOWTO.md`**.
 | Convergence statistics, the stopping rule, variance reduction (methods, measurements, which pay) | `docs/STATISTICS.md` (figures in `docs/statistics/figures/`; `tools/variance_reduction/`) |
 | Tests, suites, determinism harness, optional SRIM-data tests | `docs/TESTING.md` |
 | SRIM-mode physics, parameters, TRIM bugs, performance | `docs/SRIM_MODE.md` |
+| Electron transport: physics, sources, data files and terms, algorithm, keys; channeling on a lattice; electron diffraction | `docs/ELECTRON_TRANSPORT.md` (explained: `docs/ELECTRON_THEORY.md`, §11-13 for crystals, diffraction, Kikuchi patterns) |
+| Photon and positron transport: interactions, relaxation, positrons, coupling, data and terms, keys | `docs/PHOTON_TRANSPORT.md` (explained: `docs/PHOTON_THEORY.md`); data terms `common/assets/README.md` |
+| Electrons and photons made by ions (SRIM mode, not TRIM; `physics.particles`): delta electrons, electron yield, PIXE (ECPSSR), ion bremsstrahlung | `docs/ION_EMISSION.md` (`common/include/trim/emission.h`, `physics/inner_shell.h`, `physics/ion_bremsstrahlung.h`) |
+| The physics explained for non-specialists: overview, ion transport theory (figures in `docs/ion/`, `docs/overview/`) | `docs/PHYSICS_OVERVIEW.md`, `docs/ION_THEORY.md` (electrons: `docs/ELECTRON_THEORY.md`) |
+| Optional tallies (`output.tallies`): the catalog, keys, defaults per mode | `docs/OUTPUT.md` "Optional tallies" (`common/include/output/tally_catalog.h`) |
 | Validation: TRIM comparison, measurements, MD, deviations and optional corrections | `docs/VALIDATION.md` (numbers, parameters); `docs/validation/` (the review with figures; redraw with `tools/validation/make_figures.py` after a rerun) |
 | The inputs and results the validation documents quote | `validation/README.md` (one folder per study; no raw runs) |
 | TRIM.exe's algorithm with routine addresses | `docs/TRIM2013_ALGORITHM.md` |
@@ -412,7 +437,7 @@ in **`docs/HOWTO.md`**.
 
 ---
 
-## 8. Current state (2026-12-05)
+## 8. Current state (2026-12-07)
 
 - **Git:** branch `develop` (remote `git@github.com:Shao-RMSGAL/AMCSET.git`).
   1.1.0 is tagged. 1.1.2 (merged into `main`, tagged `v1.1.2` and pushed on
@@ -516,6 +541,28 @@ in **`docs/HOWTO.md`**.
   transmission; Sobol draws and roulette of cascades were measured and
   removed. Open: timing the methods on an idle machine (the efficiency
   numbers), and whether the statistics should be on by default.
+- **Electron transport (1.3.0, December 2026):** the
+  native `Electron` class replaced by `electron::ElectronSimulation` (decisions of the
+  maintainer: new seeded engine, partial-wave elastic cross sections, class II
+  inelastic scheme, to 1 GeV; photons and positrons followed too). Validation in
+  `docs/VALIDATION.md` §8 (rerun with photon transport: §8.15) and
+  `validation/electrons/`; open: keV films, Be at keV energies
+  (`docs/KNOWN_ISSUES.md` §4). The partial-wave table `common/assets/electron_elastic_dcs.data`
+  is regenerated with `amcset electron-dcs --table` (51 min on 4 threads).
+  The GUI runs electrons too (Ion tab *Electron*, Calculation tab *Electron transport* group,
+  electron plots and statistics, knock-on paths, the Crystal tab for channeling; `gui-test`;
+  docs/GUI.md); checked offscreen, not yet with `tools\windows\gui_smoke_test.bat` on screen.
+- **Release 1.3.0 (committed, merged into `main` and tagged `v1.3.0` on 2026-12-07):** version 1.3.0 in
+  `CMakeLists.txt`, `conanfile.py`, the Flatpak manifest and the AppStream releases;
+  CHANGELOG section `## 1.3.0` (there was no 1.2). It holds the electron, photon and
+  positron transport, crystals for them and electron diffraction/Kikuchi patterns, the
+  ion emission (delta electrons, electron yield, PIXE with ECPSSR, ion bremsstrahlung;
+  `amcset ionization`, docs/ION_EMISSION.md), and the fixes of a review of the whole code
+  base (CHANGELOG "Fixed (code review of 1.3.0)"; what is left is in
+  docs/KNOWN_ISSUES.md "Found in the 1.3.0 review"). The trim2013 transport is unchanged
+  (no exact-tally expectation in `trim_test.cpp` changed), so the TRIM validation holds.
+  The release workflow builds the packages into a draft release, checked and published by
+  hand (docs/RELEASING.md §2, §6); publishing it uploads the website.
 - **Not done yet:** a controlled benchmark (`tools\windows\benchmark_vs_trim.bat`
   on an idle machine), validation of the native engine, a Linux CI job.
 

@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 560" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13">
+  <title>Atomic relaxation of a vacancy in lead</title>
+  <defs>
+    <marker id="m_photon" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b45309"/></marker>
+    <marker id="m_electron" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1e3a8a"/></marker>
+    <marker id="m_positron" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#be123c"/></marker>
+    <marker id="m_atom" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker>
+    <marker id="m_green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0f766e"/></marker>
+    <marker id="m_purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7c3aed"/></marker>
+    <marker id="m_grey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#94a3b8"/></marker>
+    <marker id="m_orange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#ea580c"/></marker>
+    <marker id="m_sky" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0284c7"/></marker>
+    <marker id="m_ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#334155"/></marker>
+  </defs>
+  <rect width="980" height="560" fill="#ffffff"/>
+  <text x="490.0" y="26.0" font-size="16" text-anchor="middle" fill="#0f172a" font-weight="600">After the photoelectric effect: how a vacancy in lead relaxes</text>
+  <text x="490.0" y="46.0" font-size="12" text-anchor="middle" fill="#334155">binding energies and probabilities: EADL2025 data bundled with AMCSET; levels not to scale</text>
+  <rect x="60.0" y="70.0" width="510.0" height="440.0" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+  <line x1="110.0" y1="140.0" x2="550.0" y2="140.0" stroke="#475569" stroke-width="1.6"/>
+  <text x="104.0" y="144.0" font-size="12" text-anchor="end" fill="#0f172a" font-weight="600">K</text>
+  <text x="554.0" y="136.0" font-size="11" text-anchor="end" fill="#334155">88.01 keV</text>
+  <line x1="110.0" y1="250.0" x2="550.0" y2="250.0" stroke="#475569" stroke-width="1.6"/>
+  <text x="104.0" y="254.0" font-size="12" text-anchor="end" fill="#0f172a" font-weight="600">L1</text>
+  <text x="554.0" y="246.0" font-size="11" text-anchor="end" fill="#334155">15.87 keV</text>
+  <line x1="110.0" y1="280.0" x2="550.0" y2="280.0" stroke="#475569" stroke-width="1.6"/>
+  <text x="104.0" y="284.0" font-size="12" text-anchor="end" fill="#0f172a" font-weight="600">L2</text>
+  <text x="554.0" y="276.0" font-size="11" text-anchor="end" fill="#334155">15.21 keV</text>
+  <line x1="110.0" y1="310.0" x2="550.0" y2="310.0" stroke="#475569" stroke-width="1.6"/>
+  <text x="104.0" y="314.0" font-size="12" text-anchor="end" fill="#0f172a" font-weight="600">L3</text>
+  <text x="554.0" y="306.0" font-size="11" text-anchor="end" fill="#334155">13.04 keV</text>
+  <line x1="110.0" y1="370.0" x2="550.0" y2="370.0" stroke="#475569" stroke-width="1.6"/>
+  <text x="104.0" y="374.0" font-size="12" text-anchor="end" fill="#0f172a" font-weight="600">M1</text>
+  <text x="554.0" y="366.0" font-size="11" text-anchor="end" fill="#334155">3.86 keV</text>
+  <line x1="110.0" y1="400.0" x2="550.0" y2="400.0" stroke="#475569" stroke-width="1.6"/>
+  <text x="104.0" y="404.0" font-size="12" text-anchor="end" fill="#0f172a" font-weight="600">M5</text>
+  <text x="554.0" y="414.0" font-size="11" text-anchor="end" fill="#334155">2.49 keV</text>
+  <line x1="110.0" y1="450.0" x2="550.0" y2="450.0" stroke="#475569" stroke-width="1.6"/>
+  <text x="104.0" y="454.0" font-size="12" text-anchor="end" fill="#0f172a" font-weight="600">N1</text>
+  <text x="554.0" y="446.0" font-size="11" text-anchor="end" fill="#334155">899 eV</text>
+  <line x1="110.0" y1="475.0" x2="550.0" y2="475.0" stroke="#475569" stroke-width="1.6"/>
+  <text x="104.0" y="479.0" font-size="12" text-anchor="end" fill="#0f172a" font-weight="600">N5</text>
+  <text x="554.0" y="471.0" font-size="11" text-anchor="end" fill="#334155">419 eV</text>
+  <text x="110.0" y="92.0" font-size="11" text-anchor="start" fill="#334155">binding energy U (energy needed to remove the electron)</text>
+  <circle cx="150.0" cy="140.0" r="5.0" fill="#ffffff" stroke="#1e3a8a" stroke-width="1.6"/>
+  <circle cx="150.0" cy="310.0" r="4.5" fill="#1e3a8a"/>
+  <line x1="150.0" y1="304.0" x2="150.0" y2="148.0" stroke="#1e3a8a" stroke-width="1.8" marker-end="url(#m_electron)"/>
+  <polyline points="156.0,225.0 159.4,228.4 161.3,227.6 161.7,222.8 162.1,218.1 164.2,217.7 167.6,221.3 170.9,224.5 172.6,223.3 173.0,218.3 173.5,213.8 175.7,213.8 179.2,217.6 182.4,220.6 184.0,219.0 184.3,213.8 184.9,209.6 187.2,210.0 190.8,213.9 193.9,216.6 195.3,214.6 195.6,209.3 196.4,205.4 198.8,206.2 202.4,210.2 205.4,212.6 206.7,210.2 206.9,204.8 207.8,201.2 210.4,202.4 214.0,206.5 216.9,208.6 218.0,205.8 218.2,200.4 219.2,197.1 221.9,198.7 225.6,202.8 228.3,204.5 229.4,201.4 229.6,195.9 231.0,193.9 233.8,195.8 236.6,197.4 238.4,196.6 240.0,195.0" fill="none" stroke="#b45309" stroke-width="2" marker-end="url(#m_photon)"/>
+  <text x="246.0" y="191.0" font-size="11" text-anchor="start" fill="#b45309">X-ray U_K − U_L3</text>
+  <text x="246.0" y="205.0" font-size="11" text-anchor="start" fill="#b45309">= 74.97 keV (Kα1)</text>
+  <text x="150.0" y="507.0" font-size="12" text-anchor="middle" fill="#0f172a" font-weight="600">a: radiative</text>
+  <text x="150.0" y="522.0" font-size="11" text-anchor="middle" fill="#334155">(fluorescence)</text>
+  <circle cx="330.0" cy="140.0" r="5.0" fill="#ffffff" stroke="#1e3a8a" stroke-width="1.6"/>
+  <circle cx="330.0" cy="280.0" r="4.5" fill="#1e3a8a"/>
+  <circle cx="360.0" cy="310.0" r="4.5" fill="#1e3a8a"/>
+  <line x1="330.0" y1="274.0" x2="330.0" y2="148.0" stroke="#1e3a8a" stroke-width="1.8" marker-end="url(#m_electron)"/>
+  <line x1="360.0" y1="305.0" x2="405.0" y2="180.0" stroke="#1e3a8a" stroke-width="2.2" marker-end="url(#m_electron)"/>
+  <text x="408.0" y="176.0" font-size="11" text-anchor="start" fill="#1e3a8a">Auger e⁻</text>
+  <text x="408.0" y="190.0" font-size="11" text-anchor="start" fill="#1e3a8a">U_K − U_L2 − U_L3</text>
+  <text x="345.0" y="507.0" font-size="12" text-anchor="middle" fill="#0f172a" font-weight="600">b: Auger (K L2 L3)</text>
+  <text x="345.0" y="522.0" font-size="11" text-anchor="middle" fill="#334155">two new vacancies</text>
+  <circle cx="470.0" cy="250.0" r="5.0" fill="#ffffff" stroke="#1e3a8a" stroke-width="1.6"/>
+  <circle cx="470.0" cy="310.0" r="4.5" fill="#1e3a8a"/>
+  <circle cx="496.0" cy="400.0" r="4.5" fill="#1e3a8a"/>
+  <line x1="470.0" y1="304.0" x2="470.0" y2="257.0" stroke="#1e3a8a" stroke-width="1.8" marker-end="url(#m_electron)"/>
+  <line x1="496.0" y1="395.0" x2="516.0" y2="378.0" stroke="#1e3a8a" stroke-width="2.2" marker-end="url(#m_electron)"/>
+  <text x="520.0" y="378.0" font-size="11" text-anchor="start" fill="#1e3a8a">e⁻</text>
+  <text x="480.0" y="507.0" font-size="12" text-anchor="middle" fill="#0f172a" font-weight="600">c: Coster-Kronig</text>
+  <text x="480.0" y="522.0" font-size="11" text-anchor="middle" fill="#334155">(L1 filled from L3)</text>
+  <rect x="600.0" y="70.0" width="370.0" height="440.0" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+  <text x="614.0" y="94.0" font-size="13" text-anchor="start" fill="#0f172a" font-weight="600">What fills a vacancy in Pb (EADL2025)</text>
+  <text x="614.0" y="120.0" font-size="11" text-anchor="start" fill="#334155">vacancy</text>
+  <text x="710.0" y="120.0" font-size="11" text-anchor="middle" fill="#b45309">X-ray</text>
+  <text x="790.0" y="120.0" font-size="11" text-anchor="middle" fill="#1e3a8a">Auger</text>
+  <text x="880.0" y="120.0" font-size="11" text-anchor="middle" fill="#7c3aed">Coster-Kronig</text>
+  <text x="614.0" y="142.0" font-size="12" text-anchor="start" fill="#0f172a" font-weight="600">K</text>
+  <text x="710.0" y="142.0" font-size="12" text-anchor="middle" fill="#b45309">0.961</text>
+  <text x="790.0" y="142.0" font-size="12" text-anchor="middle" fill="#1e3a8a">0.039</text>
+  <text x="880.0" y="142.0" font-size="12" text-anchor="middle" fill="#7c3aed">0.000</text>
+  <text x="614.0" y="164.0" font-size="12" text-anchor="start" fill="#0f172a" font-weight="600">L1</text>
+  <text x="710.0" y="164.0" font-size="12" text-anchor="middle" fill="#b45309">0.098</text>
+  <text x="790.0" y="164.0" font-size="12" text-anchor="middle" fill="#1e3a8a">0.148</text>
+  <text x="880.0" y="164.0" font-size="12" text-anchor="middle" fill="#7c3aed">0.753</text>
+  <text x="614.0" y="186.0" font-size="12" text-anchor="start" fill="#0f172a" font-weight="600">L2</text>
+  <text x="710.0" y="186.0" font-size="12" text-anchor="middle" fill="#b45309">0.404</text>
+  <text x="790.0" y="186.0" font-size="12" text-anchor="middle" fill="#1e3a8a">0.475</text>
+  <text x="880.0" y="186.0" font-size="12" text-anchor="middle" fill="#7c3aed">0.122</text>
+  <text x="614.0" y="208.0" font-size="12" text-anchor="start" fill="#0f172a" font-weight="600">L3</text>
+  <text x="710.0" y="208.0" font-size="12" text-anchor="middle" fill="#b45309">0.352</text>
+  <text x="790.0" y="208.0" font-size="12" text-anchor="middle" fill="#1e3a8a">0.648</text>
+  <text x="880.0" y="208.0" font-size="12" text-anchor="middle" fill="#7c3aed">0.000</text>
+  <text x="614.0" y="242.0" font-size="11" text-anchor="start" fill="#334155">The K row's X-ray share is the fluorescence yield ω_K.</text>
+  <text x="614.0" y="270.0" font-size="12" text-anchor="start" fill="#0f172a">The code (photon::relax) keeps a list of vacancies:</text>
+  <text x="614.0" y="292.0" font-size="12" text-anchor="start" fill="#334155">1. take one vacancy i; if U_i is below the photon</text>
+  <text x="614.0" y="309.0" font-size="12" text-anchor="start" fill="#334155">    absorption energy (1 keV), deposit U_i there;</text>
+  <text x="614.0" y="326.0" font-size="12" text-anchor="start" fill="#334155">2. else draw a transition by its probability;</text>
+  <text x="614.0" y="343.0" font-size="12" text-anchor="start" fill="#334155">3. radiative: X-ray of U_i − U_j, new vacancy j;</text>
+  <text x="614.0" y="360.0" font-size="12" text-anchor="start" fill="#334155">    Auger / Coster-Kronig: electron of</text>
+  <text x="614.0" y="377.0" font-size="12" text-anchor="start" fill="#334155">    U_i − U_j − U_k, new vacancies j and k;</text>
+  <text x="614.0" y="394.0" font-size="12" text-anchor="start" fill="#334155">4. repeat until the list is empty.</text>
+  <text x="614.0" y="411.0" font-size="12" text-anchor="start" fill="#334155"></text>
+  <text x="614.0" y="428.0" font-size="12" text-anchor="start" fill="#334155">The X-rays and electrons leave isotropically;</text>
+  <text x="614.0" y="445.0" font-size="12" text-anchor="start" fill="#334155">their energies plus what is deposited add up to</text>
+  <text x="614.0" y="462.0" font-size="12" text-anchor="start" fill="#334155">U_i exactly (energy conservation).</text>
+</svg>

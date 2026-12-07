@@ -21,9 +21,19 @@ the usual rules of a command-line program: `-o DIR` relative to the working
 directory, a scenario's `output.directory` relative to the scenario file,
 and `output` in the working directory for a TRIM.IN.
 
-- **Ion**: element (or the periodic table, *PT*), mass (default: most
+- **Ion**: the particle, *Ion*, *Electron*, *Positron* or *Photon* (the
+  same choice as the engine list of the Calculation tab: the last three run
+  the electron-photon transport, below; *Ion* goes back to SRIM mode); for an ion the element
+  (or the periodic table, *PT*), mass (default: most
   abundant isotope, as TRIM), energy and angle; values accept units
-  ("2 MeV", "250 keV"). The particle source is either the ion beam or a list
+  ("2 MeV", "250 keV"). For electrons the group *Incident electron* has the
+  energy (above the electron stop energy, at most 1 GeV) and the angle to
+  the surface normal only; electrons come from a beam, so the particle
+  source is hidden (choosing *Electron* turns a particle list or a PKA into
+  the beam). Words that name the particles follow the choice (the
+  toolbar's *+N electrons*, *Record every electron's path*, the count on
+  the Calculation tab); positron and photon beams work the same way, the
+  group then reads *Incident positron* or *Incident photon*. The particle source is either the ion beam or a list
   in TRIM.DAT format: ions with their own energy, start and direction
   (TRIM's cascade codes 4 and 5) or recoil atoms set in motion without an
   ion, for damage by neutrons, electrons or photons: with full cascades
@@ -117,14 +127,30 @@ and `output` in the working directory for a TRIM.IN.
   A crystal is followed by the crystal transport only: the box *Crystal
   transport (follows the lattice)* at the top of the tab switches it on and
   off (the same switch as in the Calculation tab), and the tab says so
-  while it is off.
-- **Calculation**: engine (SRIM mode or the native engine), TRIM's damage
-  calculation (quick Kinchin-Pease, full cascades, monolayer steps), number
-  of ions; for SRIM mode right under it **Stop when converged** (the run ends
+  while it is off. Electron, positron and photon runs use the tab too (a note at
+  the top says how): with the crystal transport on, electrons and positrons
+  above the lattice energy (Calculation tab, 1 MeV) follow the lattice of
+  crystal layers, with its orientation and thermal vibrations, and photons
+  scatter by Bragg diffraction; the group *Crystal transport (not TRIM)*,
+  which holds settings for ions only, is greyed out for them.
+- **Calculation**: engine (*SRIM mode*, the *Native AMCSET engine (ions)*,
+  the *Electron transport*, the *Positron transport* or the *Photon
+  transport*: the last three are one engine with electrons, positrons or
+  photons as the beam, `native.particle`, docs/PHOTON_TRANSPORT.md), TRIM's damage
+  calculation (quick Kinchin-Pease, full cascades, monolayer steps; hidden
+  for electrons), for SRIM mode the **Particles** followed: *Atoms only (as
+  TRIM)*, the default, or *Atoms, electrons and photons*, which also makes the
+  electrons the ions knock out of the atoms and follows them, with the photons
+  and electrons they make, by the electron-photon transport (TRIM's results
+  stay the same; `physics.particles`, docs/ION_EMISSION.md; the list is
+  greyed out unless the TRIM-2013 transport runs on the CPU without
+  variance reduction, the only case in which the ions make these particles), number of ions (*Electrons*, *Positrons* or *Photons* for the electron-photon
+  transport); for SRIM mode right under it **Stop when converged** (the run ends
   by itself once the relative standard error of every *Watched* quantity,
   default range and vacancies, is at most the *Relative error*, e.g. 1 %;
   *Ions* then reads *Max ions*; *Not before* sets the least ions;
-  `statistics.target_relative_error`, docs/STATISTICS.md); seed (or *New random seed for every run*: the drawn seed is
+  `statistics.target_relative_error`, docs/STATISTICS.md); seed (0 to
+  4294967295; or *New random seed for every run*: the drawn seed is
   shown in the log and recorded in the outputs; continuing keeps it),
   threads; for SRIM mode the *Compute* group: the backend (CPU, OpenCL,
   HIP, CUDA, Kokkos or the reference kernel on the CPU), the device number,
@@ -152,23 +178,49 @@ and `output` in the working directory for a TRIM.IN.
   results agree with the exact calculation statistically but not number
   for number, so the option may not faithfully replicate TRIM step by
   step; see docs/SRIM_MODE.md §8.2); for the native engine its own
-  options. The group *TRIM.exe bugs* (SRIM mode,
+  options. For the electron transport (docs/ELECTRON_TRANSPORT.md) the
+  SRIM-mode groups and the native ion options give way to the group
+  *Electron transport*: the *Stop energy* below which electrons are absorbed
+  (`native.electron_stop_energy`, 40 eV), the *Elastic scattering* model
+  (partial waves, the default, or Born for comparisons), the *Knock-on
+  cutoff* and *Photon cutoff* (1 keV each), the *Largest step loss* (2 %)
+  and the switches *Joy-Luo correction*, *Deflections by the atomic
+  electrons* and *Straggling of the continuous loss* (all on), *Follow the crystal lattice
+  (channeling)* (`physics.transport: crystal`: electrons and positrons above
+  *Lattice above*, 1 MeV, take their deflections from the atoms on the lattice
+  sites of crystal layers; photons there scatter by Bragg diffraction), each with a
+  tooltip naming its key in `native.electron_physics`; then the photon
+  settings: *Follow photons* (`native.photon_physics.transport`, on; photon
+  beams always follow them), the *Photon stop energy* (1 keV), the *Compton
+  scattering* model (impulse approximation, scattering function or
+  Klein-Nishina), *Coherent (Rayleigh) scattering*, *Fluorescence X-rays*
+  (`native.photon_physics.fluorescence`), *Auger electrons*
+  (`native.photon_physics.auger`) and *Force the first interaction of beam photons* (for thin
+  targets). The group is titled *Electron and photon transport*; in SRIM
+  mode with *Particles: Atoms, electrons and photons* it is shown too, since
+  the particles the ions make are followed with these settings. Seed (or a new
+  random seed), threads and the output work as in SRIM mode; a layer's
+  crystal, Eb, Es and compound correction are not used by electrons. The group *TRIM.exe bugs* (SRIM mode,
   trim2013 transport only) has one check box per known TRIM.exe bug
   (checked = reproduce it, as TRIM does; each tooltip says what the bug does
   and that unchecking it departs from TRIM's results), a box for TRIM's
   single-precision table sums, and *Reproduce all* / *Fix all*. The list
   and the evidence are in docs/SRIM_MODE.md §7 and
-  docs/TRIM2013_ALGORITHM.md. The group *Target depth* (SRIM mode) has
+  docs/TRIM2013_ALGORITHM.md. The group *Target depth* (every calculation:
+  ions, electrons, positrons and photons) has
   *Automatic target depth* (`auto_depth.enabled`, off by default: before
   each run, quick test runs size the last layer, growing or shrinking it,
-  so that the deepest test ion stops near its back; the sized thickness, a
+  so that no incident particle leaves through the back and the deepest
+  reaches its last part; the sized thickness, a
   clean number such as 4.3 um, then appears on the Target tab as an
-  undoable edit), the number of *Test ions* (1000), the *Margin* (10 %:
-  where a resized target puts the deepest test ion), *Shrink below* (70 %:
-  a target whose deepest test ion stops shallower is made thinner), and *Warn when ions leave through the back* (on by
+  undoable edit), the number of *Test particles* (1000), the *Margin* (10 %:
+  where a resized target puts the deepest test particle), *Shrink below* (70 %:
+  a target whose deepest test particle stops shallower is made thinner), and,
+  in SRIM mode, *Warn when ions leave through the back* (on by
   default). docs/CLI.md "Checks and warnings" describes the procedure,
   also for the crystal transport (a deep box first, then trimmed to the
-  deepest channeled ion). The group *Statistics and variance reduction*
+  deepest channeled ion) and for electrons, positrons and photons (a 10 m
+  box first, then trimmed to the deepest point an incident particle reached). The group *Statistics and variance reduction*
   (SRIM mode; not TRIM; docs/STATISTICS.md) has *Report standard errors*
   (`statistics.enabled`; on by itself with *Stop when converged* or a
   method) and *Variance reduction*: *Off*, *Automatic* (AMCSET picks the
@@ -180,7 +232,19 @@ and `output` in the working directory for a TRIM.IN.
   method's tooltip says where it was measured to pay and how much. After a
   run with statistics the log lists every quantity with its standard error
   and the stopping rule's outcome (the CLI's lines), and the tables and
-  plots get *statistics*, *convergence* and *profile_errors*.
+  plots get *statistics*, *convergence* and *profile_errors*. The group
+  *Electrons and photons made by the ions (SRIM mode)* (scenario key
+  `emission`, not TRIM, docs/ION_EMISSION.md; active only with *Particles:
+  Atoms, electrons and photons*) has *Follow them with the electron-photon
+  transport* (`emission.transport`), the *Delta-electron cutoff*
+  (`emission.delta_cutoff`), the yield's *Lambda* (`emission.lambda`) and
+  *Escape depth* (`emission.escape_depth`), the *PIXE cross sections*
+  (ECPSSR or bare PWBA, `emission.ionization`), the *Relaxation cutoff*
+  (`emission.relaxation_cutoff`), the *Bremsstrahlung cutoff*
+  (`emission.photon_cutoff`) and *Followed at most* (`emission.max_sources`).
+  With the refined or crystal transport, variance reduction or a GPU
+  backend the engine leaves these particles out of the calculation and says
+  so in a warning.
 - **Output**: folder and formats (TRIM text, CSV, JSON, Parquet), the depth
   window and number of bins, the optional lists (ion end points, atoms
   leaving the target, collision details for the first N ions, the EXYZ
@@ -188,7 +252,20 @@ and `output` in the working directory for a TRIM.IN.
   ions; a TRIM.IN's disk-file flags turn them on), the number of ion paths drawn (or *Record every ion's
   path*) and *dpa at fluence* (ions/cm², `output.dpa_fluence`, the fluence
   of the dpa plot and table; the arc-dpa/rpa constants are edited in the
-  scenario file only). The group *Trajectory and MD event files (not TRIM outputs)*
+  scenario file only). For electrons the tab has the folder and the CSV,
+  JSON and Parquet formats (the electron transport writes no TRIM text
+  files), the *Depth range* of the profiles (`native.range`; empty = the
+  whole target) and their *Bins* (`native.bins`, also the spectra's), and
+  the number of paths drawn (group *Paths*). The group *Tallies* has one
+  switch per optional tally of the current calculation (`output.tallies`,
+  docs/OUTPUT.md "Optional tallies"). SRIM mode has *Delta electrons*,
+  *Electron emission yield*, *Particle-induced X-ray emission (PIXE)* and *Ion
+  bremsstrahlung* (plots of the PIXE lines and the bremsstrahlung spectrum), which need *Particles: Atoms, electrons and
+  photons* on the Calculation tab (greyed out otherwise). Electron, positron and photon runs have
+  *Particle fluence vs depth*, *Secondary particles made, by process and
+  depth*, *Displaced atoms (PKAs) and NRT damage* and *Cascades of the displaced
+  atoms (SRIM mode)*, all on by default. A tally that is off has no table and no plot.
+  The group *Trajectory and MD event files (not TRIM outputs)*
   (SRIM mode, every transport) has a switch for each file: *Write a
   trajectory file* (then `trajectories.parquet` in the output folder unless
   another name is typed; every recorded point, or the births only, above a
@@ -202,12 +279,16 @@ and `output` in the working directory for a TRIM.IN.
   numbers...* opens the output settings (docs/OUTPUT.md) with a live
   preview of each table.
 
-Every edit is checked as it is made: a value outside what SRIM mode can
+Every edit is checked as it is made (`config::validate`): a value outside what SRIM mode can
 simulate (an energy above 100 GeV, a layer thinner than one atomic layer,
 a negative or non-finite number, a mass that is not an isotope of the
 element, ...) is refused with a message that says what is accepted and
 what to use instead, and the field shows the previous value again (the
-limits are listed in docs/CLI.md "Checks and warnings"). Values that are
+limits are listed in docs/CLI.md "Checks and warnings"). For electrons
+the electron transport's limits are checked too: energies up to 1 GeV and
+above the stop energy, a stop energy of at least 10 eV, positive cutoffs,
+a step loss up to 20 %, at least one bin; switching a scenario the
+electron transport cannot run to *Electron* is refused the same way. Values that are
 allowed but look unintended (a density far from the material's, a gas flag
 that does not fit the density, a target far thicker than the ions travel,
 a relativistic ion) are counted in the status bar (*n setup warnings*,
@@ -219,13 +300,31 @@ TRIM.IN, Export TRIM.IN, which also writes TRIM.DAT for particle lists).
 
 ## Running
 
-*Run* (F5) starts the calculation; *Pause* (F6) holds it; *Stop* ends it
-early (the results cover the finished ions). *Continue* (F7) adds the given
+*Run* (F5) starts the calculation; *Pause* (F6) holds it (SRIM mode and
+the electron-photon transport; the native ion engine cannot pause, so the
+action is greyed out for it); *Stop* ends it
+early (the results cover the finished ions). Stop and Pause also reach the
+second stage of a SRIM-mode run with *Particles: Atoms, electrons and
+photons* (the transport of the particles the ions made, after the ions) and
+the recoil cascades of an electron run. An electron run first reads
+the cross sections and builds its tables on the worker thread (*Preparing
+the electron cross sections...*, about a second; *Stop* cancels the start),
+then runs with the same progress, pause and stop; at the end the Messages
+tab shows the CLI's summary (backscattering coefficient, fate of the
+incident electrons, energy balance, with standard errors). *Continue* is
+for SRIM mode only. *Continue* (F7) adds the given
 number of ions to the finished calculation with the current ion settings:
 more statistics, or, as in TRIM, a second implant of another ion, energy or
-angle on the same target superimposed on the first. Because every ion has
-its own random-number stream, 1000 ions followed by 1000 more give exactly
-the results of one 2000-ion run.
+angle on the same target superimposed on the first. It is offered only
+after a calculation that finished, not after *Stop* (a stopped run is not
+the beginning of one longer run: its blocks of 16 ions may be partial). The
+target, depth window, damage calculation and particle source must be the
+same. Because every ion has its own random-number stream, 1000 ions
+followed by 1000 more give exactly the results of one 2000-ion run, but
+only when the first part's ions are a multiple of 16 (the ions run in
+blocks of 16) and no physics setting changed between the parts; the GUI
+does not check the transport, stopping, TRIM bug switches or
+`physics.particles` between the parts.
 
 With the automatic target depth on, *Run* first shows "Sizing the
 target..." while the test runs go on (on the worker thread; *Stop* cancels
@@ -256,7 +355,18 @@ opens it. Please attach both to a bug report.
   right-drag pans), use the wheel to zoom, double-click to fit. Colours by
   element (the ion in red) or by recoil generation; the incident paths,
   recoil paths up to a chosen generation and the opacity (low values show
-  where many paths overlap) can be set. The paths are drawn on the GPU
+  where many paths overlap) can be set. *By particle* colours each kind of
+  particle on its own, and the legend names the kinds present: the incident
+  ions (or electrons, positrons or photons) in red, recoil atoms by element,
+  knock-on (delta) electrons, other electrons (photo-, Compton, Auger and pair
+  electrons), positrons and photons. *Show particles* switches each kind on or
+  off; a hidden kind says *(hidden)* in the legend. By generation the colours
+  are incident, secondaries, 2nd generation and 3rd+, and *Secondaries to gen.*
+  (*Recoils to gen.* for ions) limits the generations shown. The paths drawn
+  are set on the Output tab. Electron and positron paths are thinned for
+  drawing (a point about every 1/250 of the particle's CSDA range; births,
+  exits and stops always), so a MeV shower shows every particle it made
+  (docs/ELECTRON_THEORY.md §6.6). The paths are drawn on the GPU
   (Vulkan, Direct3D, Metal or OpenGL) from a buffer that only grows, so a
   frame costs the same however many paths came before it, and millions of
   segments stay interactive. View > Path memory limit sets how many
@@ -287,22 +397,73 @@ opens it. Please attach both to a bug report.
   atoms, the EXYZ energy-depth points and the final ion positions, dpa by
   damage model (TRIM vacancies, NRT, Kinchin-Pease, arc-dpa) and replacements
   per atom (rpa; SRIM mode, TRIM-2013 transport, docs/OUTPUT.md "dpa"), plus a
-  custom plot of any columns of any table. Drag a rectangle to zoom, wheel to
+  custom plot of any columns of any table. With *Particles: Atoms,
+  electrons and photons* SRIM mode adds, when their tallies are on, the
+  plots of what the ions make (docs/ION_EMISSION.md): the delta electrons
+  against depth, their energy spectrum, the energy the delta electrons
+  deposit against depth, the electrons leaving the entrance, the PIXE lines
+  (one point per line and element), the ion bremsstrahlung spectrum, and
+  the X-rays and photons leaving the entrance and the back (per ion). As in every step plot, the x
+  value of a bin is its upper edge (*Depth*, *E/E0*, *Polar angle*), and the
+  note under the list says what the plot shows. Electron runs have their own:
+  energy deposition against depth (depth-dose), where the incident electrons
+  stop, the charge deposition, the energy (E/E0) and polar-angle spectra of
+  backscattered and transmitted electrons and the bremsstrahlung spectrum
+  (per incident electron and bin; the standard errors are columns of the
+  tables, for a custom plot); with photons followed (and for positron and
+  photon beams) also the energy and polar-angle spectra of the photons
+  leaving the front and the back. The notes name the incident particle. Drag a rectangle to zoom, wheel to
   zoom the depth axis, double-click to reset; the context menu switches log
   scales, copies the data or saves the image. Lengths and energies can be
   shown in any unit.
 - **Tables**: every result table, raw or as the output settings shape it,
   with copy, CSV and Parquet export.
+- **Diffraction**: the electron diffraction pattern of a crystal layer of the
+  scenario (docs/ELECTRON_THEORY.md §12), drawn as on a microscope's screen:
+  *Single crystal: spots* (the crystal as oriented on the Crystal tab, along
+  the beam), *Polycrystal: powder rings*, or *Polycrystal: spots of the
+  grains* (up to 400 grains of the layer's polycrystal, each with its own
+  orientation); *Kinematic* or *Dynamical (Bloch waves)* intensities, the
+  *Energy* (default 200 keV, or the scenario's electron beam), the foil's
+  *Thickness* and the *Range* of the view. **Drag the pattern to turn the
+  crystal** (*Tilt x*, *Tilt y*: a double-tilt holder), turn the wheel to
+  zoom; the line above the pattern names the zone axis nearest the beam and,
+  for Bloch waves, the fraction left in the direct beam. *Dynamical with
+  absorption* damps the Bloch waves by thermal diffuse scattering (§12.5).
+  Three more *Show* choices compute patterns of backscattered electrons
+  (docs/ELECTRON_THEORY.md §13): *Kikuchi pattern (EBSD)* on a detector
+  facing the sample (the beam angle is the sample tilt, 70° in the usual
+  geometry), *Channeling pattern (ECP)* (the backscatter yield as the beam
+  rocks by up to 10°) and *Polycrystal: channeling contrast* (the surface's
+  grains as a backscatter detector sees them). They run 10000 electrons of
+  the electron transport and a master pattern (81 × 81 pixels per hemisphere
+  for EBSD, 121 × 121 for the channeling modes)
+  on a worker thread, with the progress above the view, once per layer,
+  energy and kind; dragging then turns the crystal at once. A view only: the
+  scenario does not change.
 - **Statistics**: TRIM's calculation-window numbers (ranges and straggling,
   backscattering, transmission, sputtering per element, damage per ion, the
-  energy balance), with the progress, rate and remaining time.
+  energy balance), with the progress, rate and remaining time. For
+  electrons, positrons and photons: *Per incident particle* (backscattered,
+  transmitted, absorbed, its path, the atoms given more than Ed), the
+  electrons leaving the target (backscattering coefficient, transmitted
+  electrons), the energy balance (fractions deposited, carried out by
+  electrons, photons and positrons, radiated, rest energy created), the
+  photons leaving the target with the uncollided transmission and
+  fluorescence X-rays, the photon interactions by process, and pairs and
+  positrons, each as value ± standard error; the secondaries and damage per
+  incident particle and the recoil cascades have groups of their own. In
+  SRIM mode the particles the ions make are grouped as *Electrons made by
+  the ions*, *X-rays and photons made by the ions* and *Particles made by
+  the ions, followed (per ion)*.
 
 File > Open Results reads a `results.json` written by an earlier run.
 
 ## Quitting, signals and where the GUI keeps its files
 
-Closing the window asks to stop a running calculation and to save a changed
-scenario. When the desktop session ends (log-off, shutdown, an installer's
+Closing the window asks to stop a running calculation, then to save a
+changed scenario; *Cancel* in the save question keeps the calculation
+running and the window open. When the desktop session ends (log-off, shutdown, an installer's
 restart), the GUI does not ask: it stops the calculation, keeps a changed
 scenario as `recovery/scenario-<date>-<time>.json` in its data folder, and
 the next start names it in the Messages tab. On Linux, SIGTERM, SIGHUP and
@@ -321,10 +482,15 @@ the exit status 128 + the signal number.
 | Folder | Contents |
 | --- | --- |
 | `app/` | `MainWindow`: actions, menus, docks; connects the parts |
-| `model/` | `Scenario` (the edited RunConfig with undo), table models of layers and elements, unit-aware text parsing |
-| `run/` | `RunController` (engine on a worker thread, live snapshots, pause/stop/continue), `TrackStore` (path segments), datasets of the native engine and of results.json |
-| `setup/` | the setup panels (ion, target, crystal with `GrainsBox` for polycrystals, calculation, output), `FormBinder` (two-way binding of widgets to the scenario), the periodic table and the output settings dialog |
-| `views/` | `TrackView` (QRhi path views: lines for the paths, triangles for the sample of the whole-beam-spot view, with the same shaders) and `TrackPanel`, `SampleScene` (the sample under the beam spot: sections, surface and block, built from the scenario's grain maps off the GUI thread), `PlotWidget` and `PlotsPanel`, `TablesPanel`, `StatsPanel`, `CellView` (the unit cell in three dimensions, QPainter) |
+| `model/` | `Scenario` (the edited RunConfig with undo; every edit passes `config::validate`), `EngineChoice` (SRIM mode, native ions, or the electron-photon transport with electrons, positrons or photons as the beam, and switching between them), table models of layers and elements, unit-aware text parsing |
+| `run/` | `RunController` (engine on a worker thread, live snapshots, pause/stop/continue; the electron engine is built on the worker thread first), `TrackStore` (path segments), datasets of the native engine and of results.json |
+| `setup/` | the setup panels (ion, target, crystal with `GrainsBox` for polycrystals, calculation with `ElectronBox` for the electron transport's settings, output), `FormBinder` (two-way binding of widgets to the scenario), the periodic table and the output settings dialog |
+| `views/` | `TrackView` (QRhi path views: lines for the paths, triangles for the sample of the whole-beam-spot view, with the same shaders) and `TrackPanel`, `SampleScene` (the sample under the beam spot: sections, surface and block, built from the scenario's grain maps off the GUI thread), `PlotWidget` and `PlotsPanel`, `TablesPanel`, `DiffractionPanel` (the central *Diffraction* tab: diffraction, Kikuchi and channeling patterns of a crystal layer), `StatsPanel`, `CellView` (the unit cell in three dimensions, QPainter) |
+
+`app/guard`, `model/` (without the table models) and `run/` are also built
+as the static library `amcset-gui-core`, which the test executable
+`gui-test` (`test/gui/gui_test.cpp`) links to check the scenario model and
+the run controller without a window.
 
 `gui/shaders/` holds the GLSL sources of the path shaders and their compiled
 `.qsb` files in `baked/`. The build uses the baked files by default, because
@@ -340,4 +506,6 @@ whole of each tab that scrolls, and the Crystal tab and its cell view as
 `crystal_tab.png` and `crystal_cell.png`, when the run ends; for the
 crystal transport also the whole beam spot as `paths_spot.png`,
 `paths_spot_3d.png`, `paths_spot_surface.png` and `paths_spot_depth_y.png`)
-and `--quit`.
+and `--quit`. Such a run shows no dialogs: messages go to stderr, a file
+that cannot be opened ends it with exit code 2, and `--timeout N` ends it
+with code 3 after N seconds.

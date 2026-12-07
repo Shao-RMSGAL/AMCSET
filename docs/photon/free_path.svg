@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 520" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13">
+  <title>A photon's flight through layers, and interaction forcing</title>
+  <defs>
+    <marker id="m_photon" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b45309"/></marker>
+    <marker id="m_electron" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1e3a8a"/></marker>
+    <marker id="m_positron" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#be123c"/></marker>
+    <marker id="m_atom" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker>
+    <marker id="m_green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0f766e"/></marker>
+    <marker id="m_purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7c3aed"/></marker>
+    <marker id="m_grey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#94a3b8"/></marker>
+    <marker id="m_orange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#ea580c"/></marker>
+    <marker id="m_sky" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0284c7"/></marker>
+    <marker id="m_ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#334155"/></marker>
+  </defs>
+  <rect width="980" height="520" fill="#ffffff"/>
+  <text x="490.0" y="26.0" font-size="16" text-anchor="middle" fill="#0f172a" font-weight="600">How far a photon flies: the optical depth, layer by layer; and forcing in thin targets</text>
+  <text x="490.0" y="46.0" font-size="12" text-anchor="middle" fill="#334155">schematic; numbers are an example</text>
+  <rect x="10.0" y="62.0" width="520.0" height="440.0" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+  <rect x="60.0" y="110.0" width="140.0" height="220.0" rx="0" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1"/>
+  <text x="130.0" y="128.0" font-size="11" text-anchor="middle" fill="#334155">layer 1</text>
+  <text x="130.0" y="143.0" font-size="11" text-anchor="middle" fill="#334155">μ₁ = 0.5 /cm</text>
+  <rect x="200.0" y="110.0" width="90.0" height="220.0" rx="0" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1"/>
+  <text x="245.0" y="128.0" font-size="11" text-anchor="middle" fill="#334155">layer 2</text>
+  <text x="245.0" y="143.0" font-size="11" text-anchor="middle" fill="#334155">μ₂ = 2.0 /cm</text>
+  <rect x="290.0" y="110.0" width="180.0" height="220.0" rx="0" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1"/>
+  <text x="380.0" y="128.0" font-size="11" text-anchor="middle" fill="#334155">layer 3</text>
+  <text x="380.0" y="143.0" font-size="11" text-anchor="middle" fill="#334155">μ₃ = 0.8 /cm</text>
+  <text x="60.0" y="104.0" font-size="11" text-anchor="middle" fill="#334155">front</text>
+  <text x="470.0" y="104.0" font-size="11" text-anchor="middle" fill="#334155">back</text>
+  <polyline points="20.0,230.0 22.0,234.3 24.0,234.3 26.0,230.0 28.0,225.7 30.0,225.7 32.0,230.0 34.0,234.3 36.0,234.3 38.0,230.0 40.0,225.7 42.0,225.7 44.0,230.0 46.0,234.3 48.0,234.3 50.0,230.0 52.0,226.5 54.0,227.4 56.0,230.0 58.0,230.9 60.0,230.0" fill="none" stroke="#b45309" stroke-width="2" marker-end="url(#m_photon)"/>
+  <line x1="60.0" y1="230.0" x2="200.0" y2="230.0" stroke="#b45309" stroke-width="2.5"/>
+  <line x1="200.0" y1="230.0" x2="290.0" y2="230.0" stroke="#b45309" stroke-width="2.5"/>
+  <line x1="290.0" y1="230.0" x2="340.0" y2="230.0" stroke="#b45309" stroke-width="2.5"/>
+  <circle cx="340" cy="230" r="7" fill="#ffffff" stroke="#be123c" stroke-width="2"/>
+  <text x="340.0" y="256.0" font-size="11" text-anchor="middle" fill="#be123c">interaction</text>
+  <line x1="60.0" y1="200.0" x2="200.0" y2="200.0" stroke="#334155" stroke-width="1" marker-end="url(#m_ink)"/>
+  <line x1="200.0" y1="200.0" x2="60.0" y2="200.0" stroke="#334155" stroke-width="1" marker-end="url(#m_ink)"/>
+  <text x="130.0" y="192.0" font-size="10" text-anchor="middle" fill="#334155">τ₁ = 0.5 × 1.4 cm = 0.70</text>
+  <line x1="200.0" y1="200.0" x2="290.0" y2="200.0" stroke="#334155" stroke-width="1" marker-end="url(#m_ink)"/>
+  <line x1="290.0" y1="200.0" x2="200.0" y2="200.0" stroke="#334155" stroke-width="1" marker-end="url(#m_ink)"/>
+  <text x="245.0" y="180.0" font-size="10" text-anchor="middle" fill="#334155">τ₂ = 2.0 × 0.45 cm = 0.90</text>
+  <line x1="290.0" y1="200.0" x2="340.0" y2="200.0" stroke="#334155" stroke-width="1" marker-end="url(#m_ink)"/>
+  <line x1="340.0" y1="200.0" x2="290.0" y2="200.0" stroke="#334155" stroke-width="1" marker-end="url(#m_ink)"/>
+  <text x="315.0" y="192.0" font-size="10" text-anchor="middle" fill="#334155">0.40 left</text>
+  <text x="270.0" y="300.0" font-size="12" text-anchor="middle" fill="#0f172a" font-weight="600">drawn: u = 0.135, τ = −ln u = 2.00</text>
+  <text x="24.0" y="356.0" font-size="12" text-anchor="start" fill="#334155">The chance to fly a path s without interacting is exp(−∫μ ds):</text>
+  <text x="24.0" y="373.0" font-size="12" text-anchor="start" fill="#334155">the optical depth τ = ∫μ ds, not the distance, is exponential.</text>
+  <text x="24.0" y="390.0" font-size="12" text-anchor="start" fill="#334155">So draw τ = −ln u once, then fly layer by layer, subtracting</text>
+  <text x="24.0" y="407.0" font-size="12" text-anchor="start" fill="#334155">μᵢ × (distance to the layer's boundary) until τ runs out</text>
+  <text x="24.0" y="424.0" font-size="12" text-anchor="start" fill="#334155">inside a layer: the interaction is there. Leaving the front or</text>
+  <text x="24.0" y="441.0" font-size="12" text-anchor="start" fill="#334155">the back first: the photon escapes (tallied). The photon's</text>
+  <text x="24.0" y="458.0" font-size="12" text-anchor="start" fill="#334155">energy does not change in flight, so this is exact: no steps,</text>
+  <text x="24.0" y="475.0" font-size="12" text-anchor="start" fill="#334155">no null collisions (unlike electrons).</text>
+  <rect x="545.0" y="62.0" width="425.0" height="440.0" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+  <text x="559.0" y="88.0" font-size="13" text-anchor="start" fill="#0f172a" font-weight="600">Forcing (forcing: true, thin targets)</text>
+  <rect x="685.0" y="110.0" width="60.0" height="160.0" rx="0" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1"/>
+  <text x="715.0" y="104.0" font-size="11" text-anchor="middle" fill="#334155">thin foil, τₜ = 0.05</text>
+  <polyline points="565.0,190.0 567.0,194.3 569.0,194.3 571.0,190.0 573.0,185.7 575.0,185.7 577.0,190.0 579.0,194.3 581.0,194.3 583.0,190.0 585.0,185.7 587.0,185.7 589.0,190.0 591.0,194.3 593.0,194.3 595.0,190.0 597.0,185.7 599.0,185.7 601.0,190.0 603.0,194.3 605.0,194.3 607.0,190.0 609.0,185.7 611.0,185.7 613.0,190.0 615.0,194.3 617.0,194.3 619.0,190.0 621.0,185.7 623.0,185.7 625.0,190.0 627.0,194.3 629.0,194.3 631.0,190.0 633.0,185.7 635.0,185.7 637.0,190.0 639.0,194.3 641.0,194.3 643.0,190.0 645.0,185.7 647.0,185.7 649.0,190.0 651.0,194.3 653.0,194.3 655.0,190.0 657.0,185.7 659.0,185.7 661.0,190.0 663.0,194.3 665.0,194.3 667.0,190.0 669.0,185.7 671.0,185.7 673.0,190.0 675.0,194.3 677.0,193.5 679.0,190.0 681.0,188.3 683.0,189.1 685.0,190.0" fill="none" stroke="#b45309" stroke-width="2" marker-end="url(#m_photon)"/>
+  <text x="569.0" y="178.0" font-size="11" text-anchor="start" fill="#b45309">weight 1</text>
+  <polyline points="745.0,190.0 747.0,194.3 749.0,194.3 751.0,189.9 753.0,185.6 755.0,185.7 757.1,190.2 759.1,194.4 761.1,194.2 763.1,189.8 765.1,185.5 767.1,185.8 769.1,190.3 771.1,194.5 773.1,194.1 775.1,189.6 777.2,185.5 779.2,185.9 781.2,190.5 783.2,194.6 785.2,194.1 787.2,189.5 789.2,185.4 791.2,186.0 793.2,190.6 795.2,194.6 797.3,194.0 799.3,189.3 801.3,185.4 803.3,186.1 805.3,190.8 807.3,194.7 809.3,193.9 811.3,189.2 813.3,185.3 815.3,186.2 817.4,190.9 819.4,194.7 821.4,193.8 823.4,189.0 825.4,185.3 827.4,186.3 829.4,191.1 831.4,194.8 833.4,193.7 835.4,188.9 837.5,185.2 839.5,186.4 841.5,191.2 843.5,194.8 845.5,193.6 847.5,188.7 849.5,185.2 851.5,186.5 853.5,191.4 855.5,194.9 857.5,193.4 859.6,188.6 861.6,185.1 863.6,186.6 865.6,191.5 867.6,194.9 869.6,193.3 871.6,188.4 873.6,185.1 875.6,186.7 877.6,191.7 879.7,194.9 881.7,193.2 883.7,188.3 885.7,185.1 887.7,186.8 889.7,191.8 891.7,194.9 893.7,193.1 895.7,188.1 897.7,185.0 899.8,187.0 901.8,191.9 903.8,195.0 905.8,193.0 907.8,188.0 909.8,185.0 911.8,187.1 913.8,192.1 915.8,195.0 917.8,192.8 919.9,187.8 921.9,185.0 923.9,187.2 925.9,192.2 927.9,195.0 929.9,192.7 931.9,187.7 933.9,185.0 935.9,187.3 937.9,192.4 940.0,195.0 942.0,192.1 944.0,188.5 946.0,188.0 948.0,189.5 950.0,190.0" fill="none" stroke="#b45309" stroke-width="1.4" marker-end="url(#m_photon)"/>
+  <text x="950.0" y="160.0" font-size="11" text-anchor="end" fill="#b45309">uncollided, at once:</text>
+  <text x="950.0" y="175.0" font-size="11" text-anchor="end" fill="#b45309">weight e^−τₜ = 0.951</text>
+  <circle cx="717" cy="215" r="6" fill="#ffffff" stroke="#be123c" stroke-width="2"/>
+  <text x="717.0" y="290.0" font-size="11" text-anchor="middle" fill="#be123c">forced interaction:</text>
+  <text x="717.0" y="306.0" font-size="11" text-anchor="middle" fill="#be123c">weight 1 − e^−τₜ = 0.049</text>
+  <text x="559.0" y="338.0" font-size="12" text-anchor="start" fill="#334155">Without forcing, 95 % of the source photons cross a</text>
+  <text x="559.0" y="355.0" font-size="12" text-anchor="start" fill="#334155">τₜ = 0.05 foil without doing anything: wasted histories.</text>
+  <text x="559.0" y="372.0" font-size="12" text-anchor="start" fill="#334155">With forcing, every source photon is split: the part</text>
+  <text x="559.0" y="389.0" font-size="12" text-anchor="start" fill="#334155">e^−τₜ leaves at once (tallied with that weight), the</text>
+  <text x="559.0" y="406.0" font-size="12" text-anchor="start" fill="#334155">rest interacts inside, at τ drawn from the exponential</text>
+  <text x="559.0" y="423.0" font-size="12" text-anchor="start" fill="#334155">cut off at τₜ:  τ = −ln(1 − u (1 − e^−τₜ)).</text>
+  <text x="559.0" y="440.0" font-size="12" text-anchor="start" fill="#334155">Every tally adds weights, so the averages are those of</text>
+  <text x="559.0" y="457.0" font-size="12" text-anchor="start" fill="#334155">the analogue run, with less variance for what happens</text>
+  <text x="559.0" y="474.0" font-size="12" text-anchor="start" fill="#334155">inside the foil.</text>
+</svg>

@@ -98,7 +98,11 @@ radial distances, the (weighted) backscattered and transmitted ions, the
 sputtered atoms, vacancies, displacements, replacements, ionization and
 phonons (ion + recoils), NRT displacements and damage energy of the
 primaries, and six depth profiles bin by bin (stopped ions, vacancies,
-replacements, ionization, phonons, damage energy).
+replacements, ionization, phonons, damage energy). The displacements are the
+engine's displacement count (`TrimTallies::total_displacements`): with the
+quick (Kinchin-Pease) calculation that is the ion's knock-ons, not the
+`displacements_per_ion` the results report (which equals the vacancies
+there), so watch `vacancies` in a quick calculation.
 
 **Merging.** `BlockStatistics` keeps the number of blocks n, the mean of
 the block vectors, their co-moment matrix M2 = Σ (x − x̄)(x − x̄)ᵀ and the
@@ -151,7 +155,8 @@ error is 1 within the scatter expected of 12 runs (figure below and
 *Stop when converged* (GUI, group *Calculation*), `--converge` (CLI) or
 `statistics.target_relative_error` (scenario) ends a run as soon as
 every watched quantity (`targets`, default `range` and `vacancies`; any
-quantity or profile) has at most that relative error. The rule is checked
+quantity or profile, but `vacancies` rather than `displacements` with the
+quick calculation, see above) has at most that relative error. The rule is checked
 after each merged block, once `min_ions` ions (default 320) and 20 blocks
 are in, so that the block covariance is estimated well enough to stop on.
 The decision uses only the blocks merged so far, in order: the run stops at

@@ -1,6 +1,6 @@
 # Known issues
 
-Status as of AMCSET 1.1.2 (2026-12-05). The native engine's first cleanup
+Status as of AMCSET 1.1.2 (2026-12-05); section 4 (electron transport) as of the 1.3 development. The native engine's first cleanup
 (November 2026, before 0.1.0) was behaviour-preserving and only documented
 the problems below; the physics fixes P1-P6 were made afterwards, in 0.1.0
 (`CHANGELOG.md`). Severity:
@@ -10,7 +10,8 @@ the problems below; the physics fixes P1-P6 were made afterwards, in 0.1.0
 - **Low** — minor inaccuracy, limitation, or cosmetic.
 
 Sections 1 and 2 concern the **native** engine (`common/src/ion.cpp`,
-`electron.cpp`, `simulation.cpp`) and the GUI. The **SRIM mode** engine
+`simulation.cpp`; `electron.cpp` until 1.3) and the GUI. Section 6 lists
+what the 1.3.0 review found and left open. The **SRIM mode** engine
 (`common/src/trim/`) is a separate implementation; its deviations from TRIM
 are listed in `docs/VALIDATION.md` §2.1 and summarised in §3 below.
 
@@ -29,10 +30,23 @@ harness output before/after (`docs/TESTING.md`).
 | P3 | 1.3 magic-formula half angle used as the full CM angle | `laboratory_scattering_angle(2Θ/2, ...)` | `CommonTest.laboratory_angle_from_cm_angle` |
 | P4 | 1.4 screening coefficient 0.2817 → 0.02817 (φ(0) = 1) | coefficient and derivative | `CommonTest.screening_functions_are_normalized`, `Scattering.UniversalScreeningFunction` |
 | P5 | magic formula G: the SRIM book prints numerator and denominator exchanged | G = 1/(γ(√(1+A²) − A)) in both engines | `Scattering.MagicFormulaAgreesWithTheScatteringIntegral` |
-| P6 | 1.7 electron model units (931 vs 931494 keV, table index Z vs Z−1, cm² vs m⁻³ mean free path, missing Z/A in the ionization prefactor, non-relativistic speed) | electron.cpp rewritten with Boost.Units: exact relativistic elastic transfer, Bethe collision stopping with n_e = N Z and the Joy-Luo J, Bethe-Heitler bremsstrahlung, relativistic speed | `CommonTest.electron_collision_stopping_matches_estar` |
+| P6 | 1.7 electron model units (931 vs 931494 keV, table index Z vs Z−1, cm² vs m⁻³ mean free path, missing Z/A in the ionization prefactor, non-relativistic speed) | electron.cpp rewritten with Boost.Units: exact relativistic elastic transfer, Bethe collision stopping with n_e = N Z and the Joy-Luo J, Bethe-Heitler bremsstrahlung, relativistic speed (since 1.3 replaced by the electron engine, 1.7) | — (the test went with `electron.cpp`) |
 | — | per-element displacement energies ignored | Ed per element and layer (`Layer::set_displacement_energies`; GUI column wired) | `TrimEngine.PerElementDisplacementEnergyMatters` |
 | — | `tallies.json` always written to `./output` | written next to the histogram files | — |
 | — | number density used N_A with ρ in kg/m³ | N = ρ / mean atom mass | `CommonTest.layer_test` |
+
+The magic-formula fix is P5 (here, in `CHANGELOG.md` 0.1.0 and in the comment at
+`Ion::magic_formula_scattering_angle`, `common/src/ion.cpp`).
+
+Fixed in 1.3.0 (native ion engine, `common/src/ion.cpp`):
+
+- **P7**: the laboratory scattering angle used `atan` instead of `atan2`
+  (`Ion::laboratory_scattering_angle`), so a light ion could never turn back
+  in one collision (the angle exceeds 90° when cos θ_cm < −m₁/m₂); it can now.
+- A random draw of exactly 0 no longer gives NaN (`Ion::impact_parameter`
+  takes at least 1e-300).
+- The native `"srim"` electronic stopping uses the bundled SRIM-2013 tables
+  when no `stopping.table` is given, as SRIM mode does.
 
 Also new: per-element Ed/Eb/Es in the GUI and scenario files, user seeds and
 thread-count-independent results (SRIM mode), and SRIM-table, Bethe-Bloch
@@ -126,7 +140,7 @@ N^(−1/3); its mass/energy/screening arguments are unused, so there is no
 high-energy (long free path) regime. `Ion::impact_parameter` switches
 formulas at reduced energy 10 but still uses that fixed L.
 `Settings::flying_distance_number_` is validated and shown in the GUI but not
-used anywhere, and `Ion::collision_diameter` is unused.
+used anywhere.
 
 ### 1.7 [Fixed, P6] Electron model: unit errors
 
@@ -159,9 +173,13 @@ electrons in iron is of order 1 µm.
 
 After the fix the collision stopping power of electrons in Al is within 2 %
 of ESTAR at 0.1-1 MeV (1.496 vs 1.465 MeV cm²/g at 1 MeV); there is no
-density-effect correction, so it is ~11 % high at 10 MeV. Electron transport as a whole (ranges,
-backscatter) is still unvalidated; `CommonTest.electron_bombardment_runs`
-only checks that a run completes.
+density-effect correction, so it is ~11 % high at 10 MeV. That model's
+transport as a whole (ranges, backscatter) was never validated.
+
+**Since 1.3 the native `Electron` class and `electron.cpp` are gone**: electrons
+run in the electron engine (`electron::ElectronSimulation`,
+docs/ELECTRON_TRANSPORT.md), validated in docs/VALIDATION.md §8. This section
+records the history only.
 
 ### 1.8 [Medium] Electronic stopping constants
 
@@ -182,7 +200,8 @@ been checked against a reference either.
 - `depth_histogram` mixes incident final depths and displacement depths; it
   is only exported to tallies.json.
 - "Sputtered" counts any particle (including the backscattered incident
-  ion/electron) that crosses z < 0. There is no surface binding energy.
+  ion) that crosses z < 0. There is no surface binding energy. (The native
+  engine runs ions only since 1.3.)
 
 ### 1.10 [Low] Closest-approach solver
 
@@ -202,11 +221,9 @@ non-terminating bisection branch was fixed in the November 2026 cleanup.)
   coordinate list (stored twice: `Particle::coordinates_` and the
   `ParticleDataLeaf`) until the `Simulation` is destroyed. Millions of
   bombardments will exhaust memory. See `docs/ROADMAP.md`.
-- **Electron tables are process-global** and loaded once; a later
-  simulation with different table paths silently reuses the first tables.
-  The bundled ones are found from any working directory since 1.0
-  (`data::find_electron_table`; before, only under `./common/assets`, so
-  electron runs failed in an installed program).
+- (Fixed in 1.3: the electron tables were process-global and loaded once,
+  so a later simulation with different table paths reused the first tables.
+  The electron engine caches its tables per path, `electron::PhysicsData::load`.)
 - **Seeding** — `EntropySeeder` falls back to clock XOR thread-id hash when
   `std::random_device::entropy()` is 0 (true on some standard libraries even
   when the device is usable). All bombardments are seeded on one thread in
@@ -229,8 +246,8 @@ non-terminating bisection branch was fixed in the November 2026 cleanup.)
   of every view); form ↔ scenario round trips are untested.
 - Native engine: the ion/electron stop energies and the displacement
   energy default (`native.ion_stop_energy`, `electron_stop_energy`,
-  `displacement_energy`) and the electron parameter tables can only be set
-  in scenario files, not in the GUI.
+  `displacement_energy`), the electron parameter tables and
+  `native.electron_physics` can only be set in scenario files, not in the GUI.
 - The native engine takes the ion's isotope from the mass rounded to a
   mass number (`isotope_mass_number`), so it uses the tabulated isotope
   mass, not the exact mass entered.
@@ -434,3 +451,157 @@ Details, numbers and diagnostics: `docs/VALIDATION.md` and `docs/SRIM_MODE.md` �
   the ions/recoils split of IONIZ and PHONON, the sputtered-atom spectra.
   TRIM.DAT inputs (codes 4–7) are supported; the stopping tables are bundled
   uncompressed.
+
+## 4. Electron transport (1.3)
+
+The electron engine (`common/src/electron/`, docs/ELECTRON_TRANSPORT.md)
+and its validation (docs/VALIDATION.md §8). Open points:
+
+- [Medium] Below a few keV: AMCSET transmits more through thin C, Al, Ni and
+  Ag films than Kanter measured (mean z +2.3), backscatters 0.02-0.07 more from
+  a 500 Å Al film at 2-5 keV, and needs 1.3-1.8 times Young's energy for a given
+  Al2O3 film below 2 keV (docs/VALIDATION.md §8.8). The knock-on cutoff (1 keV)
+  and the continuous slowing of slower electrons set the limit; lower cutoffs
+  fit the thick-target data worse (§8.13).
+- [Low] Light elements at keV energies: Geant4 backscatters 9-23 % more from
+  C at 5-300 keV (with its production cut fixed, rerun 2026-12-06), while the
+  measurements (Joy's clean sets, Martin et al.'s Be and Si) agree with AMCSET
+  within their errors (§8.2, §8.11, §8.14). For Ag and Au at 5 keV AMCSET
+  backscatters about 11 % more than Geant4; for Au the measured 0.455 ± 0.021
+  lies between them (0.472 and 0.424).
+- [Low] Lockwood's data: depth-dose profiles rms z 2.9 against the stated
+  1.2-2.2 % (Fe 1 MeV +7.9 % in the total; the two Ta methods differ by up to
+  about 20 %); behind the gold of Be/Au/Be the measured dose is 0.82 of the
+  report's own TIGER calculation and AMCSET 0.96 of it (§8.10).
+- [Low] The validation runs of §8.2-§8.13 were made with photons leaving (they
+  predate the photon transport); photons matter for MeV backscatter of heavy
+  targets (up to 0.7 % absolute, §8.5) and for depth-dose tails; to be
+  repeated with photons followed.
+- [Low] Elastic scattering: free atoms in a static field with exchange; no
+  correlation-polarization or absorption (below about 1 keV), no solid-state
+  potential; above 1 MeV the partial waves are carried by a correction of the
+  Born model at equal momentum transfer (within 1.1 % of direct partial waves
+  for Au at 2.94 MeV, docs/ELECTRON_TRANSPORT.md §2.1).
+- [Low] Compounds are not validated; their mean excitation energy follows
+  Bragg's rule and their density effect the general formula of Sternheimer
+  and Peierls.
+- [Low] Speed: every elastic collision is simulated (about 1e5 per 1 MeV
+  electron in U; 2000 such electrons take about 36 s on 4 threads).
+
+- [Medium] Electrons and positrons in a crystal lattice (`physics.transport:
+  crystal`): classical trajectories, fair from about 1 MeV (few bound states
+  below); the energy loss does not depend on where a channeled particle runs;
+  no channeling radiation; not yet compared with measured channeling of
+  electrons or positrons (docs/VALIDATION.md §8.16). About 20 times slower in
+  crystal layers.
+- [Low] Electron diffraction (`amcset diffraction`, the GUI view): no
+  Kikuchi lines or diffuse background in transmission patterns; heavy atoms'
+  (Au) scattering factors up to 8 % high below g = 0.3 1/A (the photon data's
+  form factors); the absorptive potential is first Born and thermal diffuse
+  only (about 4 % stronger than abTEM's frozen phonons for Si,
+  docs/VALIDATION.md §8.17).
+- [Low] Kikuchi and channeling patterns (`amcset kikuchi`, the GUI's
+  Diffraction view; docs/ELECTRON_THEORY.md §13): the Bloch waves' column is
+  the path along the beam (no tilted-surface boundary condition), energy loss
+  along the coherent path is ignored within an energy bin, and how the Monte
+  Carlo's path lengths combine with the Bloch waves' absorption is a choice
+  that the comparison with EMsoft supports, not settled physics. The patterns
+  are computed beside the transport: the Monte Carlo itself does not channel
+  at keV energies. A master pattern takes minutes (every direction solves a
+  non-Hermitian matrix of up to 80 beams).
+
+## 5. Photon and positron transport (1.3)
+
+The photon and positron transport (`common/src/photon/`, the coupled history in
+`common/src/electron/electron_simulation.cpp`; docs/PHOTON_TRANSPORT.md). Open points:
+
+- [Medium] Validated so far against XCOM (cross sections), exp(-mu t) (narrow
+  beams), Krause's fluorescence yields and Geant4 (tools/validation/photon_cases.py,
+  geant4_photons.py); measured broad-beam transmission, buildup factors, albedos
+  and thick-target bremsstrahlung spectra (Faddegon et al. 1990, 1991) are still
+  to be compared.
+- [Low] No electron-impact ionisation: electron beams make no characteristic
+  X-rays of their own (only photons do, through photoabsorption).
+- [Low] The impulse approximation uses hydrogen-like profiles scaled to the J(0)
+  of seven shell groups (EGSnrc's `incoh.data`); the grouped M, N and outer
+  shells leave no vacancy that relaxes.
+- [Low] Pair production below 2 MeV shares the energy uniformly; triplet
+  production makes no third electron; no photonuclear absorption.
+- [Low] The partial-wave DCS of light atoms at 1 MeV and large angles, a small
+  remainder of a long series, deviates from McKinley-Feshbach by 2-5 % with
+  opposite signs for electrons and positrons (H, 60-120 deg).
+
+## 6. Found in the 1.3.0 review, not yet fixed
+
+Crystals (not TRIM; `common/src/crystal/`):
+
+- [Medium] Low-angle boundaries in registry use the rotations of the Bravais
+  lattice (`lattice_rotations`, `grain_summary.cpp`), not of the structure: in
+  diamond, zinc blende, hcp and wurtzite the lattice points continue across such
+  a boundary but the atoms of the basis need not.
+- [Medium] Neper's `euler-roe` orientations are read like `euler-kocks`
+  (`grain_io.cpp`); Neper's definition of Roe angles still has to be checked.
+- [Low] `lattice_rotations` returns only the identity for cells that are
+  neither orthogonal nor hexagonal (`grain_map.cpp`): no symmetry is used in
+  their misorientations.
+- [Low] CIF symmetry images are merged within an absolute 0.01 Å
+  (`cell_io.cpp`, `merge_distance_A`): coordinates given to three decimals in
+  a large cell can leave two atoms where there is one.
+- [Low] The YSTEP of an EBSD `.ang` file is ignored (only XSTEP is read,
+  `grain_io.cpp`): maps with unequal steps are read with the wrong y scale.
+- [Low] The distance to the nearest boundary (`GrainMap::at`) is a lower bound
+  in grains made of several seeds.
+
+GPU backends (`common/src/compute/`, `TrimSimulation::run`):
+
+- [Low] Blocks the device gives back (too few recoil slots, a full exit list)
+  are rerun one at a time on the device thread when the device keeps the
+  tallies (`trim_engine.cpp`), which is slow when many come back.
+- [Low] Buffers are sized from `compute.memory_mib` without asking the device
+  for its largest allocation, so a large setting can fail to allocate.
+- [Low] Error paths of the OpenCL and HIP backends can leak or release twice
+  device resources (`opencl.cpp`, `hip.cpp`).
+
+Native ion engine:
+
+- [Medium] With cascades a recoil's energy is counted twice in the nuclear
+  and total loss histograms (`common/src/ion.cpp`).
+- [Low] The CLI keeps every collision point of a native run in memory (memory
+  grows with the ions).
+- [Low] Errors in setting up a native run reach the GUI with an empty message.
+- [Low] A native run deletes `collisions.csv` in its output folder
+  (`simulation.cpp`, a clean-up of older versions' file), also one the user
+  put there.
+
+SRIM mode (not TRIM's behaviour):
+
+- [Low] The automatic target depth's test runs and the variance-reduction
+  pilot see only the first particles of the source when `source.repeat` > 1,
+  and cannot be cancelled in the middle of a test run.
+- [Low] With variance-reduction splitting, TRIM's text tables round the
+  weighted counts (the single-precision emulation works on whole counts).
+- [Low] A TRIM.DAT ion source in a polycrystal fills no per-grain table
+  (`grains`).
+
+Output:
+
+- [Low] Titles that are not UTF-8 (a TRIM.IN in an ANSI code page) go into
+  JSON and Parquet unconverted.
+- [Low] On Windows, paths with characters outside the ANSI code page fail.
+- [Low] CSV comment lines do not split a title that contains line breaks, so
+  the following lines are not comments.
+
+Physics:
+
+- [Low] Positron elastic scattering above 1 MeV and with `elastic: born` uses
+  the electrons' Mott-to-Rutherford ratio.
+- [Low] PIXE cross sections below ζθ = 0.25 are evaluated at 0.25, the
+  start of the GOS table (`common/src/physics/inner_shell.cpp`).
+
+Validation tools (`tools/trim_compare/`):
+
+- [Low] `analyze.py` uses the pooled, equal-variance t statistic; Welch's
+  would move about ten unit z values across 3.
+- [Low] Run caches are keyed by folder, not by the scenario, so a changed
+  scenario in the same folder reuses old runs.
+- [Low] `analyze.py` does not check that the runs finished.

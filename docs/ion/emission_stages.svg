@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 400" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13">
+  <title>physics.particles = "all": the ions first, then the electrons they made</title>
+  <defs>
+  <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker>
+  <marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/></marker>
+  <marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/></marker>
+  <marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#16a34a"/></marker>
+  <marker id="y" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#d97706"/></marker>
+  <marker id="p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9333ea"/></marker>
+  <marker id="t" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0d9488"/></marker>
+  </defs>
+  <rect width="980" height="400" fill="#ffffff"/>
+  <text x="490.0" y="24.0" font-size="16" fill="#0f172a" text-anchor="middle" font-weight="600">physics.particles = "all": the ions first, then the electrons they made</text>
+  <text x="490.0" y="43.0" font-size="12" fill="#334155" text-anchor="middle">stage 1 is TRIM's transport, unchanged bit for bit; stage 2 follows every delta electron with the electron-photon transport</text>
+  <rect x="40.0" y="80.0" width="260.0" height="120.0" rx="6" fill="#fee2e2" stroke="#475569" stroke-width="1.0"/>
+  <text x="170.0" y="121.5" font-size="12" fill="#0f172a" text-anchor="middle" font-weight="600">Stage 1: ions and atoms (trim2013)</text>
+  <text x="170.0" y="136.5" font-size="12" fill="#334155" text-anchor="middle">TRIM's ion loop and cascades</text>
+  <text x="170.0" y="151.5" font-size="12" fill="#334155" text-anchor="middle">after each flight: emission_flight</text>
+  <text x="170.0" y="166.5" font-size="12" fill="#334155" text-anchor="middle">(own random stream; reads only)</text>
+  <rect x="360.0" y="80.0" width="260.0" height="120.0" rx="6" fill="#fef9c3" stroke="#475569" stroke-width="1.0"/>
+  <text x="490.0" y="121.5" font-size="12" fill="#0f172a" text-anchor="middle" font-weight="600">Sources</text>
+  <text x="490.0" y="136.5" font-size="12" fill="#334155" text-anchor="middle">delta electrons: position,</text>
+  <text x="490.0" y="151.5" font-size="12" fill="#334155" text-anchor="middle">energy, direction, ion number</text>
+  <text x="490.0" y="166.5" font-size="12" fill="#334155" text-anchor="middle">(at most emission.max_sources)</text>
+  <rect x="680.0" y="80.0" width="260.0" height="120.0" rx="6" fill="#ccfbf1" stroke="#475569" stroke-width="1.0"/>
+  <text x="810.0" y="121.5" font-size="12" fill="#0f172a" text-anchor="middle" font-weight="600">Stage 2: electron-photon transport</text>
+  <text x="810.0" y="136.5" font-size="12" fill="#334155" text-anchor="middle">one history per delta electron</text>
+  <text x="810.0" y="151.5" font-size="12" fill="#334155" text-anchor="middle">knock-ons, bremsstrahlung, X-rays,</text>
+  <text x="810.0" y="166.5" font-size="12" fill="#334155" text-anchor="middle">Auger electrons, positrons ...</text>
+  <line x1="300.0" y1="140.0" x2="358.0" y2="140.0" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+  <line x1="620.0" y1="140.0" x2="678.0" y2="140.0" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+  <rect x="40.0" y="250.0" width="260.0" height="100.0" rx="6" fill="#f1f5f9" stroke="#475569" stroke-width="1.0"/>
+  <text x="170.0" y="289.0" font-size="12" fill="#0f172a" text-anchor="middle" font-weight="600">TRIM's results</text>
+  <text x="170.0" y="304.0" font-size="12" fill="#334155" text-anchor="middle">ranges, damage, ionization ...</text>
+  <text x="170.0" y="319.0" font-size="12" fill="#334155" text-anchor="middle">identical with emission off</text>
+  <rect x="360.0" y="250.0" width="260.0" height="100.0" rx="6" fill="#f1f5f9" stroke="#475569" stroke-width="1.0"/>
+  <text x="490.0" y="289.0" font-size="12" fill="#0f172a" text-anchor="middle" font-weight="600">Emission tallies</text>
+  <text x="490.0" y="304.0" font-size="12" fill="#334155" text-anchor="middle">delta_electrons, delta_spectrum,</text>
+  <text x="490.0" y="319.0" font-size="12" fill="#334155" text-anchor="middle">electron_yield_*</text>
+  <rect x="680.0" y="250.0" width="260.0" height="100.0" rx="6" fill="#f1f5f9" stroke="#475569" stroke-width="1.0"/>
+  <text x="810.0" y="289.0" font-size="12" fill="#0f172a" text-anchor="middle" font-weight="600">emission_* tables, paths</text>
+  <text x="810.0" y="304.0" font-size="12" fill="#334155" text-anchor="middle">where the energy ends up, electrons</text>
+  <text x="810.0" y="319.0" font-size="12" fill="#334155" text-anchor="middle">and photons leaving, per ion</text>
+  <line x1="170.0" y1="200.0" x2="170.0" y2="248.0" stroke="#475569" stroke-width="1.4" marker-end="url(#a)"/>
+  <line x1="490.0" y1="200.0" x2="490.0" y2="248.0" stroke="#475569" stroke-width="1.4" marker-end="url(#a)"/>
+  <line x1="810.0" y1="200.0" x2="810.0" y2="248.0" stroke="#475569" stroke-width="1.4" marker-end="url(#a)"/>
+  <text x="490.0" y="385.0" font-size="11" fill="#334155" text-anchor="middle">The ion's electronic loss already contains the delta electrons' energy: TRIM's ionization table keeps it at the ion; emission_depth_dose shows where it really goes.</text>
+</svg>

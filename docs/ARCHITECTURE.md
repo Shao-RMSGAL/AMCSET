@@ -65,8 +65,11 @@ GUI forms ──gui::Scenario::modify────┘          │
   keys and names the offending key in every error. `to_json` writes the
   canonical form; `apply_override("a.b.0.c=value")` edits the JSON tree and
   re-parses, so every key is overridable without extra code.
-- `make_engine` validates and builds a `trim::TrimSimulation` (SRIM mode) or
-  converts to the native `Simulation::Settings` + `Volume`.
+- `make_engine` validates and builds a `trim::TrimSimulation` (SRIM mode),
+  an `electron::ElectronSimulation` (native, `native.electron`) or
+  converts to the native `Simulation::Settings` + `Volume`. `validate`
+  makes the same checks without building an engine (the GUI runs it on
+  every edit).
 - TRIM.IN parsing (`trim_in.cpp`) produces a `TrimConfig` plus
   `TrimInExtras` (fields without a `TrimConfig` equivalent: cascade code,
   plot type, disk-file flags, …) so that a TRIM.IN can be written back;
@@ -180,16 +183,18 @@ GUI's plots, tables and statistics. Columns carry a `Dimension` and a unit
 files reproduce TRIM's layout (and, by default, its single-precision table
 sums).
 
-## 4. Native engine (`common::Simulation`)
+## 4. Native engine (`common::Simulation`) and electron transport
 
-The original AMCSET code, kept for electron transport and as a second
-engine; not validated (`docs/KNOWN_ISSUES.md` §1).
+The original AMCSET code, kept as a second ion engine; not validated
+(`docs/KNOWN_ISSUES.md` §1). Electrons (`native.electron: true`) run in their
+own engine, `electron::ElectronSimulation` (§4.1); the native `Simulation`
+refuses them.
 
 ```
 make_engine (native) → Simulation::Settings (3 constructor overloads) + Volume (Layers)
 Simulation::run()
   boost::asio::thread_pool(threads); one task per Bombardment
-    Bombardment::run_bombardment(): Ion/Electron::fire()  (recursive recoils)
+    Bombardment::run_bombardment(): Ion::fire()  (recursive recoils)
       records into the Bombardment's Tallies and collision points
     merge Tallies (mutex), queue trajectories (mutex)
   write histogram CSVs + tallies.json to the output directory ("output" by default)
@@ -205,15 +210,58 @@ Simulation::run()
 - The GUI shows native results through `gui/src/run/datasets.cpp`
   (`native_dataset` from `snapshot_tallies()`).
 
+### 4.1 Electron transport (`electron::ElectronSimulation`)
+
+Physics and algorithm: `docs/ELECTRON_TRANSPORT.md` (reference) and
+`docs/ELECTRON_THEORY.md` (explained).
+
+```
+make_engine (native, electron) → make_electron_engine: ElectronConfig (layers, beam, physics options)
+ElectronSimulation(config)
+  PhysicsData::load (Mott, screening, density-effect, Seltzer-Berger tables; cached)
+  one MaterialTables per layer (built in parallel): ElasticTable per element (partial-wave
+    table ElasticDcsTable up to 1 MeV, Born x C(q) above), BremsstrahlungTable per element,
+    CollisionStopping, node values on a 257-point energy grid
+ElectronSimulation::run()
+  std::threads take blocks of 16 histories; history h draws from trim::make_stream(seed, h, 0)
+  Transport::follow: null-collision steps, soft losses, elastic / Moller / bremsstrahlung,
+    knock-ons on a stack; per-history moments into the block's ElectronTallies
+  blocks merged in block order → results independent of the thread count
+  output::Dataset (scalars + depth_dose, spectra) → output::write_dataset
+```
+
+- Quantities: Boost.Units in the tables and the transport; output tallies
+  are plain numbers in named units.
+- The CLI prints `summary_lines()`; the GUI sees `snapshot_tallies()` (primary
+  stop depths and the deposited energy as the native histograms) and the paths
+  of the first `output.trajectories` histories.
+- `partial_waves.cpp` (Dirac phase shifts) is used offline by `amcset
+  electron-dcs --table` and by tests; the transport reads its table.
+- Photons and positrons (docs/PHOTON_TRANSPORT.md): the same engine. With
+  photons (`ElectronConfig::photons()`: a photon source or
+  `photon.transport`, the default) it loads `photon::PhotonData` (EPICS2025,
+  Compton profiles; cached) and builds one `photon::PhotonMaterial` per layer
+  (per-element `ElementTables`: impulse-approximation totals, form-factor
+  cumulatives); with positrons (a positron source, or photons above 2 m c^2)
+  a second `MaterialTables` per layer with `Lepton::positron` (Bhabha,
+  positron stopping and bremsstrahlung, annihilation, the positron
+  partial-wave table). `Transport::run` follows the source particle and every
+  secondary (electron, positron, photon) from one stack; photons fly by
+  optical depth (`follow_photon`), charged particles by null-collision steps
+  (`follow_charged`). Photon transport off reproduces the electron-only
+  results bit for bit.
+
 ## 5. GUI (`gui/src/`)
 
 ```
 MainWindow
- ├─ Scenario          RunConfig + QUndoStack; modify() = validated undoable edit; load/save/import/export
- ├─ setup panels      IonPanel, TargetPanel (+LayerTableModel, ElementTableModel), CalculationPanel,
- │                    OutputPanel, OutputSpecDialog — widgets bound through FormBinder
+ ├─ Scenario          RunConfig + QUndoStack; modify() = undoable edit checked by config::validate;
+ │                    load/save/import/export; EngineChoice: SRIM mode, native ions, electrons
+ ├─ setup panels      IonPanel, TargetPanel (+LayerTableModel, ElementTableModel), CalculationPanel
+ │                    (+ElectronBox), OutputPanel, OutputSpecDialog — widgets bound through FormBinder
  ├─ RunController     start/extend/pause/stop; owns the engine and a std::thread
- │    (auto depth: trim::size_target first on that thread → target_sized → engine)
+ │    (auto depth: config::size_target first on that thread → target_sized → engine;
+ │     electrons: make_engine on that thread first (preparing) → engine)
  │    QTimer (100 ms, GUI thread): completed_count → progress; try_pop_trajectory → TrackStore
  │    (≤ 30 ms per tick); every 400 ms a tally snapshot → make_dataset → dataset_changed;
  │    transmitted_so_far → ions_escaped (MainWindow: log, non-modal retry question)
@@ -232,10 +280,20 @@ MainWindow
 - `results.json` files reopen as a `Dataset` (`read_results_json`), so every
   view works on saved results too.
 - Automatic target depth: `RunController::start` validates, then runs
-  `trim::size_target` on the worker thread (`sizing()`; `stop()` sets its
+  `config::size_target` on the worker thread (ions: `trim::size_target`;
+  electrons, positrons, photons: test runs of the electron-photon transport;
+  both through the search `trim::size_last_layer`) (`sizing()`; `stop()` sets its
   cancel flag); the GUI-thread poll joins it, emits `target_sized` (the
   MainWindow applies the sized thickness to the scenario as an undoable
   edit) and builds the engine on the sized configuration.
+- Electron transport: `RunController::start` runs `config::validate` on the
+  GUI thread (errors come back at once), then builds the
+  `ElectronSimulation` on the worker thread (it reads the cross-section
+  tables: `preparing()`; `stop()` drops the engine when it is built); the
+  poll launches it. Live results are `ElectronSimulation::dataset()` (a
+  snapshot of the merged blocks), and the end adds `summary_lines()` to the
+  log. `Scenario`, `EngineChoice`, `RunController`, `TrackStore` and the
+  datasets are the library `amcset-gui-core`, tested by `gui-test`.
 - Plausibility warnings (`TrimConfig::plausibility_warnings`) are evaluated
   300 ms after the last scenario change (they compute stopping powers) and
   shown in the status bar and, once each, in the Messages tab.
@@ -250,8 +308,10 @@ MainWindow
 tree (compiled in as `AMCSET_SOURCE_DATA_DIR`). `SrimStoppingDatabase::load`
 caches each file for the process (keyed by canonical path, size and mtime);
 reading and indexing the 42 MB bundled file takes about 0.05 s, and each
-table is parsed when first used (§3). The native engine's
-electron tables (`common/assets/*.csv`, installed as `share/amcset/electrons/`)
+table is parsed when first used (§3). The electron transport's
+tables (`common/assets/`: the two CSV coefficient tables,
+`electron_density_effect.csv`, `seltzer_berger_brems.data`,
+`electron_elastic_dcs.data`; installed as `share/amcset/electrons/`)
 are found like the stopping tables (`data::find_electron_table`); a table
 path given in a scenario is relative to the working directory.
 

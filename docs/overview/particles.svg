@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 560" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13">
+  <title>AMCSET's transports and the particles each follows</title>
+  <defs>
+  <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker>
+  <marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/></marker>
+  <marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/></marker>
+  <marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#16a34a"/></marker>
+  <marker id="y" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#d97706"/></marker>
+  <marker id="p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9333ea"/></marker>
+  <marker id="t" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0d9488"/></marker>
+  </defs>
+  <rect width="980" height="560" fill="#ffffff"/>
+  <text x="490.0" y="24.0" font-size="16" fill="#0f172a" text-anchor="middle" font-weight="600">AMCSET's transports and the particles each follows</text>
+  <text x="490.0" y="43.0" font-size="12" fill="#334155" text-anchor="middle">arrows: a particle made by one and followed by another; the key that switches it on in brackets</text>
+  <rect x="30.0" y="70.0" width="400.0" height="420.0" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="1.0"/>
+  <text x="230.0" y="94.0" font-size="14" fill="#dc2626" text-anchor="middle" font-weight="600">SRIM mode (TRIM's algorithm)</text>
+  <rect x="60.0" y="110.0" width="340.0" height="60.0" rx="6" fill="#ffffff" stroke="#475569" stroke-width="1.0"/>
+  <text x="230.0" y="136.5" font-size="12" fill="#0f172a" text-anchor="middle" font-weight="600">Ions</text>
+  <text x="230.0" y="151.5" font-size="12" fill="#334155" text-anchor="middle">free flights, ZBL collisions, electronic stopping</text>
+  <rect x="60.0" y="200.0" width="340.0" height="60.0" rx="6" fill="#ffffff" stroke="#475569" stroke-width="1.0"/>
+  <text x="230.0" y="226.5" font-size="12" fill="#0f172a" text-anchor="middle" font-weight="600">Recoil atoms (collision cascades)</text>
+  <text x="230.0" y="241.5" font-size="12" fill="#334155" text-anchor="middle">vacancies, interstitials, replacements, sputtering</text>
+  <line x1="230.0" y1="170.0" x2="230.0" y2="198.0" stroke="#475569" stroke-width="1.2" marker-end="url(#a)"/>
+  <rect x="60.0" y="290.0" width="340.0" height="70.0" rx="6" fill="#ffffff" stroke="#475569" stroke-width="1.0"/>
+  <text x="230.0" y="314.0" font-size="12" fill="#0f172a" text-anchor="middle" font-weight="600">Ion emission (not TRIM)</text>
+  <text x="230.0" y="329.0" font-size="12" fill="#334155" text-anchor="middle">delta electrons (T &gt; 1 keV), electron yield</text>
+  <text x="230.0" y="344.0" font-size="12" fill="#334155" text-anchor="middle">[physics.particles: all]</text>
+  <line x1="230.0" y1="260.0" x2="230.0" y2="288.0" stroke="#475569" stroke-width="1.2" marker-end="url(#a)"/>
+  <text x="240.0" y="280.0" font-size="11" fill="#334155" text-anchor="start">flights of ions and recoils</text>
+  <rect x="60.0" y="390.0" width="340.0" height="70.0" rx="6" fill="#ffffff" stroke="#475569" stroke-width="1.0"/>
+  <text x="230.0" y="414.0" font-size="12" fill="#0f172a" text-anchor="middle" font-weight="600">Crystal transport (not TRIM)</text>
+  <text x="230.0" y="429.0" font-size="12" fill="#334155" text-anchor="middle">lattice sites, channeling</text>
+  <text x="230.0" y="444.0" font-size="12" fill="#334155" text-anchor="middle">[physics.transport: crystal]</text>
+  <rect x="530.0" y="70.0" width="420.0" height="420.0" rx="10" fill="#f0fdfa" stroke="#0d9488" stroke-width="1.0"/>
+  <text x="740.0" y="94.0" font-size="14" fill="#0d9488" text-anchor="middle" font-weight="600">Electron-photon transport</text>
+  <rect x="560.0" y="110.0" width="160.0" height="70.0" rx="6" fill="#ffffff" stroke="#475569" stroke-width="1.0"/>
+  <text x="640.0" y="134.0" font-size="12" fill="#0f172a" text-anchor="middle" font-weight="600">Electrons</text>
+  <text x="640.0" y="149.0" font-size="12" fill="#334155" text-anchor="middle">elastic (partial waves),</text>
+  <text x="640.0" y="164.0" font-size="12" fill="#334155" text-anchor="middle">Møller, brems</text>
+  <rect x="760.0" y="110.0" width="160.0" height="70.0" rx="6" fill="#ffffff" stroke="#475569" stroke-width="1.0"/>
+  <text x="840.0" y="134.0" font-size="12" fill="#0f172a" text-anchor="middle" font-weight="600">Positrons</text>
+  <text x="840.0" y="149.0" font-size="12" fill="#334155" text-anchor="middle">Bhabha, annihilation</text>
+  <text x="840.0" y="164.0" font-size="12" fill="#334155" text-anchor="middle">in flight and at rest</text>
+  <rect x="660.0" y="240.0" width="160.0" height="70.0" rx="6" fill="#ffffff" stroke="#475569" stroke-width="1.0"/>
+  <text x="740.0" y="264.0" font-size="12" fill="#0f172a" text-anchor="middle" font-weight="600">Photons</text>
+  <text x="740.0" y="279.0" font-size="12" fill="#334155" text-anchor="middle">photoelectric, Compton,</text>
+  <text x="740.0" y="294.0" font-size="12" fill="#334155" text-anchor="middle">Rayleigh, pair</text>
+  <rect x="560.0" y="370.0" width="360.0" height="70.0" rx="6" fill="#ffffff" stroke="#475569" stroke-width="1.0"/>
+  <text x="740.0" y="394.0" font-size="12" fill="#0f172a" text-anchor="middle" font-weight="600">Atoms displaced by electrons</text>
+  <text x="740.0" y="409.0" font-size="12" fill="#334155" text-anchor="middle">NRT, damage energy [atom_recoils];</text>
+  <text x="740.0" y="424.0" font-size="12" fill="#334155" text-anchor="middle">their cascades in SRIM mode [recoil_cascades]</text>
+  <line x1="660.0" y1="180.0" x2="720.0" y2="238.0" stroke="#d97706" stroke-width="1.6" marker-end="url(#y)"/>
+  <text x="728.0" y="204.0" font-size="11" fill="#d97706" text-anchor="start">bremsstrahlung</text>
+  <line x1="700.0" y1="240.0" x2="640.0" y2="182.0" stroke="#0d9488" stroke-width="1.6" marker-end="url(#t)"/>
+  <text x="652.0" y="330.0" font-size="11" fill="#0d9488" text-anchor="start">photo-, Compton, Auger e⁻ (to electrons)</text>
+  <line x1="780.0" y1="240.0" x2="830.0" y2="182.0" stroke="#9333ea" stroke-width="1.6" marker-end="url(#p)"/>
+  <text x="822.0" y="228.0" font-size="11" fill="#9333ea" text-anchor="start">pairs</text>
+  <line x1="860.0" y1="180.0" x2="800.0" y2="238.0" stroke="#d97706" stroke-width="1.6" marker-end="url(#y)"/>
+  <text x="870.0" y="210.0" font-size="11" fill="#d97706" text-anchor="start">annihilation γ</text>
+  <line x1="640.0" y1="180.0" x2="640.0" y2="368.0" stroke="#2563eb" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#b)"/>
+  <path d="M 400 325 C 470 325 480 150 558 145" fill="none" stroke="#0d9488" stroke-width="2.0" marker-end="url(#t)"/>
+  <text x="470.0" y="230.0" font-size="11" fill="#0d9488" text-anchor="middle">delta electrons</text>
+  <path d="M 560 420 C 470 420 470 230 402 230" fill="none" stroke="#2563eb" stroke-width="2.0" stroke-dasharray="5 4" marker-end="url(#b)"/>
+  <text x="470.0" y="446.0" font-size="11" fill="#2563eb" text-anchor="middle">displaced atoms → cascades</text>
+  <text x="490.0" y="528.0" font-size="11" fill="#334155" text-anchor="middle">The native ion engine (AMCSET's original, not validated) is separate and not shown.</text>
+</svg>

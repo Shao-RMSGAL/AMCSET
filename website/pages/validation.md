@@ -22,6 +22,12 @@ The numbers below are summarised from the [validation document](/docs/VALIDATION
 
 {{include docs/validation/04-ranges.md#ranges-figure}}
 
+## Electrons, positrons and photons
+
+{{include docs/VALIDATION.md#electrons}}
+
+![Two scatter plots: measured electron backscatter coefficients and ranges against AMCSET's, close to the diagonal](/docs/electron/validation_summary.svg "Electron backscatter and ranges against measurements.")
+
 ## Limitations
 
 <div class="amc-note" markdown="1">

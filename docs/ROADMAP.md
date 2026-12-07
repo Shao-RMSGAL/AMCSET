@@ -105,6 +105,18 @@ tests, docs). Updated 2026-11-25.
    Olsson used by recent W MD; arc-dpa constants for more elements and for
    alloys; the refined transport.
 
+5. **Diffraction in the transport (keV electrons).** Done in 1.3: absorption
+   in the Bloch waves; Kikuchi (EBSD) and channeling patterns and the
+   channeling contrast of grains from the Monte Carlo's records and Bloch
+   waves (docs/ELECTRON_THEORY.md §13; checked against EMsoft and abTEM). Next:
+   the tilted surface as the Bloch waves' boundary; Kikuchi patterns against
+   measured ones (an EBSD pattern with a known orientation and geometry, e.g.
+   kikuchipy's Ni and Si data sets); symmetry to speed up master patterns
+   (the crystal's point group, 1/48 of the sphere for cubic crystals);
+   backscatter tallies of the Monte Carlo itself that depend on orientation;
+   a comparison with measured channeling of MeV electrons and positrons for
+   the lattice transport.
+
 ## P3 — Code design (behaviour-preserving refactors)
 
 1. **Split `trim_engine.cpp`** (2670 lines) into model construction,

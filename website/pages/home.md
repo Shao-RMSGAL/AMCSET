@@ -3,7 +3,7 @@
      The name's expansion is from the lab's earlier AMCSET page; the credit
      as given by the maintainers. -->
 
-**AMCSET** (Aggie Monte Carlo Simulation for Electron and Ion Transport) simulates ions moving through layered materials and the radiation damage they cause: ranges, vacancies, replacements, interstitials, displacements per atom, energy deposition, backscattering, transmission and sputtering. It has a desktop program and a command-line program, for Windows and Linux, and is free software (GPL-3.0-or-later) developed at Texas A&M University.
+**AMCSET** (Aggie Monte Carlo Simulation for Electron and Ion Transport) simulates ions, electrons, positrons and photons moving through layered materials and the radiation damage they cause: ranges, vacancies, replacements, interstitials, displacements per atom, energy deposition, backscattering, transmission and sputtering. It has a desktop program and a command-line program, for Windows and Linux, and is free software (GPL-3.0-or-later) developed at Texas A&M University.
 
 [Download AMCSET {{version}}](download.md){: .amc-button}
 
@@ -27,8 +27,10 @@ AMCSET builds on an original QuickBasic program by Dr. Lin Shao that simulated i
 - **SRIM mode** reproduces SRIM-2013's TRIM statistically: {{include docs/VALIDATION.md#trim-headline}} ([validation](validation.md)).
 - **Uses every processor core**, and optionally a GPU for large runs.
 - **Reads TRIM.IN** and writes TRIM's output files, as well as CSV, JSON and Parquet.
+- **Electrons, positrons and photons** in one coupled transport, validated against measurements and Geant4; ions can make electrons too ([features](features.md)).
 - **Crystals and polycrystals**, in which ions channel (beyond TRIM).
-- **Live plots, tables and 3D particle paths** while a calculation runs.
+- **Live plots, tables and 3D particle paths** while a calculation runs, with every kind of particle named and shown or hidden.
+- **The physics explained** with diagrams, for readers new to it ([how it works](/docs/PHYSICS_OVERVIEW.md)).
 
 <div class="amc-grid" markdown="1">
 ![AMCSET window with helium ion paths through a three-layer target, shown from the side, along the beam and in 3D](../media/amcset-gui-paths-layers.png "300 keV helium into SiO2 on silicon on iron.")

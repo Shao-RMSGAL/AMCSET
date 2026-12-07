@@ -91,8 +91,8 @@ separate, optional change.
 | Format | Read | Notes |
 |---|---|---|
 | CIF | cell, space-group symmetry operations (`_symmetry_equiv_pos_as_xyz` / `_space_group_symop_operation_xyz`), atom sites with occupancies | the symmetry operations expand the asymmetric unit; duplicate sites merged within a tolerance; Hall/Hermann-Mauguin symbols alone (no operations) not supported at first |
-| VASP POSCAR/CONTCAR | lattice and scale, species line (VASP 5), Direct/Cartesian | VASP 4 files (no species line) need the elements given |
-| LAMMPS data | triclinic box (xy xz yz), Masses, Atoms (atomic/charge/full styles) | atom types mapped to elements by mass or by a given map; used as the unit cell (it may be a supercell) |
+| VASP POSCAR/CONTCAR | lattice and scale (one factor; negative = the cell's volume), species line (VASP 5), Direct/Cartesian | VASP 4 files (no species line) need the elements given; three scale factors (one per axis) are refused with a message |
+| LAMMPS data | triclinic box (xy xz yz), Masses, Atoms (atomic, charge, full, molecular, bond and angle styles) | atom types mapped to elements by mass or by a given map; used as the unit cell (it may be a supercell) |
 | Extended XYZ | `Lattice="..."`, `Properties=species:S:1:pos:R:3` | ASE/OVITO convention |
 
 Writers for the same formats (except CIF symmetry) make round trips
@@ -489,7 +489,7 @@ comparison with measurements is next.
   boundary only the sites of the mover's grain exist; a boundary slab of
   `boundary_width` takes random partners; sites are told apart by lattice
   (`SiteKey`), which also separates the sites of two crystal layers.
-- Tests `CrystalGrains` (7), `TrimCrystal.PolycrystalGrains`,
+- Tests `CrystalGrains` (11), `TrimCrystal.PolycrystalGrains`,
   `RunConfig.PolycrystalKeys`; `tools/crystal/polycrystal_checks.py`.
 
 **Built on 2026-11-27** (the groundwork and the registry):

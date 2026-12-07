@@ -58,6 +58,11 @@
   <releases>
     <release version="@PROJECT_VERSION@" date="@AMCSET_RELEASE_DATE@">
       <description>
+        <p>Electron, positron and photon transport from 10 eV to 1 GeV in one coupled engine, validated against measurements and Geant4; electrons and photons made by ions in SRIM mode (delta electrons, PIXE X-rays from ECPSSR inner-shell ionization with EADL relaxation, ion bremsstrahlung, the electron emission yield) while TRIM's results stay the same; channeling of electrons and positrons, Bragg diffraction of photons, electron diffraction, Kikuchi (EBSD) and channeling patterns; every particle type named in the path views; more tallies and plots in every mode.</p>
+      </description>
+    </release>
+    <release version="1.1.2" date="2026-12-05">
+      <description>
         <p>A new validation against TRIM-2013 (1745 TRIM runs of 174 inputs: 2530 of 2549 means within three standard errors) and eleven fixes that bring SRIM mode closer to TRIM.exe; a layer's composition in weight or atomic percent; the per-particle lists (ion end points, backscattered, transmitted and sputtered atoms) are off by default unless a TRIM.IN asks for them; fixes: MD events hand an atom over on the energy it moves with, cascade random streams no longer overlap other ions' streams.</p>
       </description>
     </release>

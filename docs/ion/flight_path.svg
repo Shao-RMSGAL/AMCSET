@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 400" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13">
+  <title>How TRIM moves an ion: free flights and one collision partner per flight (schematic)</title>
+  <defs>
+  <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker>
+  <marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/></marker>
+  <marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/></marker>
+  <marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#16a34a"/></marker>
+  <marker id="y" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#d97706"/></marker>
+  <marker id="p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9333ea"/></marker>
+  <marker id="t" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0d9488"/></marker>
+  </defs>
+  <rect width="980" height="400" fill="#ffffff"/>
+  <text x="490.0" y="24.0" font-size="16" fill="#0f172a" text-anchor="middle" font-weight="600">How TRIM moves an ion: free flights and one collision partner per flight (schematic)</text>
+  <text x="490.0" y="43.0" font-size="12" fill="#334155" text-anchor="middle">the ion flies a path length L, then collides with one atom at impact parameter p, chosen at random inside a cylinder of radius p_max</text>
+  <rect x="80.0" y="150.0" width="820.0" height="120.0" rx="0" fill="#dbeafe" fill-opacity="0.35" stroke="#2563eb" stroke-width="1.0" stroke-dasharray="5 4"/>
+  <text x="86.0" y="144.0" font-size="11" fill="#2563eb" text-anchor="start">cylinder of radius p_max around the path: collisions beyond p_max transfer too little energy to matter</text>
+  <line x1="100.0" y1="210.0" x2="286.0" y2="216.0" stroke="#dc2626" stroke-width="2.4" marker-end="url(#r)"/>
+  <line x1="290.0" y1="216.0" x2="466.0" y2="200.0" stroke="#dc2626" stroke-width="2.4" marker-end="url(#r)"/>
+  <line x1="470.0" y1="200.0" x2="646.0" y2="212.0" stroke="#dc2626" stroke-width="2.4" marker-end="url(#r)"/>
+  <line x1="650.0" y1="212.0" x2="826.0" y2="224.0" stroke="#dc2626" stroke-width="2.4" marker-end="url(#r)"/>
+  <circle cx="290.0" cy="216.0" r="3.5" fill="#dc2626" stroke="#dc2626" stroke-width="1.0"/>
+  <circle cx="290.0" cy="250.0" r="9.0" fill="#94a3b8" stroke="#0f172a" stroke-width="1.0"/>
+  <line x1="302.0" y1="216.0" x2="302.0" y2="250.0" stroke="#16a34a" stroke-width="1.6"/>
+  <text x="307.0" y="237.0" font-size="13" fill="#16a34a" text-anchor="start" font-style="italic">p</text>
+  <circle cx="470.0" cy="200.0" r="3.5" fill="#dc2626" stroke="#dc2626" stroke-width="1.0"/>
+  <circle cx="470.0" cy="152.0" r="9.0" fill="#94a3b8" stroke="#0f172a" stroke-width="1.0"/>
+  <line x1="482.0" y1="200.0" x2="482.0" y2="152.0" stroke="#16a34a" stroke-width="1.6"/>
+  <text x="487.0" y="180.0" font-size="13" fill="#16a34a" text-anchor="start" font-style="italic">p</text>
+  <circle cx="650.0" cy="212.0" r="3.5" fill="#dc2626" stroke="#dc2626" stroke-width="1.0"/>
+  <circle cx="650.0" cy="234.0" r="9.0" fill="#94a3b8" stroke="#0f172a" stroke-width="1.0"/>
+  <line x1="662.0" y1="212.0" x2="662.0" y2="234.0" stroke="#16a34a" stroke-width="1.6"/>
+  <text x="667.0" y="227.0" font-size="13" fill="#16a34a" text-anchor="start" font-style="italic">p</text>
+  <circle cx="830.0" cy="224.0" r="3.5" fill="#dc2626" stroke="#dc2626" stroke-width="1.0"/>
+  <circle cx="830.0" cy="194.0" r="9.0" fill="#94a3b8" stroke="#0f172a" stroke-width="1.0"/>
+  <line x1="842.0" y1="224.0" x2="842.0" y2="194.0" stroke="#16a34a" stroke-width="1.6"/>
+  <text x="847.0" y="213.0" font-size="13" fill="#16a34a" text-anchor="start" font-style="italic">p</text>
+  <line x1="100.0" y1="296.0" x2="290.0" y2="296.0" stroke="#334155" stroke-width="1.0"/>
+  <line x1="100.0" y1="290.0" x2="100.0" y2="302.0" stroke="#334155" stroke-width="1.2"/>
+  <text x="195.0" y="314.0" font-size="13" fill="#0f172a" text-anchor="middle" font-style="italic">L</text>
+  <line x1="290.0" y1="296.0" x2="470.0" y2="296.0" stroke="#334155" stroke-width="1.0"/>
+  <line x1="290.0" y1="290.0" x2="290.0" y2="302.0" stroke="#334155" stroke-width="1.2"/>
+  <text x="380.0" y="314.0" font-size="13" fill="#0f172a" text-anchor="middle" font-style="italic">L</text>
+  <line x1="470.0" y1="296.0" x2="650.0" y2="296.0" stroke="#334155" stroke-width="1.0"/>
+  <line x1="470.0" y1="290.0" x2="470.0" y2="302.0" stroke="#334155" stroke-width="1.2"/>
+  <text x="560.0" y="314.0" font-size="13" fill="#0f172a" text-anchor="middle" font-style="italic">L</text>
+  <line x1="650.0" y1="296.0" x2="830.0" y2="296.0" stroke="#334155" stroke-width="1.0"/>
+  <line x1="650.0" y1="290.0" x2="650.0" y2="302.0" stroke="#334155" stroke-width="1.2"/>
+  <text x="740.0" y="314.0" font-size="13" fill="#0f172a" text-anchor="middle" font-style="italic">L</text>
+  <line x1="830.0" y1="290.0" x2="830.0" y2="302.0" stroke="#334155" stroke-width="1.2"/>
+  <text x="100.0" y="202.0" font-size="12" fill="#dc2626" text-anchor="middle">ion</text>
+  <text x="80.0" y="340.0" font-size="12" fill="#334155" text-anchor="start">L = 1 / (π p_max² N): on average one atom in the cylinder per flight (N atoms per volume).</text>
+  <text x="80.0" y="358.0" font-size="12" fill="#334155" text-anchor="start">p = √(R / (π L N)), R uniform in [0, 1): the struck atom's distance, uniform in area.</text>
+  <text x="80.0" y="376.0" font-size="12" fill="#334155" text-anchor="start">Between collisions the ion loses S_e(E) L to the electrons (plus a random straggling); at each collision T = γ E sin²(θ/2) to the atom.</text>
+</svg>
