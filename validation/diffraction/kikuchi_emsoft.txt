@@ -1,0 +1,23 @@
+AMCSET EBSD master pattern of Ni against EMsoft's (kikuchipy 0.14 `nickel_ebsd_master_pattern_small`, 20 kV)
+AMCSET: amcset kikuchi, 200000 electrons, exit energies 19-20 keV, |g| <= 1.6 1/A, up to 100 beams, 161 x 161 pixels per hemisphere (209 s)
+Both read on EMsoft's stereographic grid of the upper hemisphere (401 x 401), r^2 <= 0.98
+Pearson correlation of the intensities / of the band contrast (smoothed 1.5 px minus a 25 px background),
+for the eight symmetry-equivalent orientations of the square (Ni is m-3m: all should agree):
+  rot0       0.8274   0.8378
+  rot0+T     0.8274   0.8378
+  rot90      0.8274   0.8378
+  rot90+T    0.8274   0.8378
+  rot180     0.8274   0.8378
+  rot180+T   0.8274   0.8378
+  rot270     0.8274   0.8378
+  rot270+T   0.8274   0.8378
+Best: rot0: intensities 0.8274, band contrast 0.8378
+
+AMCSET's report:
+  # Kikuchi patterns, layer 1 ('Ni', face-centred cubic (A1)), 20 keV electrons at 70 deg
+  Monte Carlo: 200000 electrons, backscattered 0.5865; incoherent above q = 2.122 1/A
+  Mean path in the crystal: EBSD 207.8 A (from the last incoherent collision out), ECP 358.8 A (in, to the first)
+  Exit energies (keV): 19.5
+  Master pattern: 161 x 161 x 2, up to 100 beams, |g| <= 1.6 1/A, |s| <= 0.1 1/A (209 s)
+  build\kik_runs\emsoft_review\ni\master_ebsd.png: 322 x 161 pixels, intensity 0.314 to 1.74, mean 0.7746, contrast (sd/mean) 0.252
+  build\kik_runs\emsoft_review\ni\ebsd.png: 160 x 120 pixels, intensity 0.3381 to 1.489, mean 0.7786, contrast (sd/mean) 0.221

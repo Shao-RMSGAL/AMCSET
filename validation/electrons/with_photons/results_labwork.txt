@@ -1,0 +1,185 @@
+AMCSET electron transport against measurements (tools/validation/electron_cases.py, 4 seeds x 2000 electrons for the keV cases; the MeV cases choose their own numbers)
+
+== Transmission and extrapolated ranges, 1-10 MeV, against Tabata's empirical equations
+   (fits to measured number-transmission curves, not measurements themselves):
+   R_ex: T. Tabata, R. Ito, S. Okabe, 'Generalized semiempirical equations for the extrapolated range of electrons', Nucl. Instrum. Methods 103, 85-91 (1972), doi:10.1016/0029-554X(72)90463-6, Eq. (6); its rms deviation from the
+   measurements is 4.5 % for T >= 1 MeV. Transmission: T. Tabata and R. Ito, 'A generalized empirical equation for the transmission coefficient of electrons', Nucl. Instrum. Methods 127, 429-434 (1975), doi:10.1016/S0029-554X(75)80016-4,
+   Eq. (9'); rms absolute error of eta_T about 0.03. AMCSET: incident electrons transmitted
+   (primaries; counters count a primary and its knock-ons once), normal incidence, 2000
+   electrons per thickness, thicknesses 0.1-1.3 x R_ex(Eq. 6); R_ex from AMCSET's curve
+   by the tangent at the steepest point (the papers' definition), its error by resampling.
+   elem  E MeV   R_ex Eq.6 g/cm2  AMCSET g/cm2        ratio   rms(T - Eq.9')  max|T - Eq.9'|
+   C        1       0.4631         0.4361 +- 0.0046   0.942   0.053           0.097
+   C        3       1.6830         1.6102 +- 0.0125   0.957   0.054           0.110
+   C       10       6.0145         5.6836 +- 0.0363   0.945   0.056           0.127
+   Al       1       0.3955         0.3934 +- 0.0060   0.995   0.031           0.043
+   Al       3       1.4441         1.4946 +- 0.0187   1.035   0.024           0.041
+   Al      10       5.1780         5.2364 +- 0.0494   1.011   0.026           0.046
+   Cu       1       0.3308         0.3350 +- 0.0058   1.013   0.034           0.049
+   Cu       3       1.2251         1.2566 +- 0.0182   1.026   0.022           0.035
+   Cu      10       4.4006         4.6217 +- 0.0637   1.050   0.024           0.047
+   Ag       1       0.2875         0.2607 +- 0.0070   0.907   0.034           0.045
+   Ag       3       1.0896         1.0653 +- 0.0222   0.978   0.024           0.037
+   Ag      10       3.9336         4.0606 +- 0.0620   1.032   0.018           0.043
+   Au       1       0.2182         0.2105 +- 0.0057   0.965   0.015           0.024
+   Au       3       0.8873         0.8690 +- 0.0180   0.979   0.021           0.036
+   Au      10       3.3282         3.3444 +- 0.0631   1.005   0.030           0.063
+   U        1       0.1819         0.1719 +- 0.0059   0.945   0.029           0.047
+   U        3       0.7750         0.7636 +- 0.0241   0.985   0.018           0.045
+   U       10       3.0224         3.0826 +- 0.0590   1.020   0.017           0.031
+   R_ex: 18 curves, mean ratio 0.988, rms deviation 4.0 % (Eq. 6 itself: 4.5 % rms from the measurements)
+   transmission curves: mean rms |T - Eq. 9'| 0.029 (Eq. 9' itself: about 0.03)
+
+== Extrapolated ranges, 1-3 MeV, against Miller 1970 (W.E. Miller, 'Transmission and backscatter coefficients of 1.0- to 3.0-MeV electrons incident on some metals and alloys', NASA TN D-5724 (Langley Research Center report L-6776), NASA, Washington, April 1970), Table I
+   measured: number (charge) transmission of foils, normal incidence, a least-squares line
+   through the transmission between 70 % and 30 % extrapolated to zero; +-2 % (the report's
+   accuracy). AMCSET: electrons leaving the back above 50 eV (Miller did not suppress
+   secondaries), 4000 electrons per thickness, thicknesses 0.2-1.2 x the measured R_ex, the
+   same fit (and, for comparison, the fit to the incident electrons transmitted). Alloys by weight:
+   Ti-6Al-4V 90/6/4, CuAu 50/50.
+   material   E MeV  measured mg/cm2   AMCSET mg/cm2    ratio     z    primaries only
+   Al            1       424 +- 8          398.4 +- 5.4    0.940  -2.66     397.9
+   Al          1.5       692 +- 14         657.3 +- 11.4   0.950  -1.92     654.7
+   Al            2       951 +- 19         914.7 +- 21.9   0.962  -1.25     917.5
+   Al          2.5      1219 +- 24        1196.0 +- 30.3   0.981  -0.60    1194.7
+   Al            3      1487 +- 30        1463.2 +- 18.4   0.984  -0.68    1465.0
+   Ti-6Al-4V     1       365 +- 7          362.1 +- 6.8    0.992  -0.30     362.9
+   Ti-6Al-4V   1.5       617 +- 12         570.8 +- 7.7    0.925  -3.24     570.7
+   Ti-6Al-4V     2       867 +- 17         859.6 +- 14.7   0.992  -0.33     862.0
+   Ti-6Al-4V   2.5      1103 +- 22        1108.2 +- 19.8   1.005  +0.18    1105.0
+   Ti-6Al-4V     3      1386 +- 28        1322.6 +- 31.2   0.954  -1.51    1341.9
+   Ti            1       364 +- 7          352.8 +- 5.9    0.969  -1.23     354.0
+   Ti          1.5       594 +- 12         585.3 +- 10.6   0.985  -0.55     588.1
+   Ti            2       858 +- 17         837.4 +- 13.5   0.976  -0.95     838.9
+   Ti          2.5      1097 +- 22        1073.9 +- 17.5   0.979  -0.82    1072.6
+   Ti            3      1342 +- 27        1358.7 +- 41.7   1.012  +0.34    1341.6
+   V             1       365 +- 7          353.1 +- 5.9    0.967  -1.31     351.6
+   V           1.5       617 +- 12         600.4 +- 9.7    0.973  -1.08     600.7
+   V             2       814 +- 16         845.6 +- 11.9   1.039  +1.58     849.8
+   V           2.5      1137 +- 23        1107.1 +- 18.1   0.974  -1.02    1110.3
+   V             3      1341 +- 27        1373.8 +- 42.1   1.024  +0.66    1330.0
+   Cu            1       348 +- 7          331.1 +- 5.2    0.951  -1.94     333.3
+   Cu          1.5       586 +- 12         574.9 +- 10.7   0.981  -0.69     574.7
+   Cu            2       779 +- 16         769.1 +- 12.3   0.987  -0.49     775.0
+   Cu          2.5      1069 +- 21        1018.2 +- 15.8   0.952  -1.93    1019.0
+   Cu            3      1299 +- 26        1251.5 +- 19.6   0.963  -1.46    1260.7
+   CuAu          1       273 +- 5          269.4 +- 3.7    0.987  -0.57     269.7
+   CuAu        1.5       451 +- 9          440.1 +- 5.7    0.976  -1.02     439.5
+   CuAu          2       642 +- 13         625.0 +- 7.9    0.973  -1.12     619.7
+   CuAu        2.5       799 +- 16         802.0 +- 15.2   1.004  +0.14     805.5
+   CuAu          3      1053 +- 21        1041.2 +- 19.5   0.989  -0.41    1022.9
+   Au            1       247 +- 5          236.6 +- 5.3    0.958  -1.43     236.1
+   Au          1.5       373 +- 7          386.5 +- 6.6    1.036  +1.41     383.0
+   Au            2       563 +- 11         548.3 +- 9.9    0.974  -0.99     544.2
+   Au          2.5       754 +- 15         746.6 +- 10.8   0.990  -0.40     744.6
+   Au            3       922 +- 18         898.5 +- 12.6   0.974  -1.07     896.8
+   n = 35, mean z = -0.82, rms z = 1.27, |z| < 2: 94 %, |z| < 3: 97 %; mean ratio 0.979
+      Al        mean ratio 0.963
+      Ti-6Al-4V mean ratio 0.974
+      Ti        mean ratio 0.984
+      V         mean ratio 0.995
+      Cu        mean ratio 0.967
+      CuAu      mean ratio 0.986
+      Au        mean ratio 0.987
+
+== Transmission and backscatter at 4-12 MeV against Ebert, Lauzon, Lent 1969
+   (P.J. Ebert, A.F. Lauzon, E.M. Lent, 'Transmission and backscattering of 4.0- to 12.0-MeV electrons', Phys. Rev. 183, 422-430 (1969), doi:10.1103/PhysRev.183.422)
+   net charge into Faraday cups over nearly the whole half-space: every electron above about 100 eV
+   counts, delta rays and electrons set in motion by bremsstrahlung included (AMCSET has no photon
+   transport). AMCSET: electrons above 50 eV leaving each side, normal incidence.
+   Saturation backscatter B_s (Table III): targets half an AMCSET CSDA range thick; uncertainty the
+   paper's 'thick' B errors (Tables I, II: 6-11 %).
+   source  elem  E MeV   measured %         AMCSET %            ratio     z
+   Ebert1969 C        4      0.9 +- 0.065      0.883 +- 0.125    0.981  -0.12
+   Ebert1969 C        6      0.6 +- 0.043      0.600 +- 0.102    1.000  +0.00
+   Ebert1969 C        8      0.5 +- 0.036      0.650 +- 0.106    1.300  +1.34
+   Ebert1969 C     10.2      0.4 +- 0.042      0.450 +- 0.086    1.125  +0.52
+   Ebert1969 C       12      0.3 +- 0.032      0.583 +- 0.098    1.944  +2.74
+   Ebert1969 Al       4      3.5 +- 0.25       3.317 +- 0.242    0.948  -0.52
+   Ebert1969 Al       6      1.9 +- 0.14       1.817 +- 0.172    0.956  -0.38
+   Ebert1969 Al       8      1.4 +- 0.1        1.600 +- 0.164    1.143  +1.04
+   Ebert1969 Al    10.2      1.2 +- 0.13       1.367 +- 0.155    1.139  +0.83
+   Ebert1969 Al      12     0.96 +- 0.1        0.983 +- 0.132    1.024  +0.14
+   Ebert1969 Cu       4     11.7 +- 0.84      11.567 +- 0.431    0.989  -0.14
+   Ebert1969 Cu       6      7.9 +- 0.57       7.267 +- 0.347    0.920  -0.95
+   Ebert1969 Cu       8      5.1 +- 0.37       6.000 +- 0.323    1.176  +1.84
+   Ebert1969 Cu    10.2      3.9 +- 0.41       3.900 +- 0.264    1.000  +0.00
+   Ebert1969 Cu      12      3.1 +- 0.33       3.233 +- 0.240    1.043  +0.33
+   Ebert1969 Ag       4     19.5 +- 1.2       21.100 +- 0.618    1.082  +1.18
+   Ebert1969 Ag       6     13.9 +- 0.86      14.083 +- 0.471    1.013  +0.19
+   Ebert1969 Ag       8      9.5 +- 0.59      10.417 +- 0.416    1.096  +1.27
+   Ebert1969 Ag    10.2      7.4 +- 0.46       6.933 +- 0.341    0.937  -0.82
+   Ebert1969 Ag      12      6.1 +- 0.38       6.733 +- 0.344    1.104  +1.24
+   Ebert1969 Ta       4     27.6 +- 1.7       28.767 +- 0.879    1.042  +0.61
+   Ebert1969 Ta       6     20.9 +- 1.3       21.650 +- 0.692    1.036  +0.51
+   Ebert1969 Ta       8       16 +- 0.99      16.767 +- 0.510    1.048  +0.69
+   Ebert1969 Ta    10.2     12.4 +- 0.77      12.883 +- 0.458    1.039  +0.54
+   Ebert1969 Ta      12      9.5 +- 0.59      10.850 +- 0.431    1.142  +1.85
+   Ebert1969 U        4     31.7 +- 2         34.467 +- 0.937    1.087  +1.27
+   Ebert1969 U        6     24.5 +- 1.5       25.700 +- 0.753    1.049  +0.71
+   Ebert1969 U        8     19.5 +- 1.2       21.140 +- 0.616    1.084  +1.21
+   Ebert1969 U     10.2     14.7 +- 0.91      15.817 +- 0.500    1.076  +1.07
+   Ebert1969 U       12       12 +- 0.74      13.867 +- 0.478    1.156  +2.11
+   B_s: n = 30, mean z = +0.68, rms z = 1.09, |z| < 2: 93 %, |z| < 3: 100 %; mean ratio 1.089
+      Z 0-29: n = 15, mean z = +0.44, rms z = 1.04, |z| < 2: 93 %, |z| < 3: 100 %; mean ratio 1.113
+      Z 30-99: n = 15, mean z = +0.91, rms z = 1.13, |z| < 2: 93 %, |z| < 3: 100 %; mean ratio 1.066
+   Transmission (Figs. 2-7 read from the figures: +-0.04 g/cm2, +-0.01 in T; measurement 1.9 %):
+   T at every read thickness (3000 electrons each); z with sigma = (0.01, 1.9 % of T,
+   0.04 g/cm2 times the local slope) in quadrature and AMCSET's error; R_ex by the paper's fit
+   (0.2 <= T <= 0.8) to both curves.
+   elem  E MeV  points  rms(T-meas)  z summary                                    R_ex meas  AMCSET  ratio
+   C        4     14   0.093        n = 14, mean z = +2.13, rms z = 2.62, |z| < 2: 50 %, |z| < 3: 64 %   2.003   2.204  1.101
+   C        8     17   0.047        n = 17, mean z = +1.51, rms z = 1.97, |z| < 2: 65 %, |z| < 3: 88 %   4.335   4.487  1.035
+   C       12     23   0.018        n = 23, mean z = +0.06, rms z = 0.78, |z| < 2: 96 %, |z| < 3: 100 %   6.987   6.840  0.979
+   Al       4     20   0.078        n = 20, mean z = +1.94, rms z = 2.51, |z| < 2: 55 %, |z| < 3: 75 %   1.818   2.018  1.110
+   Al       8     17   0.037        n = 17, mean z = +1.27, rms z = 1.71, |z| < 2: 65 %, |z| < 3: 100 %   4.129   4.245  1.028
+   Al      12     21   0.019        n = 21, mean z = +0.48, rms z = 0.94, |z| < 2: 95 %, |z| < 3: 100 %   6.354   6.470  1.018
+   Cu       4     20   0.064        n = 20, mean z = +1.82, rms z = 2.34, |z| < 2: 60 %, |z| < 3: 75 %   1.584   1.776  1.122
+   Cu       8     21   0.024        n = 21, mean z = +0.91, rms z = 1.36, |z| < 2: 81 %, |z| < 3: 95 %   3.640   3.800  1.044
+   Cu      12     19   0.011        n = 19, mean z = +0.11, rms z = 0.60, |z| < 2: 100 %, |z| < 3: 100 %   5.650   5.759  1.019
+   Ag       4     18   0.039        n = 18, mean z = +1.20, rms z = 1.47, |z| < 2: 83 %, |z| < 3: 100 %   1.429   1.555  1.088
+   Ag       8     15   0.011        n = 15, mean z = +0.18, rms z = 0.49, |z| < 2: 100 %, |z| < 3: 100 %   3.252   3.272  1.006
+   Ag      12     22   0.012        n = 22, mean z = -0.50, rms z = 0.61, |z| < 2: 100 %, |z| < 3: 100 %   5.013   4.959  0.989
+   Ta       4     20   0.040        n = 20, mean z = +1.06, rms z = 1.40, |z| < 2: 80 %, |z| < 3: 100 %   1.205   1.324  1.098
+   Ta       8     17   0.017        n = 17, mean z = +0.35, rms z = 0.85, |z| < 2: 94 %, |z| < 3: 100 %   2.719   2.847  1.047
+   Ta      12     25   0.017        n = 25, mean z = -0.57, rms z = 0.81, |z| < 2: 100 %, |z| < 3: 100 %   4.402   4.348  0.988
+   U        4     14   0.015        n = 14, mean z = +0.19, rms z = 0.57, |z| < 2: 100 %, |z| < 3: 100 %   1.166   1.225  1.050
+   U        8     17   0.016        n = 17, mean z = -0.11, rms z = 0.64, |z| < 2: 100 %, |z| < 3: 100 %   2.595   2.646  1.020
+   U       12     24   0.022        n = 24, mean z = -1.13, rms z = 1.25, |z| < 2: 96 %, |z| < 3: 100 %   4.095   4.027  0.983
+   transmission, all points: n = 344, mean z = +0.54, rms z = 1.42, |z| < 2: 85 %, |z| < 3: 95 %
+   R_ex: 18 curves, mean ratio 1.040, rms deviation 6.0 %
+
+== Mean and practical ranges at 4-30 MeV against Harder and Poschet 1967 (D. Harder, G. Poschet, 'Transmission und Reichweite schneller Elektronen im Energiebereich 4 bis 30 MeV', Phys. Lett. 24B, 519-521 (1967), doi:10.1016/0370-2693(67)90414-5 (in German, English abstract))
+   a large counter behind a 14 mg/cm2 wall registers each incident electron once, however many
+   electrons of its shower arrive: AMCSET's transmission is the fraction of incident electrons that
+   leave the rear face ('event', the paper's quantity); 'number' counts every electron above
+   100 keV (knock-ons included, up to 8 % above 1 in thin layers) and is shown for comparison; mean range R = the area under
+   the transmission curve (from T(0) = 1), practical range R_p = the tangent at the steepest point
+   extended to T = 0; thicknesses 0.1-1.45 x the measured R_p, 2000 electrons each. Uncertainty as printed
+   (1 % C, Al; 2 % Cu, Cd; 3 % Pb); AMCSET's statistical error by resampling.
+   elem  E MeV   R meas   AMCSET          z      R_p meas  AMCSET          z
+   C     5.05    2.050   2.079 +- 0.006  +1.36     2.810   2.707 +- 0.029  -2.55   number: R  2.147
+   C       10    4.260   4.362 +- 0.010  +2.33     5.750   5.644 +- 0.046  -1.44   number: R  4.614
+   C       20    8.710   8.814 +- 0.022  +1.16    11.380  11.385 +- 0.088  +0.03   number: R  9.502
+   C       30   13.020  12.819 +- 0.032  -1.50    17.190  16.574 +- 0.113  -2.99   number: R 14.120
+   Al    4.17    1.270   1.450 +- 0.005  +13.35     2.040   2.058 +- 0.034  +0.46   number: R  1.495
+   Al       5    1.720   1.781 +- 0.006  +3.35     2.540   2.506 +- 0.037  -0.76   number: R  1.847
+   Al   10.83    4.120   4.184 +- 0.013  +1.48     5.670   5.705 +- 0.073  +0.38   number: R  4.431
+   Al      20    7.570   7.715 +- 0.022  +1.83    10.610  10.427 +- 0.126  -1.11   number: R  8.339
+   Al   27.24   10.020  10.306 +- 0.031  +2.73    14.270  14.087 +- 0.142  -0.91   number: R 11.335
+   Cu    5.05    1.420   1.459 +- 0.006  +1.34     2.270   2.174 +- 0.041  -1.57   number: R  1.506
+   Cu    9.04    2.740   2.814 +- 0.011  +1.33     4.130   4.222 +- 0.072  +0.84   number: R  2.944
+   Cu      10    3.240   3.173 +- 0.012  -1.02     4.620   4.577 +- 0.073  -0.36   number: R  3.333
+   Cu      20    6.120   6.241 +- 0.023  +0.97     9.280   9.090 +- 0.138  -0.82   number: R  6.782
+   Cu   24.18    7.040   7.326 +- 0.028  +1.99    10.630  10.492 +- 0.207  -0.47   number: R  8.104
+   Cu      30    8.190   8.703 +- 0.033  +3.07    12.680  13.047 +- 0.199  +1.14   number: R  9.878
+   Cd   14.63    3.820   3.833 +- 0.016  +0.16     6.080   5.868 +- 0.096  -1.37   number: R  4.099
+   Pb    5.05    0.950   0.938 +- 0.005  -0.43     1.510   1.534 +- 0.042  +0.38   number: R  0.965
+   Pb      10    1.960   2.046 +- 0.010  +1.44     3.290   3.381 +- 0.054  +0.81   number: R  2.151
+   Pb      20    3.860   3.964 +- 0.018  +0.89     6.390   6.046 +- 0.121  -1.52   number: R  4.351
+   Pb      25    4.780   4.788 +- 0.021  +0.05     7.690   7.293 +- 0.133  -1.49   number: R  5.399
+   Pb      30    5.590   5.468 +- 0.024  -0.72     8.490   8.646 +- 0.129  +0.55   number: R  6.299
+   R from the number of electrons instead (not the paper's quantity): mean ratio 1.098
+   R: mean ratio 1.023, rms deviation 4.1 %; n = 21, mean z = +1.67, rms z = 3.35, |z| < 2: 76 %, |z| < 3: 86 %
+   Rp: mean ratio 0.989, rms deviation 2.7 %; n = 21, mean z = -0.61, rms z = 1.26, |z| < 2: 90 %, |z| < 3: 100 %
+

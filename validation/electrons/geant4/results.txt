@@ -1,0 +1,78 @@
+AMCSET against Geant4 (option4), 4000 electrons per run (tools/validation/geant4_electrons.py)
+
+== Thick targets: backscatter coefficient (E > 50 eV) and energy albedo, normal incidence
+   C 5 keV                             backscatter 0.0760/0.0855 z -1.6  e_back 0.0435/0.0522 z -2.2
+   C 10 keV                            backscatter 0.0575/0.0732 z -2.8  e_back 0.0303/0.0444 z -4.1
+   C 20 keV                            backscatter 0.0568/0.0693 z -2.3  e_back 0.0307/0.0401 z -2.8
+   C 50 keV                            backscatter 0.0480/0.0590 z -2.2  e_back 0.0237/0.0339 z -3.4
+   C 100 keV                           backscatter 0.0423/0.0532 z -2.3  e_back 0.0203/0.0295 z -3.4
+   C 300 keV                           backscatter 0.0395/0.0450 z -1.2  e_back 0.0178/0.0210 z -1.4
+   C 1000 keV                          backscatter 0.0255/0.0220 z +1.0  e_back 0.0090/0.0091 z -0.0
+   Al 5 keV                            backscatter 0.1718/0.1870 z -1.8  e_back 0.1096/0.1216 z -2.0
+   Al 10 keV                           backscatter 0.1648/0.1747 z -1.2  e_back 0.1005/0.1148 z -2.5
+   Al 20 keV                           backscatter 0.1540/0.1688 z -1.8  e_back 0.0919/0.1067 z -2.7
+   Al 50 keV                           backscatter 0.1505/0.1467 z +0.5  e_back 0.0878/0.0928 z -1.0
+   Al 100 keV                          backscatter 0.1388/0.1517 z -1.6  e_back 0.0775/0.0910 z -2.7
+   Al 300 keV                          backscatter 0.1283/0.1373 z -1.2  e_back 0.0648/0.0761 z -2.6
+   Al 1000 keV                         backscatter 0.1037/0.0917 z +1.8  e_back 0.0448/0.0423 z +0.8
+   Cu 5 keV                            backscatter 0.3137/0.3023 z +1.1  e_back 0.2157/0.2141 z +0.2
+   Cu 10 keV                           backscatter 0.3150/0.3000 z +1.4  e_back 0.2173/0.2159 z +0.2
+   Cu 20 keV                           backscatter 0.3020/0.2978 z +0.4  e_back 0.2093/0.2137 z -0.6
+   Cu 50 keV                           backscatter 0.3155/0.3018 z +1.3  e_back 0.2145/0.2105 z +0.5
+   Cu 100 keV                          backscatter 0.3000/0.2900 z +1.0  e_back 0.2008/0.1992 z +0.2
+   Cu 300 keV                          backscatter 0.2880/0.2825 z +0.5  e_back 0.1835/0.1841 z -0.1
+   Cu 1000 keV                         backscatter 0.2360/0.2377 z -0.2  e_back 0.1339/0.1413 z -1.2
+   Ag 5 keV                            backscatter 0.4068/0.3718 z +3.2  e_back 0.2915/0.2764 z +1.8
+   Ag 10 keV                           backscatter 0.3990/0.3663 z +3.0  e_back 0.2927/0.2752 z +2.0
+   Ag 20 keV                           backscatter 0.4085/0.3952 z +1.2  e_back 0.2962/0.2956 z +0.1
+   Ag 50 keV                           backscatter 0.4198/0.4007 z +1.7  e_back 0.3071/0.3023 z +0.6
+   Ag 100 keV                          backscatter 0.4258/0.4078 z +1.6  e_back 0.3110/0.3076 z +0.4
+   Ag 300 keV                          backscatter 0.3967/0.4070 z -0.9  e_back 0.2784/0.2936 z -1.8
+   Ag 1000 keV                         backscatter 0.3465/0.3473 z -0.1  e_back 0.2163/0.2258 z -1.3
+   Au 5 keV                            backscatter 0.4715/0.4213 z +4.4  e_back 0.3548/0.3285 z +2.8
+   Au 10 keV                           backscatter 0.4840/0.4530 z +2.7  e_back 0.3658/0.3544 z +1.2
+   Au 20 keV                           backscatter 0.4835/0.4682 z +1.3  e_back 0.3714/0.3703 z +0.1
+   Au 50 keV                           backscatter 0.5008/0.5068 z -0.5  e_back 0.3839/0.4070 z -2.5
+   Au 100 keV                          backscatter 0.5280/0.5180 z +0.9  e_back 0.4104/0.4129 z -0.3
+   Au 300 keV                          backscatter 0.5150/0.5150 z +0.0  e_back 0.3938/0.4021 z -0.9
+   Au 1000 keV                         backscatter 0.4753/0.4442 z +2.7  e_back 0.3335/0.3271 z +0.7
+
+== Foils: electrons transmitted (all generations) and energy transmitted, normal incidence
+   thicknesses as fractions of the ESTAR CSDA range (0.25, 0.5, 0.75)
+   Al 0.1 MeV, 0.25 R                  transmission 0.8135/0.7907 z +2.5  e_trans 0.6296/0.6214 z +1.1  backscatter 0.1077/0.1255 z -2.5
+   Al 0.1 MeV, 0.5 R                   transmission 0.3473/0.3370 z +1.0  e_trans 0.1840/0.1850 z -0.2  backscatter 0.1345/0.1435 z -1.2
+   Al 0.1 MeV, 0.75 R                  transmission 0.0408/0.0490 z -1.8  e_trans 0.0148/0.0182 z -1.9  backscatter 0.1393/0.1460 z -0.9
+   Al 1 MeV, 0.25 R                    transmission 0.8870/0.8585 z +3.6  e_trans 0.6350/0.6226 z +2.0  backscatter 0.0780/0.0727 z +0.9
+   Al 1 MeV, 0.5 R                     transmission 0.4310/0.4073 z +2.1  e_trans 0.1930/0.1844 z +1.6  backscatter 0.1005/0.0915 z +1.3
+   Al 1 MeV, 0.75 R                    transmission 0.0558/0.0457 z +2.0  e_trans 0.0132/0.0117 z +1.2  backscatter 0.0953/0.0948 z +0.1
+   Al 10 MeV, 0.25 R                   transmission 1.0550/1.0285 z +4.3  e_trans 0.7112/0.7127 z -0.5  backscatter 0.0100/0.0055 z +2.2
+   Al 10 MeV, 0.5 R                    transmission 0.8552/0.8325 z +2.3  e_trans 0.3554/0.3527 z +0.6  backscatter 0.0107/0.0080 z +1.2
+   Al 10 MeV, 0.75 R                   transmission 0.3468/0.3267 z +1.8  e_trans 0.0744/0.0702 z +1.6  backscatter 0.0132/0.0070 z +2.7
+   Au 0.1 MeV, 0.25 R                  transmission 0.1780/0.1790 z -0.1  e_trans 0.1148/0.1165 z -0.3  backscatter 0.5218/0.5165 z +0.5
+   Au 0.1 MeV, 0.5 R                   transmission 0.0047/0.0035 z +0.9  e_trans 0.0021/0.0017 z +0.6  backscatter 0.5340/0.5115 z +2.0
+   Au 0.1 MeV, 0.75 R                  transmission 0.0000/0.0000 z +nan  e_trans 0.0000/0.0000 z +nan  backscatter 0.5158/0.5178 z -0.2
+   Au 1 MeV, 0.25 R                    transmission 0.2110/0.2248 z -1.5  e_trans 0.1204/0.1328 z -2.2  backscatter 0.4763/0.4560 z +1.8
+   Au 1 MeV, 0.5 R                     transmission 0.0022/0.0037 z -1.2  e_trans 0.0008/0.0012 z -0.8  backscatter 0.4585/0.4647 z -0.5
+   Au 1 MeV, 0.75 R                    transmission 0.0000/0.0000 z +nan  e_trans 0.0000/0.0000 z +nan  backscatter 0.4557/0.4642 z -0.7
+   Au 10 MeV, 0.25 R                   transmission 0.7167/0.6883 z +2.6  e_trans 0.4284/0.4238 z +0.6  backscatter 0.1258/0.1062 z +2.6
+   Au 10 MeV, 0.5 R                    transmission 0.1777/0.1722 z +0.6  e_trans 0.0667/0.0665 z +0.1  backscatter 0.1435/0.1148 z +3.7
+   Au 10 MeV, 0.75 R                   transmission 0.0092/0.0110 z -0.8  e_trans 0.0022/0.0028 z -1.0  backscatter 0.1450/0.1275 z +2.2
+
+== Depth-dose, 1 MeV, normal incidence: deposited energy per 0.02 CSDA range (MeV per electron)
+   Al 1 MeV: 50 bins, rms z 1.10, |z| < 2: 90 %; deposited 0.9516/0.9514
+   Au 1 MeV: 29 bins, rms z 1.40, |z| < 2: 93 %; deposited 0.6136/0.6381
+
+== High energies (photons leave in both codes): 1 and 10 mm of Al and Pb, normal incidence
+   Al 10 MeV 1 mm                      e_trans 0.9518/0.9491 z +1.0  e_dep 0.0411/0.0411 z -0.1  e_rad 0.0064/0.0086 z -0.9
+   Al 10 MeV 10 mm                     e_trans 0.4099/0.4084 z +0.2  e_dep 0.5270/0.5272 z -0.0  e_rad 0.0626/0.0630 z -0.1
+   Al 100 MeV 1 mm                     e_trans 0.9814/0.9892 z -2.8  e_dep 0.0041/0.0041 z +0.6  e_rad 0.0145/0.0067 z +2.7
+   Al 100 MeV 10 mm                    e_trans 0.8708/0.8553 z +1.9  e_dep 0.0451/0.0447 z +0.9  e_rad 0.0841/0.1000 z -1.9
+   Al 900 MeV 1 mm                     e_trans 0.9864/0.9891 z -0.8  e_dep 0.0005/0.0005 z -1.7  e_rad 0.0132/0.0104 z +0.8
+   Al 900 MeV 10 mm                    e_trans 0.8928/0.8894 z +0.4  e_dep 0.0050/0.0050 z +0.2  e_rad 0.1021/0.1056 z -0.4
+   Pb 10 MeV 1 mm                      e_trans 0.5937/0.5954 z -0.1  e_dep 0.2012/0.2097 z -1.4  e_rad 0.1611/0.1581 z +0.3
+   Pb 10 MeV 10 mm                     e_trans 0.0000/0.0000 z +nan  e_dep 0.6212/0.6303 z -1.0  e_rad 0.3312/0.3060 z +2.9
+   Pb 100 MeV 1 mm                     e_trans 0.8470/0.8377 z +0.9  e_dep 0.0143/0.0146 z -1.5  e_rad 0.1385/0.1476 z -0.9
+   Pb 100 MeV 10 mm                    e_trans 0.1071/0.1045 z +0.4  e_dep 0.1508/0.1565 z -2.7  e_rad 0.7414/0.7387 z +0.4
+   Pb 900 MeV 1 mm                     e_trans 0.8401/0.8311 z +0.8  e_dep 0.0015/0.0016 z -2.5  e_rad 0.1584/0.1673 z -0.8
+   Pb 900 MeV 10 mm                    e_trans 0.1640/0.1647 z -0.1  e_dep 0.0169/0.0171 z -1.0  e_rad 0.8190/0.8182 z +0.1
+

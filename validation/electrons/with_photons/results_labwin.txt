@@ -1,0 +1,205 @@
+AMCSET electron transport against measurements (tools/validation/electron_cases.py, 4 seeds x 2000 electrons for the keV cases; the MeV cases choose their own numbers)
+
+== Charge deposition against depth, 4-24 MeV, against Tabata, Ito, Okabe, Fujita 1971
+   (T. Tabata, R. Ito, S. Okabe, Y. Fujita, 'Charge distribution produced by 4- to 24-MeV electrons in elemental materials', Phys. Rev. B 3, 572-583 (1971), doi:10.1103/PhysRevB.3.572)
+   y(x): net charge per unit areal thickness, normalised to unit integral (per absorbed electron).
+   AMCSET: the depth_dose table's net charge (electrons stopping -1, transported knock-ons starting
+   +1; photons not transported), a semi-infinite target (1.3 AMCSET CSDA ranges) behind an Al layer
+   standing for the window, air and Mylar the paper adds to x (0.033 g/cm2; 0.067 at 23.5 MeV),
+   10000 electrons, 400 depth bins; y interpolated at the measured depths. z uses
+   the paper's probable errors (Table II, converted to standard errors: / 0.6745) and AMCSET's.
+   Peak depth x_m and FWHM w against Table VIII.
+   elem  E MeV   pts  rms z   |z|<2   x_m meas  AMCSET  ratio    w meas  AMCSET  ratio
+   Be    4.09    29   1.05    93 %     2.040   2.089  1.024     0.990   1.071  1.082
+   Al    4.09    24   1.04    88 %     1.450   1.467  1.012     1.290   1.337  1.037
+   Cu    4.09    19   0.95   100 %     1.010   1.028  1.018     1.350   1.382  1.024
+   Ag    4.09    19   0.81   100 %     0.785   0.746  0.950     1.220   1.203  0.986
+   Au    4.09    19   0.84   100 %     0.585   0.605  1.034     0.980   0.998  1.019
+   Be    7.79    21   1.01   100 %     4.230   4.210  0.995     1.710   1.772  1.036
+   Al    7.79    24   0.90    96 %     3.040   3.007  0.989     2.280   2.096  0.919
+   Cu    7.79    20   1.03    95 %     2.230   2.160  0.968     2.570   2.634  1.025
+   Ag    7.79    20   0.64   100 %     1.690   1.568  0.928     2.450   2.410  0.984
+   Au    7.79    22   0.99    95 %     1.200   1.230  1.025     2.070   2.119  1.024
+   Be    11.5    32   0.64   100 %     6.360   6.398  1.006     2.440   2.425  0.994
+   Al    11.5    25   0.89   100 %     4.650   4.727  1.017     3.120   3.072  0.985
+   Cu    11.5    23   0.72   100 %     3.400   3.780  1.112     3.680   3.747  1.018
+   Ag    11.5    19   0.72   100 %     2.660   2.912  1.095     3.500   3.510  1.003
+   Au    11.5    22   0.72   100 %     1.810   2.019  1.115     3.090   3.013  0.975
+   Be    14.9    26   0.72    96 %     8.200   8.348  1.018     2.940   2.881  0.980
+   Al    14.9    26   0.93   100 %     6.100   5.874  0.963     3.960   4.081  1.031
+   Cu    14.9    23   0.87   100 %     4.360   4.175  0.958     4.550   4.695  1.032
+   Ag    14.9    19   0.84    95 %     3.420   3.692  1.080     4.320   4.416  1.022
+   Au    14.9    27   0.92    96 %     2.330   2.643  1.134     3.820   3.667  0.960
+   Al    23.5    14   0.89   100 %     9.800  10.220  1.043     6.110   6.103  0.999
+   Cu    23.5    15   0.81   100 %     6.800   6.634  0.976     6.980   6.384  0.915
+   Ag    23.5    15   0.75   100 %     5.320   5.022  0.944     6.400   6.113  0.955
+   Au    23.5    16   0.75   100 %     3.800   3.185  0.838     5.450   5.420  0.994
+   all points: n = 519, mean z = +0.08, rms z = 0.86, |z| < 2: 98 %, |z| < 3: 100 %
+   xm: mean ratio 1.010, rms deviation 6.7 %
+   w: mean ratio 1.000, rms deviation 3.7 %
+
+== Thin films below 30 keV against Kanter 1961
+   transmission: H. Kanter, 'Electron scattering by thin foils for energies below 10 keV', Phys. Rev. 121, 461-471 (1961), doi:10.1103/PhysRev.121.461, Fig. 4 (read from the figure: +-0.02 in eta_T,
+   +-0.03 in E/E_c). Each film is one AMCSET CSDA range at 5 keV thick; eta_T (all electrons
+   leaving the back above 50 eV; Kanter: above 45 eV) at 24 energies 2.5-40 keV; E_c from
+   AMCSET's own curve as Kanter defines it (the steep part extrapolated to eta_T = 0); then
+   eta_T at Kanter's E/E_c, interpolated in ln E. z uses Kanter's reading errors (the E/E_c
+   error through the curve's slope) and AMCSET's statistics; 4000 electrons per point.
+   elem  film ug/cm2  E_c keV   n   rms(dT)  max|dT|  z summary
+   C         84.5     5.156    7   0.077    0.124    n = 7, mean z = +2.47, rms z = 2.95, |z| < 2: 43 %, |z| < 3: 57 %
+   Al       109.6     5.797    7   0.065    0.093    n = 7, mean z = +2.25, rms z = 2.47, |z| < 2: 43 %, |z| < 3: 71 %
+   Ni       138.7     6.624   10   0.069    0.111    n = 10, mean z = +2.57, rms z = 2.83, |z| < 2: 30 %, |z| < 3: 50 %
+   Ag       180.1     7.485   11   0.070    0.104    n = 11, mean z = +2.91, rms z = 3.05, |z| < 2: 18 %, |z| < 3: 55 %
+   Au       249.8     7.760    8   0.030    0.044    n = 8, mean z = +1.02, rms z = 1.28, |z| < 2: 100 %, |z| < 3: 100 %
+   all films: n = 43, mean z = +2.30, rms z = 2.64, |z| < 2: 44 %, |z| < 3: 65 %
+   free 500 A Al film: H. Kanter, 'Contribution of backscattered electrons to secondary electron formation', Phys. Rev. 121, 681-684 (1961), doi:10.1103/PhysRev.121.681, Fig. 2 (read from the figure, +-0.003);
+   electrons above 50 eV leaving the front surface; AMCSET 500 A of Al (default density).
+   E keV   measured  AMCSET            z
+       2   0.137     0.1825 +- 0.0043  +8.65
+     2.5   0.126     0.1774 +- 0.0043  +9.82
+       3   0.100     0.1714 +- 0.0042  +13.74
+       4   0.062     0.1150 +- 0.0036  +11.31
+       5   0.051     0.0735 +- 0.0029  +5.37
+       6   0.040     0.0498 +- 0.0025  +2.48
+       8   0.027     0.0255 +- 0.0018  -0.43
+      10   0.021     0.0149 +- 0.0014  -1.86
+    12.5   0.017     0.0105 +- 0.0011  -2.03
+      15   0.015     0.0075 +- 0.0010  -2.38
+    17.5   0.015     0.0047 +- 0.0008  -3.31
+      20   0.013     0.0034 +- 0.0006  -3.14
+   500 A Al film: n = 12, mean z = +3.19, rms z = 6.81, |z| < 2: 17 %, |z| < 3: 42 %
+
+== Multiple-scattering widths at 15.7 MeV against Hanson et al. (A.O. Hanson, L.H. Lanzl, E.M. Lyman, M.B. Scott, 'Measurement of multiple scattering of 15.7-MeV electrons', Phys. Rev. 84, 634-637 (1951), doi:10.1103/PhysRev.84.634)
+   1/e half-width of the intensity per solid angle of the transmitted electrons; measured: the
+   mean of the paper's two values (direct, from I0), uncertainty 2.5 % (the paper's 2-3 %).
+   Hanson counted only electrons within 6 % of the maximum energy: AMCSET runs with
+   knock_on_cutoff = 1 MeV, so knock-on electrons (below 94 % of the energy) are not
+   followed out of the foil (their deflection of the primary stays in the soft collisions).
+   The paper's beam had about 1 deg full angular width, not corrected: AMCSET's pencil beam
+   is narrower; a 0.5 deg Gaussian beam would widen 2.5 deg to 2.55 deg (+2 %).
+   200000 electrons per foil over 4 seeds; AMCSET error from the seeds' spread.
+   foil          measured deg     AMCSET deg       ratio    z     Moliere (paper)
+   Be    257 mg/cm2  3.035 +- 0.076   3.157 +- 0.004   1.040  +1.61   3.13
+   Be  491.3 mg/cm2  4.290 +- 0.107   4.588 +- 0.011   1.070  +2.77   4.57
+   Au  18.66 mg/cm2  2.565 +- 0.064   2.502 +- 0.003   0.976  -0.98   2.52
+   Au  37.28 mg/cm2  3.770 +- 0.094   3.801 +- 0.009   1.008  +0.33   3.83
+   n = 4, mean z = +0.93, rms z = 1.68, |z| < 2: 75 %, |z| < 3: 100 %
+
+== Energy deposition in layered targets (interfaces), Lockwood et al. (G.J. Lockwood, L.E. Ruggles, G.H. Miller, J.A. Halbleib, 'Calorimetric measurement of electron energy deposition in extended media - theory vs experiment', Sandia Laboratories report SAND79-0414, printed January 1980),
+   Tables V.I.1-V.O.3: Be/Au/Be, C/Cu/C, C/Ta/C, C/Au/C, C/U/C, Al/Au/Al at 1 MeV and Ta/Al at
+   1.033, 0.521, 0.314 MeV, normal incidence. Layer areal densities from the report's TIGER zone
+   edges (electron_data.lockwood_layered_layers_g_cm2), the last layer semi-infinite; the measured
+   depths unwound from the accumulated FMR (lockwood_layered_depth_g_cm2). J (MeV cm2/g per
+   electron) in the layer the calorimeter foil sits in, interpolated between bins of that layer
+   only; 8000 electrons, 600 depth bins; uncertainty the report's per-material %.
+   table   layers      E MeV   n   mean ratio  rms z  |z|<2   by material (mean ratio)
+   V.I.1   Be/Au/Be        1   29   1.098      3.97    28 %   Be 1.118 (26), Au 0.927 (3)
+   V.J.1   C/Cu/C          1   19   0.966      1.70    79 %   C 0.957 (16), Cu 1.018 (3)
+   V.K.1   C/Ta/C          1   18   0.985      1.72    72 %   C 0.972 (15), Ta 1.050 (3)
+   V.L.1   C/Au/C          1   15   0.986      1.91    80 %   C 0.982 (12), Au 1.001 (3)
+   V.M.1   C/U/C           1   18   0.972      1.29    94 %   C 0.972 (15), U 0.971 (3)
+   V.N.1   Al/Au/Al        1   21   1.015      1.14   100 %   Al 1.021 (18), Au 0.984 (3)
+   V.O.1   Ta/Al       1.033   19   1.056      2.79    37 %   Ta 1.068 (6), Al 1.050 (13)
+   V.O.2   Ta/Al       0.521   14   1.125      3.08    29 %   Ta 0.995 (6), Al 1.222 (8)
+   V.O.3   Ta/Al       0.314    8   0.992      9.86    38 %   Ta 0.925 (6), Al 1.193 (2)
+   all points: n = 161, mean z = +0.42, rms z = 3.28, |z| < 2: 62 %, |z| < 3: 81 %
+   against the report's TIGER calculation (mean per layer, TIGER interpolated in FMR):
+   table   layer          AMCSET/TIGER  measured/TIGER   n
+   V.I.1   0 (Be)         1.037         0.990      11
+   V.I.1   1 (Au)         0.946         0.974       2
+   V.I.1   2 (Be)         0.961         0.816      14
+   V.J.1   0 (C )         1.060         1.085       5
+   V.J.1   1 (Cu)         0.985         0.966       2
+   V.J.1   2 (C )         0.940         0.995      10
+   V.K.1   0 (C )         1.053         1.083       4
+   V.K.1   1 (Ta)         0.973         0.935       2
+   V.K.1   2 (C )         0.935         0.964      10
+   V.L.1   0 (C )         1.052         1.103       5
+   V.L.1   1 (Au)         0.947         0.941       2
+   V.L.1   2 (C )         0.931         0.927       6
+   V.M.1   0 (C )         1.059         1.066       4
+   V.M.1   1 (U )         0.959         0.976       2
+   V.M.1   2 (C )         0.957         0.998      10
+   V.N.1   0 (Al)         1.048         1.047       6
+   V.N.1   1 (Au)         0.958         0.983       2
+   V.N.1   2 (Al)         0.967         0.940      11
+   V.O.1   0 (Ta)         1.001         0.935       6
+   V.O.1   1 (Al)         0.965         0.916      10
+   V.O.2   0 (Ta)         0.963         0.969       6
+   V.O.2   1 (Al)         1.063         0.884       8
+   V.O.3   0 (Ta)         0.843         0.912       6
+   V.O.3   1 (Al)         1.413        10.556       1
+
+== Backscatter of Be and Si at 43.5-124 keV against Martin et al. 2006 (J.W. Martin, J. Yuan, M.J. Betancourt, B.W. Filippone, S.A. Hoedl, T.M. Ito, B. Plaster, A.R. Young, 'New measurements and quantitative analysis of electron backscattering in the energy range of neutron beta-decay', Phys. Rev. C 73, 015501 (2006), doi:10.1103/PhysRevC.73.015501; arXiv:nucl-ex/0508004v2 (the copy used))
+   (read from the figures' vector data; the 2006 analysis supersedes 2003's, which was 2-5 % higher).
+   eta = electrons above 50 eV leaving the surface, normal incidence; two methods: a Si detector
+   at 20-80 deg extrapolated in energy and angle (systematic 12-23 %), and current integration
+   with a grid suppressing secondaries (9 %). Thick targets (200 um); z with the drawn errors.
+   The plastic scintillator is left out (its composition and 500 A Al coat are not modelled).
+   elem  method   E keV   measured            AMCSET              ratio     z
+   Be   SiDet      43.5   0.0314 +- 0.0052    0.0294 +- 0.0019    0.936  -0.37
+   Be   SiDet      63.9   0.0289 +- 0.0038    0.0282 +- 0.0019    0.978  -0.15
+   Be   SiDet      83.8   0.0267 +- 0.0033    0.0259 +- 0.0018    0.969  -0.22
+   Be   SiDet       104   0.0257 +- 0.0033    0.0244 +- 0.0017    0.948  -0.36
+   Be   SiDet       124   0.0257 +- 0.0032    0.0236 +- 0.0017    0.919  -0.57
+   Si   SiDet      43.5   0.1838 +- 0.0225    0.1591 +- 0.0042    0.866  -1.08
+   Si   SiDet      63.9   0.1744 +- 0.0212    0.1628 +- 0.0042    0.933  -0.54
+   Si   SiDet      83.8   0.1673 +- 0.0203    0.1608 +- 0.0042    0.961  -0.32
+   Si   SiDet       104   0.1634 +- 0.0199    0.1510 +- 0.0041    0.924  -0.61
+   Si   SiDet       124   0.1631 +- 0.0198    0.1495 +- 0.0040    0.917  -0.67
+   Be   Current    43.5   0.0294 +- 0.0027    0.0294 +- 0.0019    0.999  -0.01
+   Be   Current    63.9   0.0252 +- 0.0023    0.0282 +- 0.0019    1.121  +1.03
+   Be   Current    83.8   0.0242 +- 0.0022    0.0259 +- 0.0018    1.069  +0.59
+   Be   Current     104   0.0231 +- 0.0021    0.0244 +- 0.0017    1.055  +0.47
+   Be   Current     124   0.0223 +- 0.0020    0.0236 +- 0.0017    1.059  +0.50
+   Si   Current    43.5   0.1541 +- 0.0138    0.1591 +- 0.0042    1.033  +0.35
+   Si   Current    63.9   0.1430 +- 0.0129    0.1628 +- 0.0042    1.138  +1.46
+   Si   Current    83.8   0.1421 +- 0.0128    0.1608 +- 0.0042    1.131  +1.38
+   Si   Current     104   0.1407 +- 0.0127    0.1510 +- 0.0041    1.073  +0.77
+   Si   Current     124   0.1384 +- 0.0124    0.1495 +- 0.0040    1.080  +0.85
+   Be SiDet: n = 5, mean z = -0.33, rms z = 0.36, |z| < 2: 100 %, |z| < 3: 100 %; mean ratio 0.950
+   Be Current: n = 5, mean z = +0.52, rms z = 0.61, |z| < 2: 100 %, |z| < 3: 100 %; mean ratio 1.061
+   Si SiDet: n = 5, mean z = -0.64, rms z = 0.69, |z| < 2: 100 %, |z| < 3: 100 %; mean ratio 0.920
+   Si Current: n = 5, mean z = +0.96, rms z = 1.05, |z| < 2: 100 %, |z| < 3: 100 %; mean ratio 1.091
+   Joy's Be data sets by sample condition (Hussain et al. 2021): AMCSET / measured at 5-50 keV
+      ref.   2 Reimer, Tollkamp 1980        likely_high   5 keV 0.55 10 keV 0.65 20 keV 0.62 30 keV 0.65
+      ref.   5 Shimizu 1974                 clean         5 keV 0.78 10 keV 0.86
+      ref.   7 Philibert, Weinryb 1963      not_described 5 keV 0.63 10 keV 0.85 20 keV 1.07
+      ref.  13 Neubert, Rogaschewski 1980   not_described 20 keV 0.87 30 keV 0.91 50 keV 0.91
+      ref.  15 Drescher, Reimer, Seidel 1970 likely_high   10 keV 0.72 20 keV 0.65 30 keV 0.69 50 keV 0.66
+
+== Practical ranges in Al2O3 at 0.3-7.25 keV against Young 1956 (J.R. Young, 'Penetration of electrons in aluminum oxide films', Phys. Rev. 103, 292-293 (1956), doi:10.1103/PhysRev.103.292), Table I
+   for each film (areal density as printed) the transmission against energy (electrons above 50 eV
+   leaving the back; Young suppressed secondaries with -45 V), the steepest part extended to zero:
+   the intercept is the energy whose practical range is the film. AMCSET films of Al2O3 (density
+   3.0 g/cm3; only the areal density matters), 16 energies 0.4-2.5 x Young's, 4000 electrons each.
+   Below about 1 keV the transport is at the edge of its models (docs/ELECTRON_TRANSPORT.md).
+   film mg/cm2   E Young keV   E AMCSET keV   ratio
+      0.003        0.300         0.537      1.789
+      0.005        0.450         0.827      1.838
+      0.010        0.900         1.315      1.461
+      0.018        1.450         1.942      1.339
+      0.022        1.850         2.232      1.207
+      0.044        2.750         3.426      1.246
+      0.067        3.800         4.364      1.148
+      0.094        4.650         5.360      1.153
+      0.091        5.000         5.259      1.052
+      0.113        5.300         6.086      1.148
+      0.122        5.800         6.369      1.098
+      0.129        5.750         6.547      1.139
+      0.170        7.250         7.487      1.033
+   13 films: mean energy ratio 1.281, rms deviation 37.8 % (the range ratio is about the energy ratio to the power 1.35-1.7)
+
+== Backscatter of compounds against Joy's database (D.C. Joy...)
+   the well-defined compounds only (SiO2, PMMA, TaC, TiC, ZrC, V2O5); one data set each, no
+   uncertainty, charging and preparation undocumented: ratios only, a loose check. Thick
+   targets (20 um), normal incidence, electrons above 50 eV; energies 1-30 keV of the sets.
+   compound          ref   E keV: AMCSET/measured
+   SiO2                86   10 0.61, 7 0.62, 5 0.60, 4 0.59, 3 0.59, 2 0.59, 1 0.67   (mean 0.608)
+   PMMA (C5H8O2)n      86   10 0.94, 7 0.99, 5 1.06, 4 0.96, 3 1.07, 2 1.08, 1.5 1.18, 1 1.13   (mean 1.053)
+   TaC                112   1.06 1.66, 1.2 1.72   (mean 1.691)
+   TiC                112   1.09 0.94, 1.2 0.90   (mean 0.921)
+   ZrC                112   1.2 1.63   (mean 1.634)
+   V2O5                83   1.4 1.84, 1.8 2.03, 2 1.77, 2.52 1.79, 3 1.79, 4 1.80, 5 1.79   (mean 1.829)
+   all: 27 values, mean ratio 1.198, rms deviation 52.3 %
+

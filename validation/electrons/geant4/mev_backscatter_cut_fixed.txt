@@ -1,0 +1,15 @@
+AMCSET against Geant4 (option4), 10000 electrons per run (tools/validation/geant4_electrons.py)
+
+== MeV backscatter of thick targets (half AMCSET's CSDA range): electrons leaving the front
+   above 25 keV (Harder-Metzger's threshold) and above 100 keV (about Tabata's window), the
+   incident electron alone; Geant4 with photons transported ('g4+ph') and killed ('g4');
+   'from photons' = Geant4 electrons above 25 keV set in motion by a photon. AMCSET: 2000
+   energy bins, so the thresholds are bin edges (+-0.05 % of E0).
+   Al    15 MeV | back_e25 AMCSET 0.75 g4 0.84 g4+ph 0.88 % | back_e100 AMCSET 0.53 g4 0.68 g4+ph 0.69 % | primary_back AMCSET 0.18 g4 0.29 g4+ph 0.25 % | from photons 0.01 %
+   Al    20 MeV | back_e25 AMCSET 0.75 g4 0.90 g4+ph 0.79 % | back_e100 AMCSET 0.56 g4 0.64 g4+ph 0.60 % | primary_back AMCSET 0.16 g4 0.17 g4+ph 0.22 % | from photons 0.01 %
+   Cu    15 MeV | back_e25 AMCSET 2.32 g4 2.39 g4+ph 2.49 % | back_e100 AMCSET 2.13 g4 2.16 g4+ph 2.28 % | primary_back AMCSET 1.43 g4 1.36 g4+ph 1.38 % | from photons 0.09 %
+   Cu    20 MeV | back_e25 AMCSET 1.80 g4 1.62 g4+ph 1.94 % | back_e100 AMCSET 1.52 g4 1.41 g4+ph 1.75 % | primary_back AMCSET 0.86 g4 0.76 g4+ph 0.81 % | from photons 0.10 %
+   Pb    20 MeV | back_e25 AMCSET 6.04 g4 5.93 g4+ph 6.49 % | back_e100 AMCSET 5.75 g4 5.64 g4+ph 6.24 % | primary_back AMCSET 4.62 g4 4.30 g4+ph 4.43 % | from photons 0.65 %
+   Au  3.24 MeV | back_e25 AMCSET 32.80 g4 32.99 g4+ph 32.22 % | back_e100 AMCSET 32.50 g4 32.71 g4+ph 31.76 % | primary_back AMCSET 30.97 g4 31.07 g4+ph 29.98 % | from photons 0.30 %
+   Au  14.1 MeV | back_e25 AMCSET 9.05 g4 9.57 g4+ph 9.94 % | back_e100 AMCSET 8.76 g4 9.36 g4+ph 9.69 % | primary_back AMCSET 7.47 g4 8.05 g4+ph 7.89 % | from photons 0.70 %
+

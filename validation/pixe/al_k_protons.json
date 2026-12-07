@@ -1,0 +1,202 @@
+[
+ {
+  "energy_MeV": 0.025,
+  "measured_b": 0.00202,
+  "ecpssr_b": 0.00176635,
+  "pwba_b": 0.0643406,
+  "ecpssr_ratio": 0.874430693069307,
+  "pwba_ratio": 31.851782178217817
+ },
+ {
+  "energy_MeV": 0.035,
+  "measured_b": 0.0161,
+  "ecpssr_b": 0.0147172,
+  "pwba_b": 0.216914,
+  "ecpssr_ratio": 0.914111801242236,
+  "pwba_ratio": 13.472919254658384
+ },
+ {
+  "energy_MeV": 0.05,
+  "measured_b": 0.107,
+  "ecpssr_b": 0.0952658,
+  "pwba_b": 0.748863,
+  "ecpssr_ratio": 0.8903345794392523,
+  "pwba_ratio": 6.998719626168224
+ },
+ {
+  "energy_MeV": 0.07,
+  "measured_b": 0.433,
+  "ecpssr_b": 0.442009,
+  "pwba_b": 2.27481,
+  "ecpssr_ratio": 1.0208060046189376,
+  "pwba_ratio": 5.253602771362587
+ },
+ {
+  "energy_MeV": 0.09,
+  "measured_b": 1.14,
+  "ecpssr_b": 1.25549,
+  "pwba_b": 4.98598,
+  "ecpssr_ratio": 1.1013070175438597,
+  "pwba_ratio": 4.373666666666667
+ },
+ {
+  "energy_MeV": 0.11,
+  "measured_b": 2.35,
+  "ecpssr_b": 2.74107,
+  "pwba_b": 9.04409,
+  "ecpssr_ratio": 1.1664127659574468,
+  "pwba_ratio": 3.848548936170213
+ },
+ {
+  "energy_MeV": 0.14,
+  "measured_b": 6.44,
+  "ecpssr_b": 6.61298,
+  "pwba_b": 17.7543,
+  "ecpssr_ratio": 1.026860248447205,
+  "pwba_ratio": 2.7568788819875776
+ },
+ {
+  "energy_MeV": 0.16,
+  "measured_b": 9.14,
+  "ecpssr_b": 10.4833,
+  "pwba_b": 25.2612,
+  "ecpssr_ratio": 1.1469693654266957,
+  "pwba_ratio": 2.763807439824945
+ },
+ {
+  "energy_MeV": 0.2,
+  "measured_b": 17.9,
+  "ecpssr_b": 21.6797,
+  "pwba_b": 44.0151,
+  "ecpssr_ratio": 1.2111564245810058,
+  "pwba_ratio": 2.4589441340782123
+ },
+ {
+  "energy_MeV": 0.25,
+  "measured_b": 31.1,
+  "ecpssr_b": 42.2785,
+  "pwba_b": 73.329,
+  "ecpssr_ratio": 1.3594372990353698,
+  "pwba_ratio": 2.3578456591639867
+ },
+ {
+  "energy_MeV": 0.306,
+  "measured_b": 53.4,
+  "ecpssr_b": 73.3161,
+  "pwba_b": 111.871,
+  "ecpssr_ratio": 1.3729606741573035,
+  "pwba_ratio": 2.0949625468164794
+ },
+ {
+  "energy_MeV": 0.408,
+  "measured_b": 98.1,
+  "ecpssr_b": 146.109,
+  "pwba_b": 191.129,
+  "ecpssr_ratio": 1.4893883792048932,
+  "pwba_ratio": 1.9483078491335373
+ },
+ {
+  "energy_MeV": 0.51,
+  "measured_b": 170.0,
+  "ecpssr_b": 230.825,
+  "pwba_b": 274.495,
+  "ecpssr_ratio": 1.3577941176470587,
+  "pwba_ratio": 1.6146764705882353
+ },
+ {
+  "energy_MeV": 0.714,
+  "measured_b": 295.0,
+  "ecpssr_b": 405.991,
+  "pwba_b": 434.894,
+  "ecpssr_ratio": 1.3762406779661016,
+  "pwba_ratio": 1.4742169491525423
+ },
+ {
+  "energy_MeV": 0.918,
+  "measured_b": 401.0,
+  "ecpssr_b": 564.262,
+  "pwba_b": 574.574,
+  "ecpssr_ratio": 1.4071371571072318,
+  "pwba_ratio": 1.4328528678304238
+ },
+ {
+  "energy_MeV": 1.12,
+  "measured_b": 484.0,
+  "ecpssr_b": 695.623,
+  "pwba_b": 689.672,
+  "ecpssr_ratio": 1.4372376033057852,
+  "pwba_ratio": 1.4249421487603307
+ },
+ {
+  "energy_MeV": 1.33,
+  "measured_b": 548.0,
+  "ecpssr_b": 805.932,
+  "pwba_b": 786.674,
+  "ecpssr_ratio": 1.4706788321167883,
+  "pwba_ratio": 1.435536496350365
+ },
+ {
+  "energy_MeV": 1.53,
+  "measured_b": 604.0,
+  "ecpssr_b": 889.206,
+  "pwba_b": 860.571,
+  "ecpssr_ratio": 1.4721953642384107,
+  "pwba_ratio": 1.4247864238410597
+ },
+ {
+  "energy_MeV": 1.73,
+  "measured_b": 650.0,
+  "ecpssr_b": 954.999,
+  "pwba_b": 919.648,
+  "ecpssr_ratio": 1.4692292307692307,
+  "pwba_ratio": 1.4148430769230769
+ },
+ {
+  "energy_MeV": 1.94,
+  "measured_b": 689.0,
+  "ecpssr_b": 1008.51,
+  "pwba_b": 968.195,
+  "ecpssr_ratio": 1.4637300435413643,
+  "pwba_ratio": 1.4052177068214804
+ },
+ {
+  "energy_MeV": 2.14,
+  "measured_b": 723.0,
+  "ecpssr_b": 1047.54,
+  "pwba_b": 1004.22,
+  "ecpssr_ratio": 1.4488796680497924,
+  "pwba_ratio": 1.3889626556016599
+ },
+ {
+  "energy_MeV": 2.35,
+  "measured_b": 754.0,
+  "ecpssr_b": 1078.25,
+  "pwba_b": 1032.91,
+  "ecpssr_ratio": 1.4300397877984086,
+  "pwba_ratio": 1.3699071618037137
+ },
+ {
+  "energy_MeV": 2.55,
+  "measured_b": 781.0,
+  "ecpssr_b": 1099.82,
+  "pwba_b": 1053.36,
+  "ecpssr_ratio": 1.4082202304737514,
+  "pwba_ratio": 1.348732394366197
+ },
+ {
+  "energy_MeV": 2.75,
+  "measured_b": 809.0,
+  "ecpssr_b": 1115.04,
+  "pwba_b": 1068.27,
+  "ecpssr_ratio": 1.3782941903584671,
+  "pwba_ratio": 1.3204820766378245
+ },
+ {
+  "energy_MeV": 2.96,
+  "measured_b": 837.0,
+  "ecpssr_b": 1125.6,
+  "pwba_b": 1078.9,
+  "ecpssr_ratio": 1.3448028673835124,
+  "pwba_ratio": 1.2890083632019116
+ }
+]

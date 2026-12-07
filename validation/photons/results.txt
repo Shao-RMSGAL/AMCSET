@@ -1,0 +1,42 @@
+== Mass attenuation coefficients: AMCSET (EPICS2025, S(x) incoherent) / XCOM
+   coherent        199 values (process >= 1 % of mu): within 1 % 52, within 3 % 92; largest Gd 0.05 MeV 0.557, W 0.01 MeV 0.596, Au 0.08 MeV 0.637
+   incoherent      357 values (process >= 1 % of mu): within 1 % 329, within 3 % 351; largest Si 1000 MeV 0.956, H 1000 MeV 0.956, Be 1000 MeV 0.956
+   photoelectric   245 values (process >= 1 % of mu): within 1 % 244, within 3 % 245; largest W 0.002 MeV 0.973, Gd 0.01 MeV 0.994, U 0.02 MeV 1.005
+   pair_nuclear    162 values (process >= 1 % of mu): within 1 % 162, within 3 % 162; largest U 20 MeV 0.999, Gd 20 MeV 0.999, U 10 MeV 0.999
+   pair_electron    89 values (process >= 1 % of mu): within 1 % 89, within 3 % 89; largest O 50 MeV 1.000, U 100 MeV 1.000, Pb 300 MeV 1.000
+   total           448 values (process >= 1 % of mu): within 1 % 440, within 3 % 446; largest Gd 0.05 MeV 0.948, Au 0.08 MeV 0.951, W 0.002 MeV 0.972
+== Narrow-beam (uncollided) transmission against exp(-mu t), mu from XCOM (with coherent)
+   Al   0.03 MeV, 1 mfp: 0.3669 +- 0.0034 vs 0.3679 (z -0.3)
+   Al   0.03 MeV, 3 mfp: 0.0488 +- 0.0015 vs 0.0498 (z -0.6)
+   Al    0.1 MeV, 1 mfp: 0.3641 +- 0.0034 vs 0.3679 (z -1.1)
+   Al    0.1 MeV, 3 mfp: 0.0515 +- 0.0016 vs 0.0498 (z +1.1)
+   Al  0.662 MeV, 1 mfp: 0.3630 +- 0.0034 vs 0.3679 (z -1.4)
+   Al  0.662 MeV, 3 mfp: 0.0486 +- 0.0015 vs 0.0498 (z -0.7)
+   Al   1.25 MeV, 1 mfp: 0.3669 +- 0.0034 vs 0.3679 (z -0.3)
+   Al   1.25 MeV, 3 mfp: 0.0475 +- 0.0015 vs 0.0498 (z -1.5)
+   Al     10 MeV, 1 mfp: 0.3746 +- 0.0034 vs 0.3679 (z +2.0)
+   Al     10 MeV, 3 mfp: 0.0511 +- 0.0016 vs 0.0498 (z +0.8)
+   Cu   0.03 MeV, 1 mfp: 0.3693 +- 0.0034 vs 0.3679 (z +0.4)
+   Cu   0.03 MeV, 3 mfp: 0.0487 +- 0.0015 vs 0.0498 (z -0.7)
+   Cu    0.1 MeV, 1 mfp: 0.3684 +- 0.0034 vs 0.3679 (z +0.1)
+   Cu    0.1 MeV, 3 mfp: 0.0524 +- 0.0016 vs 0.0498 (z +1.7)
+   Cu  0.662 MeV, 1 mfp: 0.3705 +- 0.0034 vs 0.3679 (z +0.8)
+   Cu  0.662 MeV, 3 mfp: 0.0517 +- 0.0016 vs 0.0498 (z +1.2)
+   Cu   1.25 MeV, 1 mfp: 0.3725 +- 0.0034 vs 0.3679 (z +1.4)
+   Cu   1.25 MeV, 3 mfp: 0.0515 +- 0.0016 vs 0.0498 (z +1.1)
+   Cu     10 MeV, 1 mfp: 0.3655 +- 0.0034 vs 0.3679 (z -0.7)
+   Cu     10 MeV, 3 mfp: 0.0508 +- 0.0016 vs 0.0498 (z +0.7)
+   Pb   0.03 MeV, 1 mfp: 0.3690 +- 0.0034 vs 0.3679 (z +0.3)
+   Pb   0.03 MeV, 3 mfp: 0.0464 +- 0.0015 vs 0.0498 (z -2.3)
+   Pb    0.1 MeV, 1 mfp: 0.3673 +- 0.0034 vs 0.3679 (z -0.2)
+   Pb    0.1 MeV, 3 mfp: 0.0486 +- 0.0015 vs 0.0498 (z -0.8)
+   Pb  0.662 MeV, 1 mfp: 0.3673 +- 0.0034 vs 0.3679 (z -0.2)
+   Pb  0.662 MeV, 3 mfp: 0.0503 +- 0.0015 vs 0.0498 (z +0.3)
+   Pb   1.25 MeV, 1 mfp: 0.3623 +- 0.0034 vs 0.3679 (z -1.6)
+   Pb   1.25 MeV, 3 mfp: 0.0481 +- 0.0015 vs 0.0498 (z -1.1)
+   Pb     10 MeV, 1 mfp: 0.3680 +- 0.0034 vs 0.3679 (z +0.1)
+   Pb     10 MeV, 3 mfp: 0.0484 +- 0.0015 vs 0.0498 (z -0.9)
+== Energy balance (sum of every term) and the source photons' fate
+   Pb 0.05 MeV 0.05 cm: sum 1.000000000000, pairs 0.0000, fluorescence 0.2925
+   Pb 20 MeV 2 cm: sum 1.000000000000, pairs 0.8825, fluorescence 9.1700
+   Cu 6 MeV 1 cm: sum 1.000000000000, pairs 0.0975, fluorescence 0.1275

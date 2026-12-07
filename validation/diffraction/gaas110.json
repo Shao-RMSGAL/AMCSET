@@ -1,0 +1,1 @@
+{"ion": {"element": "H", "energy": "1 MeV"}, "layers": [{"thickness": "1 um", "crystal": {"structure": "zincblende", "a": "5.6533 A", "sublattices": ["Ga", "As"], "orientation": {"surface": [1, 1, 0], "reference": [0, 0, 1]}, "vibrations": [{"element": "Ga", "rms": "0 A"}, {"element": "As", "rms": "0 A"}]}}]}

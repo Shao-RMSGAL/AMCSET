@@ -36,6 +36,7 @@ import re
 import subprocess
 import sys
 import time
+import zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -68,6 +69,10 @@ def main():
     ap.add_argument('--only', help='regular expression on case names')
     ap.add_argument('--skip', help='regular expression on case names to skip')
     ap.add_argument('--extra', default='', help='extra amcset arguments (one string)')
+    ap.add_argument('--shared-seeds', action='store_true',
+                    help='give every case the same seeds (the old behaviour; pooled statistics over '
+                         'cases are then not of independent runs: AMCSET\'s streams depend only on the '
+                         'seed and the ion number)')
     ap.add_argument('--replicate-seeds', default='',
                     help='TRIM seed replicates (cases named <id>_<name>_s<k> that differ only in the '
                          'seed) are run once, for the first finished one, with these seeds '
@@ -98,12 +103,15 @@ def main():
                 continue
             groups_done.add(m.group(1))
             case_seeds = rep_seeds
+        # Each case its own block of seeds (stable: from its name), unless --shared-seeds.
+        # The output folders keep the listed seed; the run uses seed + offset.
+        offset = 0 if args.shared_seeds else 1000 * (zlib.crc32((m.group(1) if m else case).encode()) % 2000000)
         for seed in case_seeds:
             out_json = os.path.join(cmp_dir, '%s.%d.json' % (case, seed))
             if os.path.exists(out_json):
                 continue
             odir = os.path.join(args.out_dir, case, str(seed))
-            cmd = [args.amcset, 'trim', os.path.join(cdir, 'TRIM.IN'), '-n', str(n), '-s', str(seed),
+            cmd = [args.amcset, 'trim', os.path.join(cdir, 'TRIM.IN'), '-n', str(n), '-s', str(seed + offset),
                    '-q', '--formats', 'trim', '-o', odir]
             if args.threads:
                 cmd += ['-j', str(args.threads)]

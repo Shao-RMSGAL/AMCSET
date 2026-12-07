@@ -1,0 +1,1 @@
+{"ion": {"element": "H", "energy": "1 MeV"}, "layers": [{"thickness": "1 um", "crystal": {"structure": "diamond", "a": "5.431 A", "sublattices": ["Si"], "orientation": {"surface": [1, 1, 0], "reference": [0, 0, 1]}, "vibrations": [{"element": "Si", "rms": "0.075 A"}]}}]}

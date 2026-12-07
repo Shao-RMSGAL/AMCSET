@@ -1,0 +1,32 @@
+{
+ "mode": "native",
+ "ion": {
+  "element": "H",
+  "energy": "20 keV",
+  "angle": "70 deg"
+ },
+ "layers": [
+  {
+   "name": "Ni",
+   "thickness": "20 um",
+   "crystal": {
+    "structure": "fcc",
+    "a": "3.524 A",
+    "sublattices": [
+     "Ni"
+    ],
+    "temperature": "300 K",
+    "vibrations": [
+     {
+      "element": "Ni",
+      "debye_temperature": "450 K"
+     }
+    ]
+   }
+  }
+ ],
+ "seed": 11,
+ "native": {
+  "electron": true
+ }
+}
