@@ -112,6 +112,26 @@ struct Options {
   std::string to = "10 MeV";
   unsigned per_decade = 10;
   std::string units = "eV/A";
+  // electron-dcs command (elastic cross sections of electrons)
+  std::string angles;               //!< --angles "1,10,90": DCS columns (deg)
+  bool born = false;                //!< --born: the first-Born screened Mott model, not partial waves
+  bool no_exchange = false;         //!< --no-exchange: partial waves without the exchange potential
+  bool tabulated = false;           //!< --tabulated: the transport's tables, at its grid energies
+  std::optional<std::string> table; //!< --table FILE: write the elastic DCS table
+  bool positron = false;            //!< --positron: positrons (electron-dcs)
+  // ionization command (inner-shell ionization by ions)
+  std::string shells = "all";       //!< --shell K|L|M|all|K,L1,...: the subshells (ionization)
+  std::string model = "ecpssr";     //!< --theory ecpssr|pwba (ionization)
+  // electron-photon transport (native.particle, native.photon_physics)
+  std::optional<std::string> particle; //!< --particle ion|electron|positron|photon (mode native)
+  bool no_photons = false;             //!< --no-photons: photons not followed in electron runs
+  //! --tally KEY=on|off (repeatable): optional tallies (output.tallies; output/tally_catalog.h)
+  std::vector<std::string> tallies;
+  //! --follow atoms|all: SRIM mode follows the atoms only (as TRIM) or also electrons and photons
+  //! (physics.particles)
+  std::optional<std::string> follow;
+  // attenuation command
+  std::string compton = "impulse";     //!< --compton impulse|scattering-function|klein-nishina
   bool lammps = false;  //!< --lammps: a table for LAMMPS fix electron/stopping
   unsigned ntypes = 0;  //!< --ntypes N: repeat a single ion's column N times (LAMMPS)
   // cell command (unit cells: built-in structures and cell files)
@@ -129,6 +149,29 @@ struct Options {
   std::string twist;                      //!< --twist ANGLE
   std::string beam;                       //!< --beam "u v w"
   std::string tilt;                       //!< --tilt ANGLE
+  // diffraction command (electron/diffraction.h)
+  std::optional<std::size_t> layer;       //!< --layer N (1-based; default: the first crystal layer)
+  std::optional<std::string> energy;      //!< --energy E: the electrons' energy
+  std::string gonio;                      //!< --gonio A,B: goniometer tilts about the pattern's x and y (deg)
+  bool rings = false;                     //!< --rings: powder rings (polycrystal)
+  bool dynamical = false;                 //!< --dynamical: Bloch waves instead of kinematic
+  bool factors = false;                   //!< --factors: the atomic scattering factors of the layer's elements
+  std::optional<std::string> thickness;   //!< --thickness T: the foil (default 500 A)
+  std::optional<double> g_max;            //!< --gmax G: largest |g| (1/A; default 1.5)
+  std::optional<std::size_t> beams;       //!< --beams N: at most N Bloch waves (default 400)
+  std::optional<double> s_max;            //!< --smax S: largest excitation error (1/A; default 0.05)
+  bool absorption = false;                //!< --absorption: Bloch waves with thermal diffuse absorption
+  // kikuchi command (electron/kikuchi.h)
+  std::string pattern = "ebsd";           //!< --pattern ebsd|ecp|grains
+  std::optional<std::size_t> electrons;   //!< --electrons N: Monte Carlo electrons (default 20000)
+  std::optional<std::size_t> master_size; //!< --size N: master pattern pixels a side (default 101)
+  std::optional<std::size_t> energy_bins; //!< --energy-bins N: EBSD exit-energy bins (default 3)
+  std::optional<std::string> min_exit_energy; //!< --min-exit-energy E: EBSD electrons leaving with at least E
+  std::string detector;                   //!< --detector WxH: EBSD detector pixels (default 160x120)
+  std::string pattern_centre;             //!< --pc X,Y: pattern centre (fractions of width, height)
+  std::optional<double> detector_distance;//!< --distance D: detector distance in detector widths
+  std::optional<double> detector_tilt;    //!< --detector-tilt DEG
+  std::optional<double> half_angle;       //!< --half-angle DEG: ECP rocking range
 };
 
 
@@ -160,6 +203,27 @@ std::vector<std::pair<unsigned, double>> parse_composition(const std::string &sp
 int print_stopping_table(const Options &options, std::ostream &out);
 
 /*!
+ * \brief The `electron-dcs` command: elastic cross sections of electrons on
+ * an element (partial waves or --born), or with --table the bundled table.
+ */
+int print_electron_dcs(const Options &options, std::ostream &out);
+
+/*!
+ * \brief The `ionization` command: inner-shell (K, L, M) ionization cross
+ * sections of an element by an ion (ECPSSR or PWBA; physics/inner_shell.h),
+ * with the X-ray production cross sections from EADL's fluorescence yields;
+ * or, with --table FILE, the hydrogenic table (inner_shell_gos.data).
+ */
+int print_ionization(const Options &options, std::ostream &out);
+
+/*!
+ * \brief The `attenuation` command: photon attenuation coefficients of a
+ * target per process, like NIST XCOM (docs/PHOTON_TRANSPORT.md), from the data
+ * and models of the photon transport.
+ */
+int print_attenuation_table(const Options &options, std::ostream &out);
+
+/*!
  * \brief The `cell` command: a unit cell from a file or a built-in
  * structure; prints its summary (or with --json the scenario's "crystal"
  * object) to \p out, converts it with -o, and gives the tilt and twist of a
@@ -167,6 +231,25 @@ int print_stopping_table(const Options &options, std::ostream &out);
  * \throws UsageError, std::invalid_argument, std::runtime_error
  */
 int print_cell(const Options &options, std::ostream &out);
+
+/*!
+ * \brief The `diffraction` command: the electron diffraction pattern of a
+ * crystal layer of a scenario (electron/diffraction.h): spots (kinematic, or
+ * Bloch waves with --dynamical) for the scenario's beam direction turned by
+ * --gonio, or along --beam [uvw]; or the powder rings (--rings).
+ * \throws UsageError, std::invalid_argument
+ */
+int print_diffraction(const Options &options, std::ostream &out);
+
+/*!
+ * \brief The `kikuchi` command: the Kikuchi pattern (EBSD), electron
+ * channeling pattern (ECP) or the channeling contrast of the grains of a
+ * crystal layer (electron/kikuchi.h). Runs the electron transport, then the
+ * Bloch waves; writes PNG images and the Monte Carlo weights to --output
+ * (default ./kikuchi) and a report to \p out.
+ * \throws UsageError, std::invalid_argument, std::runtime_error
+ */
+int print_kikuchi(const Options &options, std::ostream &out);
 
 //! A text progress bar on stderr (only when enabled and stderr is a terminal).
 class ProgressBar {

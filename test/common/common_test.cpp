@@ -282,33 +282,16 @@ TEST_F(CommonTest, cancellation_skips_unstarted_bombardments) try {
   FAIL();
 }
 
-TEST_F(CommonTest, electron_bombardment_runs) try {
-
-  auto electron_stopping_energy = energy_quantity(1.0 * kilo_electron_volt);
-  size_t z_number = 26;
-  size_t mass_number = 56;
-  bool enable_damage_cascade = true;
-  auto ion_stopping_energy = energy_quantity(0.04 * kilo_electron_volt);
-  auto ion_displacement_energy = energy_quantity(0.04 * kilo_electron_volt);
-  size_t divisor_angle_number = 64;
-  size_t flying_distance_number = 64;
+//! Electrons run in the electron engine (electron_test.cpp); the native
+//! Simulation refuses them instead of running the removed Electron class.
+TEST_F(CommonTest, native_simulation_refuses_electrons) try {
   auto range = length_quantity(80000000.0 * angstrom);
-  size_t bombardment_count = 1;
-  bool is_electron = true;
-  auto incident_energy = energy_quantity(50.0 * kilo_electron_volt);
-  size_t thread_count = 1;
-  angle_quantity incident_angle = angle_quantity(0.0 * si::radian);
-
   auto volume = Volume({create_iron_layer(range)});
-  Simulation::Settings settings(
-      electron_stopping_energy, z_number, mass_number, enable_damage_cascade,
-      ion_stopping_energy, ion_displacement_energy,
-      divisor_angle_number, flying_distance_number, range, bombardment_count,
-      is_electron, incident_energy, thread_count, incident_angle);
-
+  Simulation::Settings settings(1.0 * kilo_electron_volt, 0, 0, false, 0.04 * kilo_electron_volt,
+                                0.04 * kilo_electron_volt, 64, 64, range, 1, true, 50.0 * kilo_electron_volt, 1,
+                                angle_quantity(0.0 * si::radian));
   Simulation simulation(settings, std::move(volume));
-  EXPECT_EQ(simulation.run_simulation(), 0);
-  EXPECT_EQ(simulation.get_completed_bombardment_count(), bombardment_count);
+  EXPECT_THROW(simulation.run_simulation(), std::exception);
 } catch (const std::exception &e) {
   print_exception(e);
   FAIL();
@@ -991,6 +974,8 @@ TEST_F(CommonTest, laboratory_angle_from_cm_angle) try {
   const mass_quantity light = 1.008 * atomic_mass_unit;
   const mass_quantity heavy = 1.0e6 * atomic_mass_unit;
   EXPECT_NEAR(ion.laboratory_scattering_angle(1.0 * amcset::common::radian, light, heavy).value(), 1.0, 1e-5);
+  // Backward in the laboratory too (P7): H on W at theta_cm = 3.0 rad turns back by about 3 rad.
+  EXPECT_GT(ion.laboratory_scattering_angle(3.0 * amcset::common::radian, light, heavy).value(), 2.9);
 } catch (const std::exception &e) {
   print_exception(e);
   FAIL();
@@ -1020,35 +1005,4 @@ TEST_F(CommonTest, screening_functions_are_normalized) try {
   FAIL();
 }
 
-//! P6: electron stopping powers in the right units. NIST ESTAR, aluminium,
-//! 1 MeV: collision stopping 1.465 MeV cm^2/g.
-TEST_F(CommonTest, electron_collision_stopping_matches_estar) try {
-  auto simulation = create_simulation();
-  boost::random::uniform_01<double> uniform_distribution;
-  boost::random::mt19937 random_number_generator(3);
-  ParticleDataLeaf data;
-  Bombardment bombardment(simulation, 0);
-  Electron electron(0, 0, simulation, uniform_distribution, random_number_generator, data, bombardment);
-  const auto rho = 2.699 * gram_per_cubic_centimeter;
-  const mass_quantity m_al = 26.98 * atomic_mass_unit;
-  const number_density_quantity n = rho / m_al;
-  const auto s = electron.ionization_stopping_power(1.0 * mega_electron_volt, 13.0, n);
-  const double mass_stopping = in_units(s / rho, mega_electron_volt * square_centimeter / gram);
-  EXPECT_NEAR(mass_stopping, 1.465, 0.08);
-  // Radiative stopping is small at 1 MeV and grows ~linearly with energy.
-  const auto r1 = electron.bremsstrahlung_stopping_power(1.0 * mega_electron_volt, 13.0, n);
-  const auto r10 = electron.bremsstrahlung_stopping_power(10.0 * mega_electron_volt, 13.0, n);
-  EXPECT_LT(r1, 0.1 * s);
-  EXPECT_GT(r10 / r1, 8.0);
-  // Mean free path from a cross section: 1/(N sigma), plus one atomic spacing.
-  const area_quantity sigma = 1.0e-16 * square_centimeter;
-  double mean = 0.0;
-  for (int i = 0; i < 2000; ++i) mean += in_units(electron.generate_flying_distance(sigma, n), angstrom);
-  mean /= 2000.0;
-  const double expected = in_units(1.0 / (n * sigma), angstrom);
-  EXPECT_GT(mean, 0.8 * expected);
-  EXPECT_LT(mean, 1.3 * expected + 5.0);
-} catch (const std::exception &e) {
-  print_exception(e);
-  FAIL();
-}
+// (P6, electron stopping in the right units: now electron_test.cpp, ElectronPhysics.*.)

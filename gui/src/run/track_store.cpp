@@ -24,6 +24,18 @@
 namespace amcset {
 namespace gui {
 
+PathClass path_class(const TrackSegment &s) noexcept {
+  if (s.generation == 0) return PathClass::incident;
+  switch (s.particle()) {
+  case 1:
+    return s.origin() == static_cast<unsigned>(common::CollisionPoint::Origin::knock_on) ? PathClass::knock_on
+                                                                                         : PathClass::electron;
+  case 2: return PathClass::positron;
+  case 3: return PathClass::photon;
+  default: return PathClass::recoil;
+  }
+}
+
 TrackStore::TrackStore(std::size_t max_segments) : max_segments_(max_segments) {}
 
 void TrackStore::clear() {
@@ -31,6 +43,8 @@ void TrackStore::clear() {
   segments_.shrink_to_fit();
   histories_ = 0;
   species_.clear();
+  for (auto &c : classes_) c = 0;
+  incident_particle_ = 0;
   entries_.clear();
   entries_.shrink_to_fit();
   for (int k = 0; k < 3; ++k) lo_[k] = hi_[k] = true_lo_[k] = true_hi_[k] = 0.0f;
@@ -71,10 +85,13 @@ bool TrackStore::add_history(const std::vector<common::CollisionPoint> &points) 
       }
       s.z = static_cast<std::uint8_t>(std::min<std::size_t>(cp.z_number, 255));
       s.generation = static_cast<std::uint8_t>(std::min<std::size_t>(cp.generation, 255));
-      s.flags = 0;
+      s.flags = static_cast<std::uint16_t>((cp.particle & 0xfu) | ((static_cast<unsigned>(cp.origin) & 0xfu) << 4));
       s.history = history;
       segments_.push_back(s);
-      if (s.generation > 0) {
+      const auto cls = path_class(s);
+      ++classes_[static_cast<int>(cls)];
+      if (cls == PathClass::incident && classes_[0] == 1) incident_particle_ = s.particle();
+      if (cls == PathClass::recoil) {
         if (species_.size() <= s.z) species_.resize(s.z + 1, 0);
         ++species_[s.z];
       }

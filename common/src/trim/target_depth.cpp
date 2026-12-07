@@ -369,14 +369,11 @@ std::vector<std::string> TrimConfig::plausibility_warnings() const {
   return w;
 }
 
-AutoDepthResult size_target(TrimConfig &c, const std::atomic<bool> *cancel) {
+AutoDepthResult size_last_layer(TrimConfig &c, const DepthProbe &probe, const DepthSearch &search,
+                                const std::atomic<bool> *cancel) {
   AutoDepthResult r;
   if (c.layers.empty()) throw std::invalid_argument("auto_depth: the target has no layers");
   r.last_layer_width = c.layers.back().width;
-  if (c.source == TrimConfig::Source::particle_recoils) {
-    r.notes.push_back("automatic target depth: not used for a recoil source (its atoms start at given depths)");
-    return r;
-  }
   const auto &opt = c.auto_depth;
   if (!(opt.margin > 0.0 && opt.margin < 1.0)) {
     throw std::invalid_argument("auto_depth.margin: must be above 0 and below 1, got " + num_text(opt.margin));
@@ -386,7 +383,7 @@ AutoDepthResult size_target(TrimConfig &c, const std::atomic<bool> *cancel) {
     throw std::invalid_argument("auto_depth.shrink_below: must be above 0 and below 1, got " +
                                 num_text(opt.shrink_below));
   }
-  // (A shrunk target puts the deepest ion at 1 - margin, which must count as deep enough.)
+  // (A shrunk target puts the deepest particle at 1 - margin, which must count as deep enough.)
   const double shrink_below = std::min(opt.shrink_below, 1.0 - opt.margin);
   double top = 0.0; // Angstrom above the last layer
   for (std::size_t i = 0; i + 1 < c.layers.size(); ++i) top += in_units(c.layers[i].width, angstrom);
@@ -396,51 +393,13 @@ AutoDepthResult size_target(TrimConfig &c, const std::atomic<bool> *cancel) {
   const auto clean_last = [&](double a) {
     return std::clamp(clean_length_A(std::max(a, min_last)), min_last, std::max(min_last, max_total_A - top));
   };
-
-  // The crystal transport: channeled ions stop far beyond the estimate, which
-  // knows no lattice (up to 16 times the amorphous range along an open axis,
-  // tools/crystal/range_study.py). A test run costs the same in any box, so
-  // the first one is made in a box that holds them (crystal_first times the
-  // estimate; crystal_growth times deeper while ions still leave it), and the
-  // box is then trimmed to the deepest ion: two test runs as a rule.
-  const bool crystal = c.transport == TrimConfig::Transport::crystal;
-  constexpr double crystal_first = 32.0;
-  constexpr double crystal_growth = 8.0;
-  const double growth = crystal ? crystal_growth : 2.0;
-
-  // Start: the estimated depth of the deepest ions (estimate_deepest; the
-  // path length for the check that they reach the last layer at all).
-  const double reach = in_units(estimate_penetration(c), angstrom);
-  const double deepest_guess = in_units(estimate_deepest(c), angstrom);
+  // The first thickness: from the caller's guess of the deepest particle (the
+  // current one without a guess), or the deepest box allowed.
   double last = in_units(c.layers.back().width, angstrom);
-  if (std::isfinite(reach) && reach > 0.0) {
-    // (Ions expected to stop above the last layer: the test runs decide,
-    // and the last layer is then made thin.)
-    last = crystal ? crystal_first * deepest_guess - top : deepest_guess - top;
-  }
+  if (search.first_box_max) last = max_total_A - top;
+  else if (search.first_total_A) last = *search.first_total_A - top;
   last = clean_last(last);
-  // Quick-mode test runs (only the depths matter).
   TrimConfig t = c;
-  t.damage = DamageCalculation::kinchin_pease;
-  t.ion_count = t.source == TrimConfig::Source::beam ? opt.test_ions
-                                                     : std::min<std::size_t>(opt.test_ions, t.particles.size());
-  t.first_ion = 0;
-  t.output_directory.clear();
-  t.record_ion_positions = true;
-  t.record_exiting_atoms = false;
-  t.collision_details_ions = 0;
-  t.trajectory_ions = 0;
-  t.exyz_interval = 0.0 * electron_volt;
-  t.window_start = 0.0 * angstrom;
-  t.window_end = 0.0 * angstrom;
-  // The fast approximations, except with the crystal transport: channeling
-  // is decided by many small deflections, so its test runs keep the
-  // arithmetic the calculation itself will use.
-  if (!crystal) t.fast_math = true;
-  t.auto_depth.enabled = false;
-  t.random_seed = false; // the scenario's seed: the same size for every run of the scenario
-  t.trajectory_export = {}; // the test runs write no files
-  t.md_events = {};
   bool done = false;
   for (int run = 0; run < 12 && !done; ++run) {
     if (cancel != nullptr && cancel->load()) {
@@ -448,36 +407,34 @@ AutoDepthResult size_target(TrimConfig &c, const std::atomic<bool> *cancel) {
       return r;
     }
     t.layers.back().width = last * angstrom;
-    TrimSimulation sim(t);
-    sim.run();
+    const DepthProbeResult p = probe(t);
     ++r.runs;
-    double deepest = 0.0;
-    for (const auto &p : sim.tallies().positions) deepest = std::max(deepest, p.x);
+    const double deepest = p.deepest_A;
     r.deepest = deepest * angstrom;
-    r.transmitted = sim.tallies().transmitted;
+    r.transmitted = p.transmitted;
     const double total = top + last;
     AMCSET_LOG(info) << "auto depth run " << r.runs << ": last layer " << last << " A, deepest " << deepest
                      << " A, transmitted " << r.transmitted;
     if (r.transmitted > 0) {
       if (total >= max_total_A) {
-        r.notes.push_back("automatic target depth: ions are still transmitted through " + length_text(total) +
-                          "; the depth was not increased further");
+        r.notes.push_back("automatic target depth: " + search.particles + " are still transmitted through " +
+                          length_text(total) + "; the depth was not increased further");
         break;
       }
-      last = clean_last(std::max(growth * last, growth * total - top));
+      last = clean_last(std::max(search.growth * last, search.growth * total - top));
       continue;
     }
-    // Deep enough: the deepest ion reaches shrink_below of the target (or
+    // Deep enough: the deepest particle reaches shrink_below of the target (or
     // the last layer is as thin as it can be).
     if (deepest >= shrink_below * total * (1.0 - 1e-12) || last <= min_last) {
       if (deepest < top) {
-        r.notes.push_back("automatic target depth: the ions stop above the last layer (deepest " +
+        r.notes.push_back("automatic target depth: the " + search.particles + " stop above the last layer (deepest " +
                           length_text(deepest) + "); it is made as thin as it can be");
       }
       done = true;
       break;
     }
-    // Shrink: the deepest ion at the start of the last margin (the most
+    // Shrink: the deepest particle at the start of the last margin (the most
     // room behind it for the deeper tail of a longer run).
     const double shrunk = clean_last(deepest / (1.0 - opt.margin) - top);
     if (shrunk >= last) { // (rounding: no thinner clean thickness)
@@ -500,14 +457,87 @@ AutoDepthResult size_target(TrimConfig &c, const std::atomic<bool> *cancel) {
   }
   r.notes.insert(r.notes.begin(), "automatic target depth: last layer ('" + c.layers.back().name + "') " +
                                       length_text(before) + " -> " + length_text(last) + " (deepest of " +
-                                      std::to_string(t.ion_count) + " test ions at " +
+                                      std::to_string(search.test_count) + " test " + search.particles + " at " +
                                       length_text(in_units(r.deepest, angstrom)) + ", " +
-                                      std::to_string(r.runs) + " quick test runs" +
-                                      (crystal ? " with the crystal transport: channeled ions decide the depth, and "
-                                                 "a longer calculation can send a few deeper"
-                                               : "") +
-                                      ")");
+                                      std::to_string(r.runs) + " quick test runs" + search.note + ")");
   return r;
+}
+
+AutoDepthResult size_target(TrimConfig &c, const std::atomic<bool> *cancel) {
+  if (c.layers.empty()) throw std::invalid_argument("auto_depth: the target has no layers");
+  if (c.source == TrimConfig::Source::particle_recoils) {
+    AutoDepthResult r;
+    r.last_layer_width = c.layers.back().width;
+    r.notes.push_back("automatic target depth: not used for a recoil source (its atoms start at given depths)");
+    return r;
+  }
+  if (c.auto_depth.test_ions == 0) throw std::invalid_argument("auto_depth.test_ions: must be positive");
+  double top = 0.0; // Angstrom above the last layer
+  for (std::size_t i = 0; i + 1 < c.layers.size(); ++i) top += in_units(c.layers[i].width, angstrom);
+
+  // The crystal transport: channeled ions stop far beyond the estimate, which
+  // knows no lattice (up to 16 times the amorphous range along an open axis,
+  // tools/crystal/range_study.py). A test run costs the same in any box, so
+  // the first one is made in a box that holds them (crystal_first times the
+  // estimate; crystal_growth times deeper while ions still leave it), and the
+  // box is then trimmed to the deepest ion: two test runs as a rule.
+  const bool crystal = c.transport == TrimConfig::Transport::crystal;
+  constexpr double crystal_first = 32.0;
+  constexpr double crystal_growth = 8.0;
+  DepthSearch search;
+  search.particles = "ions";
+  search.growth = crystal ? crystal_growth : 2.0;
+  if (crystal) {
+    search.note = " with the crystal transport: channeled ions decide the depth, and a longer calculation can send a "
+                  "few deeper";
+  }
+  // Start: the estimated depth of the deepest ions (estimate_deepest; the
+  // path length for the check that they reach the last layer at all).
+  const double reach = in_units(estimate_penetration(c), angstrom);
+  const double deepest_guess = in_units(estimate_deepest(c), angstrom);
+  if (std::isfinite(reach) && reach > 0.0) {
+    // (Ions expected to stop above the last layer: the test runs decide,
+    // and the last layer is then made thin.)
+    search.first_total_A = crystal ? crystal_first * deepest_guess : deepest_guess;
+  }
+  // Quick-mode test runs (only the depths matter).
+  TrimConfig t = c;
+  t.damage = DamageCalculation::kinchin_pease;
+  t.ion_count = t.source == TrimConfig::Source::beam ? c.auto_depth.test_ions
+                                                     : std::min<std::size_t>(c.auto_depth.test_ions, t.particles.size());
+  t.first_ion = 0;
+  t.output_directory.clear();
+  t.record_ion_positions = true;
+  t.record_exiting_atoms = false;
+  t.collision_details_ions = 0;
+  t.trajectory_ions = 0;
+  t.exyz_interval = 0.0 * electron_volt;
+  t.window_start = 0.0 * angstrom;
+  t.window_end = 0.0 * angstrom;
+  // The fast approximations, except with the crystal transport: channeling
+  // is decided by many small deflections, so its test runs keep the
+  // arithmetic the calculation itself will use.
+  if (!crystal) t.fast_math = true;
+  t.auto_depth.enabled = false;
+  t.random_seed = false; // the scenario's seed: the same size for every run of the scenario
+  t.trajectory_export = {}; // the test runs write no files
+  t.md_events = {};
+  t.emission.delta_electrons = false; // (only the ions' depths matter)
+  t.emission.electron_yield = false;
+  t.emission.pixe = false;
+  t.emission.ion_bremsstrahlung = false;
+  t.emission_transport = nullptr;
+  const DepthProbe probe = [&t](const TrimConfig &trial) {
+    t.layers.back().width = trial.layers.back().width;
+    TrimSimulation sim(t);
+    sim.run();
+    DepthProbeResult p;
+    for (const auto &pos : sim.tallies().positions) p.deepest_A = std::max(p.deepest_A, pos.x);
+    p.transmitted = sim.tallies().transmitted;
+    return p;
+  };
+  search.test_count = t.ion_count;
+  return size_last_layer(c, probe, search, cancel);
 }
 
 } // namespace trim

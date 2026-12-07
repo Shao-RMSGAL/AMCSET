@@ -223,16 +223,36 @@ protected:
     QList<QColor> colors;
     if (view_->color_by() == TrackView::ColorBy::element) {
       const auto &sp = store->species();
+      const auto *counts = store->class_counts();
       const unsigned iz = view_->incident_z();
-      names << (iz == 0 ? tr("Incident electrons") : tr("Incident %1").arg(element_symbol(iz)));
+      // The incident particle: the ion, or the electron-photon transport's
+      // source particle (from the paths, else the beam).
+      static const char *const incident_names[] = {QT_TR_NOOP("Incident particles"), QT_TR_NOOP("Incident electrons"),
+                                                   QT_TR_NOOP("Incident positrons"), QT_TR_NOOP("Incident photons")};
+      const unsigned ip = std::min(store->incident_particle(), 3u);
+      const bool hidden_incident = !view_->class_shown(PathClass::incident);
+      names << (iz != 0 ? tr("Incident ions (%1)").arg(element_symbol(iz)) : tr(incident_names[ip])) +
+                   (hidden_incident ? tr(" (hidden)") : QString());
       colors << TrackView::incident_color();
+      // The secondaries of the electron-photon transport, by particle.
+      for (const PathClass c : {PathClass::knock_on, PathClass::electron, PathClass::positron, PathClass::photon}) {
+        if (counts[static_cast<int>(c)] == 0) continue;
+        names << TrackView::class_name(c) + (view_->class_shown(c) ? QString() : tr(" (hidden)"));
+        colors << TrackView::class_color(c);
+      }
+      // Atoms set in motion, by element.
+      const bool hidden_recoils = !view_->class_shown(PathClass::recoil);
       for (unsigned z = 1; z < sp.size(); ++z) {
         if (sp[z] == 0) continue;
-        names << tr("%1 recoils").arg(element_symbol(z));
+        names << tr("Recoil atoms (%1)").arg(element_symbol(z)) + (hidden_recoils ? tr(" (hidden)") : QString());
         colors << TrackView::element_color(z);
       }
     } else {
-      const QStringList g{tr("Incident"), tr("Primary recoils"), tr("2nd generation"), tr("3rd+")};
+      const QStringList g = view_->incident_z() == 0
+                                ? QStringList{tr("Incident particles"), tr("Secondary particles"),
+                                              tr("2nd generation"), tr("3rd+")}
+                                : QStringList{tr("Incident"), tr("Primary recoils"), tr("2nd generation"),
+                                              tr("3rd+")};
       for (int i = 0; i < 4; ++i) {
         names << g[i];
         colors << TrackView::generation_color(i);
@@ -272,6 +292,29 @@ QColor TrackView::element_color(unsigned z) {
   return QColor::fromHsvF(static_cast<float>(hue), 0.7f, 0.92f);
 }
 
+QColor TrackView::class_color(PathClass c) {
+  switch (c) {
+  case PathClass::incident: return incident_color();
+  case PathClass::knock_on: return QColor(70, 140, 240);
+  case PathClass::electron: return QColor(40, 195, 190);
+  case PathClass::positron: return QColor(215, 85, 205);
+  case PathClass::photon: return QColor(240, 190, 40);
+  default: return element_color(0);
+  }
+}
+
+QString TrackView::class_name(PathClass c) {
+  switch (c) {
+  case PathClass::incident: return tr("Incident particles (ions, electrons, positrons or photons)");
+  case PathClass::recoil: return tr("Recoil atoms");
+  case PathClass::knock_on: return tr("Knock-on electrons");
+  case PathClass::electron: return tr("Photo-, Compton, Auger, pair electrons");
+  case PathClass::positron: return tr("Positrons");
+  case PathClass::photon: return tr("Photons");
+  }
+  return QString();
+}
+
 QColor TrackView::generation_color(int generation) {
   switch (std::min(generation, 3)) {
   case 0: return QColor(230, 60, 50);
@@ -281,13 +324,25 @@ QColor TrackView::generation_color(int generation) {
   }
 }
 
-quint32 TrackView::color_of(unsigned z, int generation) const {
-  const QColor c = color_by_ == ColorBy::generation ? generation_color(generation)
-                   : generation == 0                ? incident_color()
-                                                    : element_color(z);
+quint32 TrackView::color_of(const TrackSegment &s) const {
+  const PathClass cls = path_class(s);
+  const QColor c = color_by_ == ColorBy::generation ? generation_color(s.generation)
+                   : cls == PathClass::recoil       ? element_color(s.z)
+                                                    : class_color(cls);
+  // A hidden class is drawn fully transparent (nothing in the blend).
+  const quint32 alpha = class_shown_[static_cast<int>(cls)] ? 255u : 0u;
   // RGBA bytes in memory order (UNormByte4).
   return static_cast<quint32>(c.red()) | (static_cast<quint32>(c.green()) << 8) |
-         (static_cast<quint32>(c.blue()) << 16) | (255u << 24);
+         (static_cast<quint32>(c.blue()) << 16) | (alpha << 24);
+}
+
+void TrackView::set_class_shown(PathClass c, bool on) {
+  bool &v = class_shown_[static_cast<int>(c)];
+  if (v == on) return;
+  v = on;
+  reupload_ = true;
+  overlay_->update();
+  update();
 }
 
 // ---------------------------------------------------------------------------
@@ -608,7 +663,7 @@ void TrackView::append_vertices(std::size_t first, std::size_t last, std::vector
   out.reserve(out.size() + 2 * (last - first));
   for (std::size_t i = first; i < last; ++i) {
     const auto &s = segs[i];
-    const quint32 col = color_of(s.z, s.generation);
+    const quint32 col = color_of(s);
     const float g = static_cast<float>(s.generation);
     // In the spot mode, at the true place: the ion's entry point added.
     float dy = 0.0f, dz = 0.0f;

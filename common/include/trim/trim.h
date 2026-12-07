@@ -59,6 +59,7 @@
 #include "crystal/crystal.h"
 #include "output/table.h"
 #include "physics/scattering.h"
+#include "trim/emission.h"
 #include "trim/random.h"
 #include "trim/statistics.h"
 #include "trim/trim_dat.h"
@@ -68,6 +69,7 @@
 
 #include <array>
 #include <atomic>
+#include <functional>
 #include <chrono>
 #include <cmath>
 #include <condition_variable>
@@ -86,6 +88,10 @@ namespace amcset {
 namespace common {
 struct CollisionPoint;
 }
+namespace electron {
+struct ElectronConfig;
+class ElectronSimulation;
+} // namespace electron
 namespace diag {
 class Activity;
 }
@@ -767,6 +773,24 @@ struct TrimConfig {
    * directory.
    */
   output::OutputSpec outputs;
+  /*!
+   * \brief Optional tallies switched on or off (scenario output.tallies;
+   * key -> on). Absent keys take their default (output/tally_catalog.h).
+   */
+  std::map<std::string, bool> tallies;
+  /*!
+   * \brief Electrons and photons made by the ions (not TRIM; trim/emission.h,
+   * docs/ION_EMISSION.md): settings; the tallies delta_electrons and
+   * electron_yield switch them on (config::make_engine copies them here).
+   * trim2013 transport on the CPU only.
+   */
+  EmissionOptions emission;
+  /*!
+   * The electron-photon transport that follows the particles the ions made
+   * (EmissionOptions::transport): its settings (layers, physics), set by
+   * config::make_engine; null: the particles are only counted.
+   */
+  std::shared_ptr<const electron::ElectronConfig> emission_transport;
   //! The scenario as JSON, copied into results.json (set by config::make_engine).
   std::string configuration_json;
   /*!
@@ -914,6 +938,36 @@ struct AutoDepthResult {
  * \throws std::invalid_argument, std::runtime_error (invalid configuration)
  */
 AutoDepthResult size_target(TrimConfig &config, const std::atomic<bool> *cancel = nullptr);
+
+//! One test run of the automatic target depth (size_last_layer).
+struct DepthProbeResult {
+  double deepest_A = 0.0;       //!< Deepest point reached by an incident particle (Angstrom)
+  std::size_t transmitted = 0;  //!< Incident particles that left through the back
+};
+//! Makes one test run in the target of its argument (the trial last layer).
+using DepthProbe = std::function<DepthProbeResult(const TrimConfig &)>;
+//! How size_last_layer() searches.
+struct DepthSearch {
+  std::string particles = "ions";       //!< For the notes ("ions", "electrons", ...)
+  std::size_t test_count = 0;           //!< Particles per test run (for the notes)
+  std::optional<double> first_total_A;  //!< Guess of the deepest particle's depth (Angstrom)
+  bool first_box_max = false;           //!< Start in the deepest box allowed (10 m) instead
+  double growth = 2.0;                  //!< Factor by which the target grows while particles leave it
+  std::string note;                     //!< Appended to the first note
+};
+/*!
+ * \brief The search of size_target() for any engine: test runs made by \p
+ * probe size the last layer of \p config so that no incident particle leaves
+ * through the back and the deepest reaches into the last auto_depth.margin
+ * (grown by \p search.growth while particles are transmitted, shrunk to
+ * deepest / (1 - margin) while the deepest stops short of
+ * auto_depth.shrink_below; at most 12 runs; clean thicknesses). Used by
+ * size_target() (ions) and config::size_target() (electrons, positrons,
+ * photons).
+ * 	hrows std::invalid_argument for invalid auto_depth settings
+ */
+AutoDepthResult size_last_layer(TrimConfig &config, const DepthProbe &probe, const DepthSearch &search,
+                                const std::atomic<bool> *cancel = nullptr);
 
 // ---------------------------------------------------------------------------
 // Results
@@ -1217,6 +1271,9 @@ struct TrimTallies {
   //! Batch statistics over the blocks (TrimConfig::statistics; empty if off).
   BlockStatistics stats;
 
+  //! Electrons and photons made by the ions (TrimConfig::emission; empty when off).
+  EmissionTallies emission;
+
   void resize(std::size_t bins, std::size_t elements);
   void add(const TrimTallies &o, std::size_t max_exit_records);
   /*!
@@ -1377,7 +1434,20 @@ public:
   //! Relative errors after growing numbers of ions (statistics on).
   std::vector<ConvergencePoint> convergence_history() const;
 
+  /*!
+   * The electron-photon transport of the particles the ions made (after
+   * run(); null if none ran): its dataset() holds their results per source
+   * particle, and make_dataset() adds them per ion as the emission_* tables.
+   */
+  const electron::ElectronSimulation *emission_simulation() const noexcept { return emission_done_.load(); }
+
 private:
+  // Every transport this engine ran (kept alive: the front end may still read an earlier one);
+  // the running one (Stop and Pause reach it) and the last finished one (published when done).
+  std::vector<std::unique_ptr<electron::ElectronSimulation>> emission_sims_;
+  std::atomic<electron::ElectronSimulation *> emission_running_{nullptr};
+  std::atomic<const electron::ElectronSimulation *> emission_done_{nullptr};
+  void run_emission_transport();
   void statistics_after_merge(std::size_t merged_blocks); // the stopping rule and the history
   std::vector<ConvergencePoint> history_;
   void push_history(const StatisticsReport &r);

@@ -28,6 +28,12 @@ add_executable(common-test
     ${PROJECT_SOURCE_DIR}/test/common/diagnostics_test.cpp
     ${PROJECT_SOURCE_DIR}/test/common/crystal_test.cpp
     ${PROJECT_SOURCE_DIR}/test/common/compute_test.cpp
+    ${PROJECT_SOURCE_DIR}/test/common/electron_test.cpp
+    ${PROJECT_SOURCE_DIR}/test/common/photon_test.cpp
+    ${PROJECT_SOURCE_DIR}/test/common/emission_test.cpp
+    ${PROJECT_SOURCE_DIR}/test/common/diffraction_test.cpp
+    ${PROJECT_SOURCE_DIR}/test/common/kikuchi_test.cpp
+    ${PROJECT_SOURCE_DIR}/test/common/inner_shell_test.cpp
     )
 target_link_libraries(common-test PRIVATE GTest::gtest_main amcset-common)
 
@@ -36,6 +42,16 @@ include(GoogleTest)
 # directory. Optional SRIM-reference tests run when the environment variables
 # AMCSET_SRIM_STOPPING_TABLE (and AMCSET_SRIM_DATA) are set; see TESTING.md.
 gtest_discover_tests(common-test WORKING_DIRECTORY ${PROJECT_SOURCE_DIR} DISCOVERY_TIMEOUT 60)
+
+if(AMCSET_BUILD_GUI)
+  # gui-test: the GUI's scenario model and run-time parts (amcset-gui-core),
+  # without a window. Listed when CTest runs (PRE_TEST): it needs the Qt
+  # libraries, which are next to the GUI or on the path only by then.
+  add_executable(gui-test ${PROJECT_SOURCE_DIR}/test/gui/gui_test.cpp)
+  target_link_libraries(gui-test PRIVATE GTest::gtest amcset-gui-core)
+  gtest_discover_tests(gui-test WORKING_DIRECTORY ${PROJECT_SOURCE_DIR} DISCOVERY_TIMEOUT 60
+                       DISCOVERY_MODE PRE_TEST)
+endif()
 
 if(AMCSET_BUILD_CLI)
   # cli-test: run configuration and command-line parsing.
@@ -57,6 +73,21 @@ if(AMCSET_BUILD_CLI)
            --composition weight --density "2.32 g/cm3" --from "1 MeV" --to "1 MeV")
   set_tests_properties(cli.stopping_weight PROPERTIES PASS_REGULAR_EXPRESSION "by weight \\(atom fractions Si:0\\.3333")
   add_test(NAME cli.template_save COMMAND amcset template srim -o ${_cli_out}/scenario.json)
+  # Electrons (docs/ELECTRON_TRANSPORT.md): a run, the stopping table, the elastic cross sections.
+  add_test(NAME cli.run_electron
+           COMMAND amcset run ${PROJECT_SOURCE_DIR}/test/cli/electron_au_20kev.json -j 2 -o ${_cli_out}/electron)
+  set_tests_properties(cli.run_electron PROPERTIES PASS_REGULAR_EXPRESSION "Backscattering coefficient")
+  add_test(NAME cli.stopping_electron COMMAND amcset stopping --ion e --target Al --from "1 MeV" --to "1 MeV")
+  set_tests_properties(cli.stopping_electron PROPERTIES PASS_REGULAR_EXPRESSION "e- in Al")
+  add_test(NAME cli.electron_dcs COMMAND amcset electron-dcs --target C --from "1 keV" --to "1 keV" --angles 90)
+  set_tests_properties(cli.electron_dcs PROPERTIES PASS_REGULAR_EXPRESSION "Dirac partial waves")
+  # Photons (docs/PHOTON_TRANSPORT.md).
+  add_test(NAME cli.run_photon
+           COMMAND amcset run ${PROJECT_SOURCE_DIR}/test/cli/photon_cu_662kev.json -j 2 -o ${_cli_out}/photon)
+  set_tests_properties(cli.run_photon PROPERTIES PASS_REGULAR_EXPRESSION "transmitted uncollided")
+  add_test(NAME cli.attenuation
+           COMMAND amcset attenuation --target Cu --from "662 keV" --to "662 keV" --compton scattering-function)
+  set_tests_properties(cli.attenuation PROPERTIES PASS_REGULAR_EXPRESSION "0.662 .* 7.2[0-9]+e-02")
   add_test(NAME cli.validate COMMAND amcset validate ${_cli_out}/scenario.json)
   set_tests_properties(cli.validate PROPERTIES DEPENDS cli.template_save)
   add_test(NAME cli.run_srim

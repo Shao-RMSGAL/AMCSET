@@ -304,7 +304,7 @@ dimensionless_quantity Ion::magic_formula_correction_parameter(
   auto A = 2 * alpha * reduced_energy * pow(B, beta);
   // G = 1 / (gamma ((1 + A^2)^(1/2) - A)) as in TRIM-85; the SRIM book's
   // Eq. 7-11 prints gamma in the numerator, which underestimates
-  // sin^2(theta/2) by up to ~40 % (physics fix P6, docs/KNOWN_ISSUES.md).
+  // sin^2(theta/2) by up to ~40 % (physics fix P5, docs/KNOWN_ISSUES.md).
   auto G = 1.0 / (gamma * (sqrt(1 + A * A) - A));
   auto R_o = closest_approach / screening_length;
   auto result = A * (R_o - B) / (1 + G);
@@ -355,8 +355,10 @@ energy_quantity Simulation::binary_collision_nuclear_stopping(
 angle_quantity Ion::laboratory_scattering_angle(angle_quantity cm_scattering_angle,
                                  mass_quantity atom_mass,
                                  mass_quantity target_mass) const {
-  auto result = atan(sin(cm_scattering_angle) /
-                     (cos(cm_scattering_angle) + (atom_mass / target_mass)));
+  // atan2: for a light atom on a heavy one the laboratory angle exceeds 90 degrees when
+  // cos(theta_cm) < -m1/m2 (physics fix P7: atan folded it forward, so no single collision
+  // could turn a light ion back).
+  auto result = atan2(sin(cm_scattering_angle), cos(cm_scattering_angle) + (atom_mass / target_mass));
 
   VLOG(2) << "Laboratory scattering angle with cm_scattering_angle "
           << cm_scattering_angle << " atom_mass " << atom_mass
@@ -523,7 +525,8 @@ length_quantity Ion::impact_parameter(number_density_quantity number_density,
                       length_quantity length,
                       dimensionless_quantity reduced_energy) const {
   length_quantity result;
-  auto random_number = uniform_distribution_(random_number_generator_);
+  // (A draw of exactly 0, 2^-32 per draw, gave b = 0 or log(0): NaN downstream.)
+  auto random_number = std::max(uniform_distribution_(random_number_generator_), 1e-300);
   if (reduced_energy > 10.0) {
     result = sqrt(-log(random_number) / (pi * number_density * length));
     VLOG(2) << "Impact parameter at high energy for number density "

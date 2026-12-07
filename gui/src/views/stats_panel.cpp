@@ -59,9 +59,52 @@ QString group_of(const std::string &key) {
       {"phonons_ion_percent", "Energy loss (% of incident energy)"},
       {"phonons_recoils_percent", "Energy loss (% of incident energy)"},
       {"vacancies_energy_percent", "Energy loss (% of incident energy)"},
+      // The electron transport (ElectronSimulation::dataset).
+      {"histories", "Calculation"},
+      // The source particle (electron, positron or photon) and what it set in
+      // motion; docs/PHOTON_TRANSPORT.md section 5.
+      {"primary_backscattered", "Per incident particle"},
+      {"primary_transmitted", "Per incident particle"},
+      {"primary_absorbed", "Per incident particle"},
+      {"primary_path", "Per incident particle"},
+      {"displaced_atoms", "Per incident particle"},
+      {"nuclear_energy", "Per incident particle"},
+      {"backscatter_coefficient", "Electrons leaving the target"},
+      {"transmission_yield", "Electrons leaving the target"},
+      {"energy_deposited", "Energy balance (fraction of incident energy)"},
+      {"energy_backscattered", "Energy balance (fraction of incident energy)"},
+      {"energy_transmitted", "Energy balance (fraction of incident energy)"},
+      {"energy_radiated", "Energy balance (fraction of incident energy)"},
+      {"energy_photon_backscattered", "Energy balance (fraction of incident energy)"},
+      {"energy_photon_transmitted", "Energy balance (fraction of incident energy)"},
+      {"energy_positron_escaped", "Energy balance (fraction of incident energy)"},
+      {"energy_rest_mass", "Energy balance (fraction of incident energy)"},
+      {"photon_backscattered", "Photons"},
+      {"photon_transmitted", "Photons"},
+      {"uncollided_transmission", "Photons"},
+      {"fluorescence_photons", "Photons"},
+      {"photon_coherent", "Photon interactions per incident particle"},
+      {"photon_incoherent", "Photon interactions per incident particle"},
+      {"photon_photoelectric", "Photon interactions per incident particle"},
+      {"photon_pair", "Photon interactions per incident particle"},
+      {"photon_triplet", "Photon interactions per incident particle"},
+      {"pairs", "Pairs and positrons"},
+      {"annihilations", "Pairs and positrons"},
+      {"positrons_escaped", "Pairs and positrons"},
+      {"interactions", "Calculation"},
+      {"bound_exceeded", "Calculation"},
   };
   const auto it = g.find(key);
-  return QString::fromLatin1(it != g.end() ? it->second : "Other");
+  if (it != g.end()) return QString::fromLatin1(it->second);
+  // SRIM mode's emission (docs/ION_EMISSION.md) and the electron runs' secondaries and cascades.
+  const auto starts = [&](const char *p) { return key.rfind(p, 0) == 0; };
+  if (starts("delta_") || starts("electron_yield")) return QStringLiteral("Electrons made by the ions");
+  if (starts("pixe_") || starts("ion_bremsstrahlung")) return QStringLiteral("X-rays and photons made by the ions");
+  if (starts("emission_")) return QStringLiteral("Particles made by the ions, followed (per ion)");
+  if (starts("secondaries_") || key == "nrt_displacements" || key == "damage_energy")
+    return QStringLiteral("Secondaries and damage per incident particle");
+  if (starts("cascade_")) return QStringLiteral("Recoil cascades");
+  return QStringLiteral("Other");
 }
 
 //! Short row names, read under their group heading (the full names, as in
@@ -92,13 +135,44 @@ QString short_label(const std::string &key) {
       {"phonons_ion_percent", QT_TRANSLATE_NOOP("StatsPanel", "Phonons, ions")},
       {"phonons_recoils_percent", QT_TRANSLATE_NOOP("StatsPanel", "Phonons, recoils")},
       {"vacancies_energy_percent", QT_TRANSLATE_NOOP("StatsPanel", "Vacancy creation")},
+      {"backscatter_coefficient", QT_TRANSLATE_NOOP("StatsPanel", "Backscattering coefficient")},
+      {"primary_backscattered", QT_TRANSLATE_NOOP("StatsPanel", "Backscattered")},
+      {"primary_transmitted", QT_TRANSLATE_NOOP("StatsPanel", "Transmitted")},
+      {"primary_absorbed", QT_TRANSLATE_NOOP("StatsPanel", "Absorbed")},
+      {"transmission_yield", QT_TRANSLATE_NOOP("StatsPanel", "Transmitted (all)")},
+      {"energy_deposited", QT_TRANSLATE_NOOP("StatsPanel", "Deposited")},
+      {"energy_backscattered", QT_TRANSLATE_NOOP("StatsPanel", "Electrons, backscattered")},
+      {"energy_transmitted", QT_TRANSLATE_NOOP("StatsPanel", "Electrons, transmitted")},
+      {"energy_radiated", QT_TRANSLATE_NOOP("StatsPanel", "Radiated (photons not followed)")},
+      {"energy_photon_backscattered", QT_TRANSLATE_NOOP("StatsPanel", "Photons, backscattered")},
+      {"energy_photon_transmitted", QT_TRANSLATE_NOOP("StatsPanel", "Photons, transmitted")},
+      {"energy_positron_escaped", QT_TRANSLATE_NOOP("StatsPanel", "Positrons, escaped")},
+      {"energy_rest_mass", QT_TRANSLATE_NOOP("StatsPanel", "Rest energy created")},
+      {"photon_backscattered", QT_TRANSLATE_NOOP("StatsPanel", "Backscattered")},
+      {"photon_transmitted", QT_TRANSLATE_NOOP("StatsPanel", "Transmitted")},
+      {"uncollided_transmission", QT_TRANSLATE_NOOP("StatsPanel", "Uncollided transmission")},
+      {"fluorescence_photons", QT_TRANSLATE_NOOP("StatsPanel", "Fluorescence X-rays")},
+      {"photon_coherent", QT_TRANSLATE_NOOP("StatsPanel", "Coherent")},
+      {"photon_incoherent", QT_TRANSLATE_NOOP("StatsPanel", "Incoherent (Compton)")},
+      {"photon_photoelectric", QT_TRANSLATE_NOOP("StatsPanel", "Photoelectric")},
+      {"photon_pair", QT_TRANSLATE_NOOP("StatsPanel", "Pair (nuclear field)")},
+      {"photon_triplet", QT_TRANSLATE_NOOP("StatsPanel", "Triplet (electron field)")},
+      {"pairs", QT_TRANSLATE_NOOP("StatsPanel", "Pair productions")},
+      {"annihilations", QT_TRANSLATE_NOOP("StatsPanel", "Annihilations")},
+      {"positrons_escaped", QT_TRANSLATE_NOOP("StatsPanel", "Positrons escaped")},
+      {"primary_path", QT_TRANSLATE_NOOP("StatsPanel", "Mean path length")},
+      {"displaced_atoms", QT_TRANSLATE_NOOP("StatsPanel", "Atoms given > Ed")},
+      {"nuclear_energy", QT_TRANSLATE_NOOP("StatsPanel", "Energy given to atoms")},
   };
   const auto it = l.find(key);
   return it != l.end() ? QCoreApplication::translate("StatsPanel", it->second) : QString();
 }
 
-QString value_text(double v, const std::string &unit) {
+QString value_text(double v, const std::string &unit, const double *error = nullptr) {
   QString s = std::isfinite(v) ? QString::number(v, 'g', 5) : QStringLiteral("-");
+  if (error != nullptr && std::isfinite(*error) && std::isfinite(v)) {
+    s += QLatin1Char(' ') + QChar(0x00B1) + QLatin1Char(' ') + QString::number(*error, 'g', 2);
+  }
   if (!unit.empty() && unit != "1") s += QLatin1Char(' ') + QString::fromStdString(unit);
   return s;
 }
@@ -174,8 +248,20 @@ void StatsPanel::refresh() {
     } catch (const std::exception &) {
       scalars = data_->scalars;
     }
+    // A scalar "x_error" next to "x" (the electron transport's standard
+    // errors) is shown with x as "value ± error".
+    const auto find_scalar = [&](const std::string &key) -> const output::Scalar * {
+      const auto it = std::find_if(scalars.begin(), scalars.end(), [&](const output::Scalar &o) { return o.key == key; });
+      return it != scalars.end() ? &*it : nullptr;
+    };
+    const std::string suffix = "_error";
     for (const auto &s : scalars) {
-      if (s.key == "ions" || s.key == "elapsed_time") continue;
+      if (s.key == "ions" || s.key == "histories" || s.key == "elapsed_time") continue;
+      if (s.key.size() > suffix.size() && s.key.compare(s.key.size() - suffix.size(), suffix.size(), suffix) == 0 &&
+          find_scalar(s.key.substr(0, s.key.size() - suffix.size())) != nullptr) {
+        continue;
+      }
+      const output::Scalar *err = find_scalar(s.key + suffix);
       // A label set in the output settings is shown as given; the built-in
       // one is replaced by its short form.
       const auto original = std::find_if(data_->scalars.begin(), data_->scalars.end(),
@@ -186,7 +272,7 @@ void StatsPanel::refresh() {
       QString tip = full;
       if (!s.description.empty()) tip += QLatin1Char('\n') + QString::fromStdString(s.description);
       rows.push_back({QString::fromStdString(s.key), group_of(s.key), custom || brief.isEmpty() ? full : brief,
-                      value_text(s.value, s.unit), tip});
+                      value_text(s.value, s.unit, err != nullptr ? &err->value : nullptr), tip});
     }
     if (const auto *sp = data_->find("sputtering")) {
       const auto *el = sp->find("element");

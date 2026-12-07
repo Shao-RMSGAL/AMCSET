@@ -15,7 +15,7 @@ changing anything here.
 | `single_precision.cpp` | Reproduces TRIM's single-precision accumulation of its count tables (`output.trim_single_precision`) |
 | `trim_export.h`, `trim_export.cpp` | Not TRIM: the trajectory file and the MD event file (`TrimConfig::trajectory_export`, `md_events`): their columns (keep `docs/OUTPUT.md` in step), the per-block rows and the writers. The events themselves are decided in the Transporter (`md_birth`, `md_crossing`, `md_ion_entry`) |
 | `composition.cpp` | Not TRIM: a layer's composition in atomic or weight fractions (`TargetLayer::composition`); `apply_composition` is the one conversion of weight fractions to the atom fractions (`stoichiometry`) every engine uses; `atom_fractions`, `weight_fractions`, `set_composition` |
-| `target_depth.cpp` | Not TRIM: the ions' path-length estimate (`estimate_penetration`, `estimate_deepest`), `TrimConfig::plausibility_warnings` and the automatic target depth (`size_target`: quick fast-math test runs that size the last layer) |
+| `target_depth.cpp` | Not TRIM: the ions' path-length estimate (`estimate_penetration`, `estimate_deepest`), `TrimConfig::plausibility_warnings` and the automatic target depth (`size_last_layer`: the search, with test runs made by a `DepthProbe`; `size_target`: its quick fast-math SRIM-mode test runs; `config::size_target` in `run_config.cpp` dispatches to it or to electron-photon test runs) |
 
 ## Transporter map (trim2013, the default transport)
 
@@ -87,7 +87,13 @@ the other two transports (`bench.py compare`).
    The damage-model tallies of the `dpa` table (not TRIM) are booked only by
    `Transporter::book_pka`, at the three places a primary gets its energy
    (`kp_2013`, the ion loop's full-cascade branch, `run_recoil_event_2013`);
-   it reads, never changes, TRIM's state.
+   it reads, never changes, TRIM's state. The same holds for the ion
+   emission (`emission_flight`, `emission_begin`/`end`; trim/emission.h,
+   docs/ION_EMISSION.md). It is called after each ion flight and recoil step,
+   draws only from `make_tagged_stream(seed, ion, emission_stream_tag, 0)`, and
+   books into `TrimTallies::emission`. Its delta electrons are followed after
+   the ions by `TrimSimulation::run_emission_transport` (an
+   `electron::ElectronSimulation`).
 6. **Evidence.** Physics changes need a TRIM.exe routine or a significant
    comparison (`tools/trim_compare`); see AGENTS.md rule 4. After any change
    to the transport, run at least `common-test --gtest_filter='Trim*'` and,

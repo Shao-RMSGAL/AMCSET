@@ -402,9 +402,17 @@ void write_trim_in(std::ostream &o, const TrimConfig &c, const TrimInExtras &x) 
                 x.sputter_file ? 1 : 0, x.collisions_file, x.exyz_interval);
   o << buf;
   o << "Target material : Number of Elements & Layers\r\n";
-  o << "\"" << c.title << "\"       " << atoms.size() << "               " << c.layers.size() << "\r\n";
+  // (TRIM.IN quotes the title and layer names: a quote inside one becomes an apostrophe.)
+  const auto unquoted = [](std::string s) {
+    for (char &ch : s) {
+      if (ch == '"') ch = '\'';
+      else if (ch == '\r' || ch == '\n') ch = ' ';
+    }
+    return s;
+  };
+  o << "\"" << unquoted(c.title) << "\"       " << atoms.size() << "               " << c.layers.size() << "\r\n";
   o << "PlotType (0-5); Plot Depths: Xmin, Xmax(Ang.) [=0 0 for Viewing Full Target]\r\n";
-  std::snprintf(buf, sizeof buf, "       %d                         %g            %g\r\n", x.plot_type,
+  std::snprintf(buf, sizeof buf, "       %d                         %.10g            %.10g\r\n", x.plot_type,
                 in_units(c.window_start, angstrom), in_units(c.window_end, angstrom));
   o << buf;
   o << "Target Elements:    Z   Mass(amu)\r\n";
@@ -420,11 +428,12 @@ void write_trim_in(std::ostream &o, const TrimConfig &c, const TrimInExtras &x) 
   o << "\r\n";
   for (std::size_t li = 0; li < c.layers.size(); ++li) {
     const auto &l = c.layers[li];
-    std::snprintf(buf, sizeof buf, " %zu      \"%s\"           %g  %.4f", li + 1, l.name.c_str(),
+    // Enough digits that a gas density (1e-4 g/cm3) and a dopant (1e-7) survive a round trip.
+    std::snprintf(buf, sizeof buf, " %zu      \"%s\"           %.10g  %.7g", li + 1, unquoted(l.name).c_str(),
                   in_units(l.width, angstrom), in_units(l.density, gram_per_cubic_centimeter));
     o << buf;
     for (double s : stoich[li]) {
-      std::snprintf(buf, sizeof buf, "  %.6f", s);
+      std::snprintf(buf, sizeof buf, "  %.8g", s);
       o << buf;
     }
     o << "\r\n";

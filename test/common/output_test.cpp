@@ -25,6 +25,7 @@
 
 #include <gtest/gtest.h>
 #include "output/stream.h"
+#include "tallies.h"
 
 #include <cmath>
 #include <cstdio>
@@ -435,4 +436,45 @@ TEST(OutputStream, CsvAndParquetPieceByPiece) {
   Table wrong = schema;
   wrong.columns.pop_back();
   EXPECT_THROW(w.append(wrong), std::invalid_argument);
+}
+
+/*!
+ * The "*" spec's column settings act on the tables that have the column and
+ * are ignored by the others; two tables writing one file (also differing only
+ * in case) are refused; repeated metadata keys become one key with a list.
+ */
+TEST(OutputSpec, WildcardsFileNamesAndRepeatedMetadata) {
+  Dataset d;
+  d.tables.push_back(sample_table());
+  Table other;
+  other.key = "exits";
+  other.columns.push_back(Column::real("energy", "Energy", Dimension::energy, "eV", {1.0, 2.0}));
+  d.tables.push_back(other);
+  const OutputSpec wild = parse_output_spec(R"({"tables": {"*": {"units": {"depth": "nm"}}}})");
+  EXPECT_NO_THROW(wild.validate(d));
+  const auto shaped = apply(d.tables[0], wild);
+  EXPECT_EQ(shaped.find("depth")->unit, "nm");
+  EXPECT_EQ(apply(d.tables[1], wild).columns.size(), 1u);
+  // A named table's settings must exist.
+  EXPECT_THROW(parse_output_spec(R"({"tables": {"exits": {"units": {"depth": "nm"}}}})").validate(d),
+               std::invalid_argument);
+  EXPECT_THROW(parse_output_spec(R"({"tables": {"range": {"file_name": "EXITS"}}})").validate(d),
+               std::invalid_argument);
+  d.metadata = {{"warning", "first"}, {"seed", "1"}, {"warning", "second"}};
+  std::ostringstream out;
+  write_json(out, d, OutputSpec{});
+  const std::string j = out.str();
+  EXPECT_NE(j.find("\"warning\": [\"first\", \"second\"]"), std::string::npos) << j.substr(0, 400);
+}
+
+//! Values outside a histogram's range, NaN and infinities included, are ignored.
+TEST(OutputSpec, HistogramIgnoresNonFiniteValues) {
+  amcset::common::Histogram h(10, 0.0, 1.0);
+  h.add(std::numeric_limits<double>::quiet_NaN());
+  h.add(std::numeric_limits<double>::infinity());
+  h.add(-std::numeric_limits<double>::infinity());
+  h.add(0.5);
+  double sum = 0.0;
+  for (double b : h.bins) sum += b;
+  EXPECT_EQ(sum, 1.0);
 }

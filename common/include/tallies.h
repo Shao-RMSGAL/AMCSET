@@ -88,7 +88,7 @@ struct Histogram {
   //! Add a weight (e.g. deposited energy) to the bin containing x.
   void add_value(double x, double value) {
     if (bins.empty()) return;
-    if (x < min || x > max) return;
+    if (!(x >= min && x <= max)) return; // (also NaN)
     const auto width = max - min;
     if (width <= 0.0) return;
     auto idx = static_cast<size_t>((x - min) / width * bins.size());
@@ -203,16 +203,19 @@ struct Tallies {
       out << "\"" << key << "\":[";
       for (size_t i = 0; i < histogram.bins.size(); ++i) {
         if (i) out << ",";
-        out << histogram.bins[i];
+        const double v = static_cast<double>(histogram.bins[i]);
+        if (std::isfinite(v)) out << v;
+        else out << "null"; // (JSON has no NaN or infinity)
       }
       out << "]";
     };
     std::ostringstream ss;
+    ss.precision(17); // (every digit: counts above 1e6, means to double precision)
     ss << "{";
     ss << "\"incidents\":" << incidents << ",";
     ss << "\"total_displacements\":" << total_displacements << ",";
     ss << "\"sputtered\":" << sputtered << ",";
-    ss << "\"range_mean\":" << (double)range_stats.mean << ",";
+    ss << "\"range_mean\":" << (std::isfinite((double)range_stats.mean) ? (double)range_stats.mean : 0.0) << ",";
     ss << "\"range_count\":" << range_stats.n << ",";
     ss << "\"range_straggling\":" << (double)std::sqrt(range_stats.variance()) << ",";
     ss << "\"energy_loss_mean\":" << (double)energy_loss_stats.mean << ",";

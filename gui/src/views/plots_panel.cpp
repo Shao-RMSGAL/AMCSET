@@ -266,6 +266,174 @@ void PlotsPanel::rebuild_list() {
     add({"recoil_spectrum", tr("Energy spectrum of displaced atoms"), "recoil_spectrum", "energy_high",
          {"primary_knock_ons", "all_recoils"}, true, true, int(S::steps), false});
   }
+  // The electron transport (ElectronSimulation::dataset). As in every step
+  // plot, x is each bin's upper edge (the tables' *_to columns), labelled
+  // like the ion plots' "Depth".
+  // The source particle (electron, positron or photon) is in the dataset's
+  // metadata "source".
+  QString source = tr("electron");
+  if (data_) {
+    for (const auto &[k, v] : data_->metadata) {
+      if (k == "source") source = QString::fromStdString(v);
+    }
+  }
+  if (has("depth_dose")) {
+    const QString depth = tr("Depth");
+    add({"electron_depth_dose", tr("Energy deposition vs depth (depth-dose)"), "depth_dose", "depth_to",
+         {"deposition"}, false, false, int(S::steps), true,
+         tr("Energy deposited per incident %1 and unit depth, by electrons and positrons of every generation "
+            "(divide by the density for MeV cm2/g). The table depth_dose also has the energy per bin and the "
+            "standard errors.")
+             .arg(source),
+         depth});
+    add({"electron_stopped", tr("Where the incident %1s stop").arg(source), "depth_dose", "depth_to", {"stopped"},
+         false, false, int(S::steps), true,
+         tr("Fraction of the incident %1s absorbed in each depth bin (electrons and positrons below the stop "
+            "energy, photons where they are absorbed); particles they set in motion are not counted. Their sum "
+            "is the fraction absorbed in the target.")
+             .arg(source),
+         depth});
+    add({"electron_charge", tr("Charge deposition"), "depth_dose", "depth_to", {"charge"}, false, false,
+         int(S::steps), false,
+         tr("Net charge per incident %1 in each depth bin, in units of the elementary charge: negative where "
+            "electrons of any generation stop, positive where electrons are set in motion (they leave a positive "
+            "charge behind).")
+             .arg(source),
+         depth});
+  }
+  // Optional tallies (output.tallies; Output tab "Tallies").
+  if (has("fluence")) {
+    add({"electron_fluence", tr("Particle fluence vs depth"), "fluence", "depth_to",
+         {"electrons", "positrons", "photons"}, false, true, int(S::steps), false,
+         tr("Track length of electrons, positrons and photons of every generation per unit depth and per incident "
+            "%1: the fluence relative to the beam's (1 = one beam fluence). Electrons exceed 1 where they cross "
+            "at an angle or are scattered back; photons show the bremsstrahlung and fluorescence field.")
+             .arg(source),
+         tr("Depth")});
+  }
+  if (has("recoils_depth")) {
+    add({"electron_recoils", tr("Displaced atoms and NRT damage vs depth"), "recoils_depth", "depth_to",
+         {"pka", "nrt"}, false, false, int(S::steps), false,
+         tr("Atoms given more than their displacement energy Ed by the electrons and positrons (primary knock-on "
+            "atoms), and their NRT displacements, per incident %1 and unit depth. The cascades of these atoms are "
+            "in the Recoil cascades plots.")
+             .arg(source),
+         tr("Depth")});
+  }
+  if (has("pka_spectrum")) {
+    add({"electron_pka_spectrum", tr("Energy spectrum of the displaced atoms"), "pka_spectrum", "energy_to",
+         {"count"}, true, true, int(S::steps), true,
+         tr("Atoms given more than Ed per incident %1, by recoil energy (10 bins per decade).").arg(source)});
+  }
+  if (has("cascade_damage")) {
+    add({"cascade_damage", tr("Recoil cascades: collision events"), "cascade_damage", "depth",
+         {"displacements", "vacancies", "replacements", "interstitials"}, false, false, int(S::steps), false,
+         tr("The displaced atoms' full cascades (SRIM mode), per cascade: multiply by cascade_per_incident on the "
+            "Statistics tab for results per incident %1.")
+             .arg(source)});
+  }
+  if (has("secondaries_depth")) {
+    add({"electron_secondaries", tr("Secondary particles made vs depth"), "secondaries_depth", "depth_to",
+         {"knock_on", "photoelectrons", "compton", "pair", "auger", "bremsstrahlung", "fluorescence",
+          "annihilation"},
+         false, true, int(S::steps), false,
+         tr("Particles set in motion and followed per incident %1 and unit depth, by how they were made: knock-on "
+            "(delta) electrons, photo-, Compton, pair and Auger electrons, bremsstrahlung, fluorescence and "
+            "annihilation photons. Their totals are on the Statistics tab.")
+             .arg(source),
+         tr("Depth")});
+  }
+  const QString fraction = tr("E/E0");
+  const QString polar = tr("Polar angle");
+  if (has("backscatter_energy")) {
+    add({"electron_backscatter_energy", tr("Backscattered electrons: energy spectrum"), "backscatter_energy",
+         "fraction_to", {"count"}, false, false, int(S::steps), true, {}, fraction});
+  }
+  if (has("backscatter_angle")) {
+    add({"electron_backscatter_angle", tr("Backscattered electrons: polar angle"), "backscatter_angle", "angle_to",
+         {"count"}, false, false, int(S::steps), true, {}, polar});
+  }
+  if (has("transmission_energy")) {
+    add({"electron_transmission_energy", tr("Transmitted electrons: energy spectrum"), "transmission_energy",
+         "fraction_to", {"count"}, false, false, int(S::steps), true, {}, fraction});
+  }
+  if (has("transmission_angle")) {
+    add({"electron_transmission_angle", tr("Transmitted electrons: polar angle"), "transmission_angle", "angle_to",
+         {"count"}, false, false, int(S::steps), true, {}, polar});
+  }
+  if (has("photon_energy")) {
+    add({"electron_photon_energy", tr("Bremsstrahlung photons: energy spectrum"), "photon_energy", "fraction_to",
+         {"count"}, false, true, int(S::steps), false, {}, fraction});
+  }
+  // Photons leaving the target (photon transport; docs/PHOTON_TRANSPORT.md).
+  if (has("photon_backscatter_energy")) {
+    add({"photon_backscatter_energy", tr("Backscattered photons: energy spectrum"), "photon_backscatter_energy",
+         "fraction_to", {"count"}, false, true, int(S::steps), true, {}, fraction});
+  }
+  if (has("photon_backscatter_angle")) {
+    add({"photon_backscatter_angle", tr("Backscattered photons: polar angle"), "photon_backscatter_angle",
+         "angle_to", {"count"}, false, false, int(S::steps), true, {}, polar});
+  }
+  if (has("photon_transmission_energy")) {
+    add({"photon_transmission_energy", tr("Transmitted photons: energy spectrum"), "photon_transmission_energy",
+         "fraction_to", {"count"}, false, true, int(S::steps), true, {}, fraction});
+  }
+  if (has("photon_transmission_angle")) {
+    add({"photon_transmission_angle", tr("Transmitted photons: polar angle"), "photon_transmission_angle",
+         "angle_to", {"count"}, false, false, int(S::steps), true, {}, polar});
+  }
+  // Electrons made by the ions (SRIM mode, not TRIM; docs/ION_EMISSION.md).
+  if (has("delta_electrons")) {
+    add({"delta_electrons", tr("Delta electrons made by the ions"), "delta_electrons", "depth", {"count"}, false,
+         false, int(S::steps), true,
+         tr("Knock-on (delta) electrons above the cutoff (emission.delta_cutoff, 1 keV) made per ion and unit depth "
+            "by the ion and its recoils. Their transport is in the next plots; TRIM deposits their energy locally "
+            "as ionization.")});
+  }
+  if (has("delta_spectrum")) {
+    add({"delta_spectrum", tr("Energy spectrum of the delta electrons"), "delta_spectrum", "energy_high", {"count"},
+         true, true, int(S::steps), true});
+  }
+  if (has("pixe_lines")) {
+    add({"pixe_lines", tr("PIXE: characteristic X-rays made by the ion"), "pixe_lines", "energy", {"photons"}, false,
+         true, int(S::points), false,
+         tr("X-ray lines of the inner-shell vacancies the ion makes (ECPSSR ionization, EADL relaxation), per ion, "
+            "where they are made (one point per line and element). What leaves the target: the plots \"X-rays and "
+            "photons leaving the entrance\" and \"... the back\".")});
+  }
+  if (has("ion_bremsstrahlung")) {
+    add({"ion_bremsstrahlung", tr("Ion bremsstrahlung made by the ion"), "ion_bremsstrahlung", "energy_high",
+         {"atomic", "radiative_ionization", "nuclear"}, true, true, int(S::steps), true,
+         tr("Continuum photons per ion and keV: atomic bremsstrahlung and radiative ionization (Ishii and Morita), "
+            "nuclear bremsstrahlung (Born with Elwert's factor). The delta electrons' bremsstrahlung is made in "
+            "their transport.")});
+  }
+  // Photons the ions' particles send out of the target (PIXE lines, bremsstrahlung), in energy.
+  if (has("emission_photon_backscatter_energy")) {
+    add({"emission_photon_backscatter_energy", tr("X-rays and photons leaving the entrance (per ion)"),
+         "emission_photon_backscatter_energy", "energy_to", {"count"}, false, true, int(S::steps), true,
+         tr("Photons of the transport of the particles the ions make (PIXE X-rays, ion and electron "
+            "bremsstrahlung, fluorescence in the target) leaving the entrance surface, per ion and bin: the "
+            "spectrum a detector in front of the target sees, before its own response.")});
+  }
+  if (has("emission_photon_transmission_energy")) {
+    add({"emission_photon_transmission_energy", tr("X-rays and photons leaving the back (per ion)"),
+         "emission_photon_transmission_energy", "energy_to", {"count"}, false, true, int(S::steps), true,
+         tr("The same photons leaving the back surface, per ion and bin.")});
+  }
+  if (has("emission_depth_dose")) {
+    add({"emission_depth_dose", tr("Energy deposited by the delta electrons"), "emission_depth_dose", "depth_to",
+         {"deposition"}, false, false, int(S::steps), true,
+         tr("Where the delta electrons (and what they make) deposit their energy, per ion and unit depth; the "
+            "difference from the ion's ionization shows how far the energy moves."),
+         tr("Depth")});
+  }
+  if (has("emission_backscatter_energy")) {
+    add({"emission_backscatter_energy", tr("Electrons leaving the entrance (per ion)"), "emission_backscatter_energy",
+         "fraction_to", {"count"}, false, true, int(S::steps), true,
+         tr("Electrons of the delta electrons' transport leaving the entrance surface per ion, by energy over the "
+            "highest delta energy.")});
+  }
   if (has("exyz")) {
     add({"exyz", tr("Ion energy vs depth (EXYZ)"), "exyz", "x", {"energy"}, false, false, int(S::points), false});
   }
@@ -414,7 +582,11 @@ void PlotsPanel::refresh(bool keep_zoom) {
   plot_->set_title(def.title);
   QString ylabel = series.size() == 1 ? series.front().name : QString();
   if (!yunit.isEmpty()) ylabel += (ylabel.isEmpty() ? QString() : QStringLiteral(" ")) + QStringLiteral("(%1)").arg(yunit);
-  plot_->set_axis_labels(with_unit(*xc), ylabel);
+  const QString xlabel =
+      def.x_label.isEmpty()   ? with_unit(*xc)
+      : unit_text(*xc).isEmpty() ? def.x_label
+                                 : QStringLiteral("%1 (%2)").arg(def.x_label, unit_text(*xc));
+  plot_->set_axis_labels(xlabel, ylabel);
   QVector<QPair<double, QString>> markers;
   if ((def.id == "sputter_integral" || def.id == "sputter_differential") && sbe_ > 0) {
     double f = 1.0;
@@ -431,6 +603,8 @@ void PlotsPanel::refresh(bool keep_zoom) {
   } else if (def.id == "sputter_integral") {
     note_->setText(tr("Atoms per ion whose normal energy at the surface is at least the value on the x axis: "
                       "the sputtering yield the target would have with that surface binding energy."));
+  } else if (!def.note.isEmpty()) {
+    note_->setText(def.note);
   } else {
     note_->setText(QString::fromStdString(raw->description));
   }

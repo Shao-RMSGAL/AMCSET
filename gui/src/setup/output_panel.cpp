@@ -17,7 +17,9 @@
 #include "app/guard.h"
 #include "setup/output_panel.h"
 
+#include "model/engine_choice.h"
 #include "model/quantity_text.h"
+#include "output/tally_catalog.h"
 #include "setup/form_binder.h"
 #include "setup/output_spec_dialog.h"
 
@@ -93,7 +95,56 @@ OutputPanel::OutputPanel(Scenario *scenario, std::function<std::shared_ptr<const
   wrow->addWidget(w1);
   tf->addRow(tr("Depth window"), wrow);
   tf->addRow(tr("Bins"), bins);
+  // The electron transport's profiles and spectra (native.range, native.bins).
+  auto *e_range = new QLineEdit(tally);
+  e_range->setPlaceholderText(tr("0 = the whole target"));
+  e_range->setToolTip(tr("Depth extent of the electron depth profiles (energy deposition, stopped electrons, "
+                         "charge), from the surface; 0 = the whole target. (native.range)"));
+  auto *e_bins = new QSpinBox(tally);
+  e_bins->setRange(1, 100000);
+  e_bins->setToolTip(tr("Bins of the electron depth profiles and of the energy and angle spectra of "
+                        "backscattered, transmitted and photon emission (native.bins; default 100)"));
+  tf->addRow(tr("Depth range"), e_range);
+  tf->addRow(tr("Bins"), e_bins);
   lay->addWidget(tally);
+
+  // Optional tallies (output.tallies; output/tally_catalog.h): one switch each,
+  // shown for the calculations it belongs to. Off: not computed, no table or plot.
+  auto *optional = new QGroupBox(tr("Tallies"), this);
+  optional->setToolTip(tr("Results computed in addition to the standard ones. A tally that is off is not computed "
+                          "(no table, no plot); nothing else changes. (output.tallies)"));
+  auto *of = new QVBoxLayout(optional);
+  std::vector<std::pair<QCheckBox *, unsigned>> tally_boxes;
+  for (const auto &info : output::tally_catalog()) {
+    auto *box = new QCheckBox(QString::fromUtf8(info.title.data(), static_cast<qsizetype>(info.title.size())), optional);
+    const std::string key(info.key);
+    box->setToolTip(QString::fromUtf8(info.description.data(), static_cast<qsizetype>(info.description.size())) +
+                    tr(" (output.tallies.%1; %2 by default)")
+                        .arg(QString::fromStdString(key), info.default_on ? tr("on") : tr("off")));
+    of->addWidget(box);
+    binder_->check(box, box->text(), [key](const config::RunConfig &c) { return output::tally_enabled(c.trim.tallies, key); },
+                   [key](config::RunConfig &c, bool on) {
+                     // Keep only settings that differ from the default (a short scenario).
+                     if (on == output::find_tally(key)->default_on) c.trim.tallies.erase(key);
+                     else c.trim.tallies[key] = on;
+                   });
+    tally_boxes.emplace_back(box, info.modes);
+  }
+  lay->addWidget(optional);
+  binder_->custom([optional, tally_boxes](const config::RunConfig &c) {
+    const unsigned mode = config::is_electron_run(c)          ? output::tally_electrons
+                          : c.mode == config::Mode::srim      ? output::tally_srim
+                                                              : output::tally_native_ions;
+    bool any = false;
+    for (const auto &[box, modes] : tally_boxes) {
+      const bool here = (modes & mode) != 0;
+      box->setVisible(here);
+      // SRIM mode's electron tallies need "Atoms, electrons and photons" (Calculation tab).
+      box->setEnabled(mode != output::tally_srim || c.trim.emission.enabled);
+      any = any || here;
+    }
+    optional->setVisible(any);
+  });
 
   auto *lists = new QGroupBox(tr("Particle lists"), this);
   auto *lf = new QFormLayout(lists);
@@ -118,7 +169,9 @@ OutputPanel::OutputPanel(Scenario *scenario, std::function<std::shared_ptr<const
   exyz->setToolTip(tr("Record the ion every time it has lost this much energy (EXYZ.txt); 0 = off"));
   auto *paths = new QSpinBox(lists);
   paths->setRange(0, 1'000'000);
-  paths->setToolTip(tr("Number of ions whose paths (with their recoils) are drawn"));
+  paths->setToolTip(tr("Number of ions whose paths (with their recoils) are drawn; for electrons, positrons "
+                       "and photons, the incident particles whose paths (with the particles they set in motion) "
+                       "are drawn"));
   lf->addRow(QString(), range3d);
   lf->addRow(QString(), exits);
   lf->addRow(tr("Collision details for"), coll);
@@ -227,6 +280,41 @@ OutputPanel::OutputPanel(Scenario *scenario, std::function<std::shared_ptr<const
                 [](config::RunConfig &c, const QString &t) { c.trim.window_end = parse_length(t); });
   binder_->spin(bins, tr("Bins"), [](const config::RunConfig &c) { return static_cast<int>(c.trim.depth_bins); },
                 [](config::RunConfig &c, int v) { c.trim.depth_bins = static_cast<std::size_t>(v); });
+  binder_->text(e_range, tr("Electron depth range"),
+                [](const config::RunConfig &c) {
+                  return c.native.range > 0.0 * common::angstrom ? format_length(c.native.range) : QString();
+                },
+                [](config::RunConfig &c, const QString &t) {
+                  const auto r = t.trimmed().isEmpty() ? 0.0 * common::angstrom : parse_length(t);
+                  if (!(r >= 0.0 * common::angstrom)) throw std::invalid_argument("must be >= 0 (0 = the target)");
+                  c.native.range = r;
+                });
+  binder_->spin(e_bins, tr("Electron bins"),
+                [](const config::RunConfig &c) { return static_cast<int>(std::min<std::size_t>(c.native.bins, 100000)); },
+                [](config::RunConfig &c, int v) { c.native.bins = static_cast<std::size_t>(v); });
+  // The electron transport has its own profiles and writes CSV, JSON and
+  // Parquet only; of the particle lists it records the paths drawn.
+  binder_->custom([tf, wrow, bins, e_range, e_bins, f_trim, single, range3d, exits, coll, coll_atoms, exyz, fluence,
+                   lists, lf, all_paths](const config::RunConfig &c) {
+    const bool electrons = config::is_electron_run(c);
+    tf->setRowVisible(wrow, !electrons);
+    tf->setRowVisible(bins, !electrons);
+    tf->setRowVisible(e_range, electrons);
+    tf->setRowVisible(e_bins, electrons);
+    f_trim->setVisible(!electrons);
+    single->setVisible(!electrons);
+    for (QWidget *w : std::initializer_list<QWidget *>{range3d, exits, coll, coll_atoms, exyz, fluence}) {
+      lf->setRowVisible(w, !electrons);
+    }
+    lists->setTitle(electrons ? tr("Paths") : tr("Particle lists"));
+    all_paths->setText(tr("Record every %1's path").arg(incident_particles(c, true)));
+    all_paths->setToolTip(electrons ? tr("Record the paths of all incident %1 and the particles they set in motion "
+                                         "(output.trajectories = \"all\"). The path views keep at most their "
+                                         "segment limit.")
+                                          .arg(incident_particles(c))
+                                    : tr("Record the trajectories of all ions (output.trajectories = \"all\"), e.g. "
+                                         "for the trajectory file. The path views keep at most their segment limit."));
+  });
   binder_->check(range3d, tr("RANGE_3D"), [](const config::RunConfig &c) { return c.trim.record_ion_positions; },
                  [](config::RunConfig &c, bool on) { c.trim.record_ion_positions = on; });
   binder_->check(exits, tr("Exit lists"), [](const config::RunConfig &c) { return c.trim.record_exiting_atoms; },

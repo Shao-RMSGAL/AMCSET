@@ -493,6 +493,34 @@ TEST(TrimIn, RoundTrip) {
   EXPECT_NE(out.str().find("\r\n"), std::string::npos);
 }
 
+/*!
+ * The TRIM.IN writer keeps a gas density (H2, 8.99e-5 g/cm3; it was written
+ * as 0.0001), a dopant of 1e-7 and a quote in a layer name (written as an
+ * apostrophe so that TRIM.IN stays readable).
+ */
+TEST(TrimIn, RoundTripKeepsSmallNumbersAndQuotes) {
+  std::istringstream in(trim_in_text);
+  TrimInExtras extras;
+  auto c = parse_trim_in(in, &extras);
+  c.layers[0].density = 8.99e-5 * gram_per_cubic_centimeter;
+  c.layers[0].name = "my \"gas\"";
+  c.layers[0].elements[0].stoichiometry = 1e-7;
+  std::ostringstream out;
+  write_trim_in(out, c, extras);
+  std::istringstream again(out.str());
+  const auto d = parse_trim_in(again);
+  EXPECT_NEAR(in_units(d.layers[0].density, gram_per_cubic_centimeter) / 8.99e-5, 1.0, 1e-6);
+  EXPECT_EQ(d.layers[0].name, "my 'gas'");
+  ASSERT_EQ(d.layers[0].elements.size(), c.layers[0].elements.size());
+  // (Stoichiometries are fractions of the layer: compare them normalised.)
+  const auto share = [](const TargetLayer &l) {
+    double sum = 0.0;
+    for (const auto &e : l.elements) sum += e.stoichiometry;
+    return l.elements[0].stoichiometry / sum;
+  };
+  EXPECT_NEAR(share(d.layers[0]) / share(c.layers[0]), 1.0, 1e-6);
+}
+
 TEST(TrimIn, KeepsTrimsAtomOrder) {
   // Atom 1 (Fe) appears only in the second layer; TRIM's order is kept.
   auto c = fe_on_fe(100.0, DamageCalculation::kinchin_pease, 10);

@@ -20,12 +20,28 @@ add_library(amcset-common STATIC
     # Native AMCSET engine
     ${PROJECT_SOURCE_DIR}/common/src/simulation.cpp
     ${PROJECT_SOURCE_DIR}/common/src/particle.cpp
-    ${PROJECT_SOURCE_DIR}/common/src/electron.cpp
     ${PROJECT_SOURCE_DIR}/common/src/ion.cpp
     ${PROJECT_SOURCE_DIR}/common/src/quaternion.cpp
     ${PROJECT_SOURCE_DIR}/common/src/entropy_seeder.cpp
     ${PROJECT_SOURCE_DIR}/common/src/layer.cpp
     ${PROJECT_SOURCE_DIR}/common/src/volume.cpp
+    # Electron transport (docs/ELECTRON_TRANSPORT.md)
+    ${PROJECT_SOURCE_DIR}/common/src/electron/electron_physics.cpp
+    ${PROJECT_SOURCE_DIR}/common/src/electron/crystal_lattice.cpp
+    ${PROJECT_SOURCE_DIR}/common/src/electron/diffraction.cpp
+    ${PROJECT_SOURCE_DIR}/common/src/electron/kikuchi.cpp
+    ${PROJECT_SOURCE_DIR}/common/src/electron/electron_simulation.cpp
+    ${PROJECT_SOURCE_DIR}/common/src/electron/partial_waves.cpp
+    ${PROJECT_SOURCE_DIR}/common/include/electron/partial_waves.h
+    ${PROJECT_SOURCE_DIR}/common/include/electron/electron_physics.h
+    ${PROJECT_SOURCE_DIR}/common/include/electron/electron_simulation.h
+    # Photon transport (docs/PHOTON_TRANSPORT.md)
+    ${PROJECT_SOURCE_DIR}/common/src/photon/photon_data.cpp
+    ${PROJECT_SOURCE_DIR}/common/src/photon/crystal_coherent.cpp
+    ${PROJECT_SOURCE_DIR}/common/src/photon/photon_physics.cpp
+    ${PROJECT_SOURCE_DIR}/common/include/photon/photon_data.h
+    ${PROJECT_SOURCE_DIR}/common/include/photon/crystal_coherent.h
+    ${PROJECT_SOURCE_DIR}/common/include/photon/photon_physics.h
     # Shared physics and data
     ${PROJECT_SOURCE_DIR}/common/src/element_data.cpp
     ${PROJECT_SOURCE_DIR}/common/src/run_config.cpp
@@ -33,6 +49,9 @@ add_library(amcset-common STATIC
     ${PROJECT_SOURCE_DIR}/common/src/diagnostics.cpp
     ${PROJECT_SOURCE_DIR}/common/src/physics/stopping.cpp
     ${PROJECT_SOURCE_DIR}/common/src/physics/scattering.cpp
+    ${PROJECT_SOURCE_DIR}/common/src/physics/hydrogenic_gos.cpp
+    ${PROJECT_SOURCE_DIR}/common/src/physics/inner_shell.cpp
+    ${PROJECT_SOURCE_DIR}/common/src/physics/ion_bremsstrahlung.cpp
     # SRIM mode (TRIM-compatible engine)
     ${PROJECT_SOURCE_DIR}/common/src/trim/trim_engine.cpp
     ${PROJECT_SOURCE_DIR}/common/src/trim/target_depth.cpp
@@ -75,6 +94,8 @@ add_library(amcset-common STATIC
     ${PROJECT_SOURCE_DIR}/common/src/output/stream.cpp
     ${PROJECT_SOURCE_DIR}/common/src/output/writers.cpp
     ${PROJECT_SOURCE_DIR}/common/src/output/parquet.cpp
+    ${PROJECT_SOURCE_DIR}/common/src/output/tally_catalog.cpp
+    ${PROJECT_SOURCE_DIR}/common/src/trim/emission.cpp
     # Headers (for IDEs)
     ${PROJECT_SOURCE_DIR}/common/include/amcset_common.h
     ${PROJECT_SOURCE_DIR}/common/include/amcset_units.h
@@ -89,6 +110,9 @@ add_library(amcset-common STATIC
     ${PROJECT_SOURCE_DIR}/common/include/tallies.h
     ${PROJECT_SOURCE_DIR}/common/include/physics/stopping.h
     ${PROJECT_SOURCE_DIR}/common/include/physics/scattering.h
+    ${PROJECT_SOURCE_DIR}/common/include/physics/hydrogenic_gos.h
+    ${PROJECT_SOURCE_DIR}/common/include/physics/inner_shell.h
+    ${PROJECT_SOURCE_DIR}/common/include/physics/ion_bremsstrahlung.h
     ${PROJECT_SOURCE_DIR}/common/include/physics/fast_math.h
     ${PROJECT_SOURCE_DIR}/common/include/trim/trim.h
     ${PROJECT_SOURCE_DIR}/common/include/trim/trim_in.h
@@ -100,6 +124,8 @@ add_library(amcset-common STATIC
     ${PROJECT_SOURCE_DIR}/common/include/output/text.h
     ${PROJECT_SOURCE_DIR}/common/include/output/stream.h
     ${PROJECT_SOURCE_DIR}/common/include/output/writers.h
+    ${PROJECT_SOURCE_DIR}/common/include/output/tally_catalog.h
+    ${PROJECT_SOURCE_DIR}/common/include/trim/emission.h
     ${PROJECT_SOURCE_DIR}/common/include/trim/random.h
     ${PROJECT_SOURCE_DIR}/common/generated/isotope_database.h
     ${PROJECT_SOURCE_DIR}/common/generated/element_database.h
@@ -211,9 +237,17 @@ endif()
 target_compile_definitions(amcset-common PRIVATE AMCSET_SOURCE_DATA_DIR="${PROJECT_SOURCE_DIR}/data"
                                                   AMCSET_SOURCE_ASSETS_DIR="${PROJECT_SOURCE_DIR}/common/assets")
 install(DIRECTORY ${PROJECT_SOURCE_DIR}/data/srim2013 DESTINATION ${CMAKE_INSTALL_DATADIR}/amcset)
-# The native engine's electron tables (data_files.h: find_electron_table).
+# The electron transport's tables (data_files.h: find_electron_table).
 install(FILES ${PROJECT_SOURCE_DIR}/common/assets/electron_screening_parameters.csv
               ${PROJECT_SOURCE_DIR}/common/assets/mott_scattering_parameters.csv
+              ${PROJECT_SOURCE_DIR}/common/assets/electron_density_effect.csv
+              ${PROJECT_SOURCE_DIR}/common/assets/seltzer_berger_brems.data
+              ${PROJECT_SOURCE_DIR}/common/assets/electron_elastic_dcs.data
+              ${PROJECT_SOURCE_DIR}/common/assets/positron_elastic_dcs.data
+              ${PROJECT_SOURCE_DIR}/common/assets/photon_epics2025.data
+              ${PROJECT_SOURCE_DIR}/common/assets/compton_profiles.data
+              ${PROJECT_SOURCE_DIR}/common/assets/inner_shell_gos.data
+              ${PROJECT_SOURCE_DIR}/common/assets/README.md
         DESTINATION ${CMAKE_INSTALL_DATADIR}/amcset/electrons)
 
 target_include_directories(amcset-common PUBLIC

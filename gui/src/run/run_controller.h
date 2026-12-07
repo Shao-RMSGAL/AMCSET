@@ -43,6 +43,9 @@
 #include <thread>
 
 namespace amcset {
+namespace electron {
+class ElectronSimulation;
+}
 namespace gui {
 
 class TrackStore;
@@ -61,7 +64,10 @@ public:
    * results). With the automatic target depth (SRIM mode, beam source,
    * auto_depth.enabled) quick test runs first size the last layer on the
    * worker thread (sizing() is true meanwhile; target_sized() reports the
-   * result), then the calculation runs on the sized target.
+   * result), then the calculation runs on the sized target. The electron
+   * transport builds its tables on the worker thread first (preparing() is
+   * true meanwhile; the scenario is validated before, so that errors come
+   * back here).
    */
   bool start(const config::RunConfig &config, QString *error);
   /*!
@@ -76,7 +82,11 @@ public:
   bool busy() const noexcept { return state_ != State::idle; }
   //! The test runs of the automatic target depth are running (state running).
   bool sizing() const noexcept { return sizing_; }
-  //! Whether extend() can be called (a SRIM-mode calculation is finished).
+  //! The engine is being built on the worker thread (electron transport; state running).
+  bool preparing() const noexcept { return preparing_; }
+  //! Whether the running engine can pause (the native ion engine cannot).
+  bool can_pause() const noexcept { return engine_ != nullptr && engine_->supports_pause(); }
+  //! Whether extend() can be called (a SRIM-mode calculation finished, not stopped).
   bool can_extend() const noexcept { return state_ == State::idle && has_previous_; }
   //! Results of the running or last calculation (null before the first one).
   std::shared_ptr<const output::Dataset> dataset() const { return dataset_; }
@@ -90,7 +100,8 @@ public:
   QStringList warnings() const { return warnings_; }
   //! The last run's report lines, as the CLI prints them: the GPU report
   //! (trim::TrimSimulation::ComputeReport::lines(); none on the CPU) and the
-  //! standard errors (StatisticsReport::lines(), with statistics on).
+  //! standard errors (StatisticsReport::lines(), with statistics on); for the
+  //! electron transport its summary (ElectronSimulation::summary_lines()).
   //! Valid in finished().
   QStringList compute_lines() const { return compute_lines_; }
 
@@ -118,6 +129,9 @@ signals:
 private:
   bool launch(std::unique_ptr<common::SimulationEngine> engine, QString *error);
   void finish_sizing();
+  //! Build the engine of config_ on the worker thread (preparing_).
+  bool prepare(QString *error);
+  void finish_preparing();
   void fail_before_start(const QString &message, bool ok);
   void poll();
   void finish();
@@ -129,6 +143,7 @@ private:
   config::RunConfig config_;
   std::unique_ptr<common::SimulationEngine> engine_;
   trim::TrimSimulation *trim_ = nullptr; // engine_ if SRIM mode
+  electron::ElectronSimulation *electron_ = nullptr; // engine_ if the electron transport
   std::thread thread_;
   std::atomic<bool> done_{false};
   std::exception_ptr error_;
@@ -145,6 +160,11 @@ private:
   std::atomic<bool> sizing_cancel_{false};
   config::RunConfig sizing_config_;
   trim::AutoDepthResult sizing_result_;
+  // Building the engine on the worker thread (preparing_): the worker owns
+  // staged_ until the join in finish_preparing(); a stop meanwhile sets
+  // sizing_cancel_ and the built engine is dropped.
+  bool preparing_ = false;
+  std::unique_ptr<common::SimulationEngine> staged_;
   std::size_t completed_ = 0;
   std::size_t total_ = 0;
   double elapsed_offset_ = 0.0;

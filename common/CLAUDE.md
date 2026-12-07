@@ -22,8 +22,12 @@ Qt and must not.
 | Locating `data/` at run time | `include/data_files.h`, `src/data_files.cpp` |
 | Elements (masses, densities, Es, I-values) | `include/element_data.h`, `assets/element_data.csv` → `generated/element_database.h` |
 | Isotopes | `include/isotope_data.h`, `assets/isotope_data.txt` → `generated/isotope_database.h` |
-| Native engine | `include/amcset_common.h`, `src/{particle,ion,electron,layer,volume,simulation,quaternion,entropy_seeder}.cpp` |
+| Native engine (ions) | `include/amcset_common.h`, `src/{particle,ion,layer,volume,simulation,quaternion,entropy_seeder}.cpp` |
+| Electron transport (tables, physics, partial waves, engine) | `include/electron/`, `src/electron/`; data in `assets/` (`mott_scattering_parameters.csv`, `electron_screening_parameters.csv`, `electron_density_effect.csv`, `seltzer_berger_brems.data`, `electron_elastic_dcs.data`, `positron_elastic_dcs.data`); `docs/ELECTRON_TRANSPORT.md` |
+| Photon and positron transport (data, interactions, relaxation; the coupled history is in `src/electron/electron_simulation.cpp`) | `include/photon/`, `src/photon/`; data `assets/photon_epics2025.data` (from `scripts/generate_photon_data.py`), `assets/compton_profiles.data`, terms in `assets/README.md`; `docs/PHOTON_TRANSPORT.md` |
 | Live statistics shared by both engines | `include/tallies.h` |
+| Optional tallies (`output.tallies`): the catalog of keys, modes and defaults | `include/output/tally_catalog.h`, `src/output/tally_catalog.cpp`; docs/OUTPUT.md "Optional tallies" |
+| Electrons and photons made by ions in SRIM mode (delta electrons, electron yield, PIXE, ion bremsstrahlung; not TRIM) | `include/trim/emission.h`, `src/trim/emission.cpp` (`PixeTables`, `BremsTables`), the hooks in `trim_engine.cpp`; the physics in `include/physics/inner_shell.h` (ECPSSR), `hydrogenic_gos.h` (PWBA form factors; data `assets/inner_shell_gos.data`, `amcset ionization --table`), `ion_bremsstrahlung.h`; docs/ION_EMISSION.md |
 
 ## Rules for this library
 

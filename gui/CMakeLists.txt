@@ -20,19 +20,28 @@
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
 
-set(GUI_SOURCES
-    src/main.cpp
-    src/app/main_window.cpp src/app/main_window.h
+# The scenario model and the parts of a run without widgets: a library of
+# its own, so that test/gui (gui-test) checks them without the window.
+add_library(amcset-gui-core STATIC
     src/app/guard.cpp src/app/guard.h
-    src/app/unix_signals.cpp src/app/unix_signals.h
     src/model/scenario.cpp src/model/scenario.h
-    src/model/target_models.cpp src/model/target_models.h
+    src/model/engine_choice.cpp src/model/engine_choice.h
     src/model/quantity_text.cpp src/model/quantity_text.h
     src/model/output_location.cpp src/model/output_location.h
     src/run/run_controller.cpp src/run/run_controller.h
     src/run/track_store.cpp src/run/track_store.h
     src/run/datasets.cpp src/run/datasets.h
+)
+target_include_directories(amcset-gui-core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_link_libraries(amcset-gui-core PUBLIC compiler_flags amcset-common Qt6::Core Qt6::Gui Qt6::Widgets)
+
+set(GUI_SOURCES
+    src/main.cpp
+    src/app/main_window.cpp src/app/main_window.h
+    src/app/unix_signals.cpp src/app/unix_signals.h
+    src/model/target_models.cpp src/model/target_models.h
     src/setup/form_binder.h
+    src/setup/electron_box.cpp src/setup/electron_box.h
     src/setup/ion_panel.cpp src/setup/ion_panel.h
     src/setup/target_panel.cpp src/setup/target_panel.h
     src/setup/calculation_panel.cpp src/setup/calculation_panel.h
@@ -46,6 +55,7 @@ set(GUI_SOURCES
     src/views/plot_widget.cpp src/views/plot_widget.h
     src/views/plots_panel.cpp src/views/plots_panel.h
     src/views/tables_panel.cpp src/views/tables_panel.h
+    src/views/diffraction_panel.cpp src/views/diffraction_panel.h
     src/views/stats_panel.cpp src/views/stats_panel.h
     src/views/track_view.cpp src/views/track_view.h
     src/views/track_panel.cpp src/views/track_panel.h
@@ -57,7 +67,7 @@ add_executable(amcset-gui WIN32 ${GUI_SOURCES} resources/icons.qrc)
 amcset_windows_resources(amcset-gui "AMCSET")
 install(TARGETS amcset-gui RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 target_include_directories(amcset-gui PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
-target_link_libraries(amcset-gui PRIVATE compiler_flags amcset-common Qt6::Core Qt6::Gui Qt6::Widgets)
+target_link_libraries(amcset-gui PRIVATE compiler_flags amcset-gui-core amcset-common Qt6::Core Qt6::Gui Qt6::Widgets)
 
 # QRhi lives in Qt's semi-public GUI headers (<rhi/qrhi.h>, Qt::GuiPrivate).
 # Package managers that do not export Qt6::GuiPrivate still ship the headers

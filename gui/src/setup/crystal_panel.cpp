@@ -490,7 +490,9 @@ CrystalPanel::CrystalPanel(Scenario *scenario, QWidget *parent)
   top->addWidget(layer_, 1);
   top->addWidget(kind_);
   follow_ = new QCheckBox(tr("Crystal transport (follows the lattice)"), this);
-  follow_->setToolTip(tr("On: the calculation follows the lattice of crystal layers, so that ions can channel. "
+  follow_->setToolTip(tr("On: the calculation follows the lattice of crystal layers, so that ions can channel "
+                         "(electron runs: electrons and positrons above the lattice energy, and photons by Bragg "
+                         "diffraction). "
                          "Off: every layer is treated as amorphous, as in TRIM, with the unit cell's composition "
                          "and density. The same switch is in the Calculation tab. Not TRIM: it takes none of "
                          "TRIM.exe's bugs, and its division of the electronic stopping is not calibrated (see "
@@ -775,13 +777,29 @@ CrystalPanel::CrystalPanel(Scenario *scenario, QWidget *parent)
   pf->addRow(tr("Spot width"), spot_width);
   pf->addRow(tr("Spot height"), spot_height);
 
+  // Electron runs follow a crystal layer's lattice too (electron/crystal_lattice.h), but read
+  // none of the ion crystal transport's settings (the group above stays disabled for them).
+  electron_note_ = new QLabel(tr("<b>Electron runs:</b> with the crystal transport on (here or <i>Follow the crystal "
+                                 "lattice</i> on the Calculation tab), electrons and positrons above the lattice "
+                                 "energy (Calculation tab, 1 MeV) follow the lattice of crystal layers, with the "
+                                 "layer's orientation and thermal vibrations, and photons scatter by Bragg "
+                                 "diffraction. Below that energy, and with the transport off, every layer is "
+                                 "amorphous. The settings under <i>Crystal transport (not TRIM)</i> are for ions."),
+                              this);
+  electron_note_->setWordWrap(true);
+  electron_note_->setVisible(false);
+  body_ = new QWidget(this);
+  auto *body = new QVBoxLayout(body_);
+  body->setContentsMargins(0, 0, 0, 0);
+  body->addLayout(top);
+  body->addLayout(note_row);
+  body->addWidget(cell_group);
+  body->addWidget(orientation_group);
+  body->addWidget(thermal_group);
+  body->addWidget(transport_group);
   auto *lay = new QVBoxLayout(this);
-  lay->addLayout(top);
-  lay->addLayout(note_row);
-  lay->addWidget(cell_group);
-  lay->addWidget(orientation_group);
-  lay->addWidget(thermal_group);
-  lay->addWidget(transport_group);
+  lay->addWidget(electron_note_);
+  lay->addWidget(body_);
   lay->addStretch(1);
 
   // --- bindings ---------------------------------------------------------------
@@ -792,7 +810,7 @@ CrystalPanel::CrystalPanel(Scenario *scenario, QWidget *parent)
   binder_->custom([this](const config::RunConfig &c) { refresh_layers(c); });
   // The grains (after the layer list: they show the selected layer's).
   auto *grains = new GrainsBox(scenario_, binder_, [this] { return layer(); }, this);
-  lay->insertWidget(lay->indexOf(orientation_group) + 1, grains);
+  body->insertWidget(body->indexOf(orientation_group) + 1, grains);
   connect(grains, &GrainsBox::message, this, &CrystalPanel::message);
   for (int i = 0; i < 6; ++i) {
     binder_->text(lattice[i], tr("Lattice parameter %1").arg(QLatin1String(lattice_name[i])),
@@ -918,7 +936,7 @@ CrystalPanel::CrystalPanel(Scenario *scenario, QWidget *parent)
     const auto shape = c.trim.ion.spot.shape;
     spot_width->setEnabled(shape != trim::BeamSpot::Shape::point);
     spot_height->setEnabled(shape == trim::BeamSpot::Shape::rectangle || shape == trim::BeamSpot::Shape::gaussian);
-    transport_group->setEnabled(c.trim.transport == trim::TrimConfig::Transport::crystal);
+    transport_group->setEnabled(c.trim.transport == trim::TrimConfig::Transport::crystal && !config::is_electron_run(c));
     refresh(c);
     // Miller indices or Euler angles: only the fields that apply.
     if (const auto *cr = current_crystal()) {
@@ -1112,6 +1130,8 @@ void CrystalPanel::refresh_layers(const config::RunConfig &c) {
 }
 
 void CrystalPanel::refresh(const config::RunConfig &c) {
+  const bool electrons = config::is_electron_run(c);
+  electron_note_->setVisible(electrons);
   refresh_layers(c);
   const int row = layer();
   const trim::TargetLayer *l = row >= 0 ? &c.trim.layers[static_cast<std::size_t>(row)] : nullptr;

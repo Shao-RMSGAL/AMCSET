@@ -20,6 +20,8 @@
 
 #include "trim/trim_tables.h"
 
+#include "electron/electron_simulation.h"
+
 #include "config.h"
 #include "element_data.h"
 
@@ -939,6 +941,187 @@ output::Dataset make_dataset(const TrimSimulation &sim, const TrimTallies &t) {
         tb.columns.push_back(Column::real(p.key + "_error", p.label + ": standard error", dim, p.unit, e));
       }
       d.tables.push_back(std::move(tb));
+    }
+  }
+
+  // --- Electrons made by the ions (not TRIM; trim/emission.h, docs/ION_EMISSION.md) ----------
+  const auto &em = t.emission;
+  const auto mean_err = [&](double s1, double s2, double &m, double &e) {
+    const double n = std::max(em.ions, 1.0);
+    m = s1 / n;
+    e = n > 1.0 ? std::sqrt(std::max(0.0, (s2 / n - m * m) / (n - 1.0))) : 0.0;
+  };
+  if (c.emission.electron_yield && em.ions > 0.0) {
+    double m = 0.0, e = 0.0;
+    mean_err(em.yield_back_sum, em.yield_back_sum2, m, e);
+    scalar("electron_yield_backward", "Electron emission yield (entrance)", Dimension::dimensionless, "1", m,
+           "Slow (< 50 eV) electrons leaving the entrance surface per ion: Lambda (" +
+               fmt_g(c.emission.lambda_A_per_eV) + " A/eV) times the electronic energy deposited per unit depth "
+               "by the ion and its recoils, averaged over the escape depth (" +
+               fmt_g(in_units(c.emission.escape_depth, angstrom)) + " A); Sternglass, Schou");
+    scalar("electron_yield_backward_error", "Electron emission yield (entrance): standard error",
+           Dimension::dimensionless, "1", e);
+    mean_err(em.yield_forward_sum, em.yield_forward_sum2, m, e);
+    scalar("electron_yield_forward", "Electron emission yield (exit)", Dimension::dimensionless, "1", m,
+           "Slow electrons leaving the back surface per ion, the same way (transmitted ions and recoils)");
+    scalar("electron_yield_forward_error", "Electron emission yield (exit): standard error",
+           Dimension::dimensionless, "1", e);
+  }
+  if (c.emission.delta_electrons && em.ions > 0.0 && em.delta_count.size() >= nb) {
+    double m = 0.0, e = 0.0;
+    mean_err(em.delta_sum, em.delta_sum2, m, e);
+    scalar("delta_electrons", "Delta electrons made", Dimension::dimensionless, "1", m,
+           "Knock-on electrons above " + fmt_g(in_units(c.emission.delta_cutoff, electron_volt)) +
+               " eV made by the ion and its recoils per ion (free-electron cross section, PDG)");
+    scalar("delta_electrons_error", "Delta electrons made: standard error", Dimension::dimensionless, "1", e);
+    mean_err(em.delta_e_sum, em.delta_e_sum2, m, e);
+    scalar("delta_energy", "Energy of the delta electrons", Dimension::energy, "eV", m,
+           "Their energy per ion (part of the ions' electronic loss, which TRIM deposits locally)");
+    scalar("delta_energy_error", "Energy of the delta electrons: standard error", Dimension::energy, "eV", e);
+    Table tb;
+    tb.key = "delta_electrons";
+    tb.title = "Delta electrons made against depth";
+    tb.description = "Knock-on electrons above the cutoff made by the ion and its recoils, per ion and unit "
+                     "depth, and their energy (not TRIM).";
+    tb.columns.push_back(depth_col());
+    std::vector<double> n(nb, 0.0), en(nb, 0.0);
+    for (std::size_t i = 0; i < nb; ++i) {
+      n[i] = em.delta_count[i] * per_A;
+      en[i] = em.delta_energy_eV[i] * per_A;
+    }
+    tb.columns.push_back(Column::real("count", "Delta electrons", Dimension::inverse_length, "1/A", n));
+    tb.columns.push_back(Column::real("energy", "Their energy", Dimension::energy_per_length, "eV/A", en));
+    d.tables.push_back(std::move(tb));
+    Table sp;
+    sp.key = "delta_spectrum";
+    sp.title = "Energy spectrum of the delta electrons";
+    sp.description = "Delta electrons made per ion, by energy (10 bins per decade from 10 eV).";
+    std::vector<double> lo, hi, y;
+    for (std::size_t i = 0; i < delta_spectrum_bins && i < em.delta_spectrum.size(); ++i) {
+      lo.push_back(10.0 * std::pow(10.0, static_cast<double>(i) / 10.0));
+      hi.push_back(10.0 * std::pow(10.0, static_cast<double>(i + 1) / 10.0));
+      y.push_back(em.delta_spectrum[i] / ions);
+    }
+    sp.columns.push_back(Column::real("energy_low", "Energy from", Dimension::energy, "eV", lo));
+    sp.columns.push_back(Column::real("energy_high", "Energy to", Dimension::energy, "eV", hi));
+    sp.columns.push_back(Column::real("count", "Per ion", Dimension::dimensionless, "1", y));
+    d.tables.push_back(std::move(sp));
+  }
+  if (c.emission.any() && em.sources_dropped > 0) {
+    scalar("emission_particles_not_followed", "Particles made by the ions, not followed",
+           Dimension::dimensionless, "1", static_cast<double>(em.sources_dropped),
+           "Delta electrons, X-rays, Auger electrons and bremsstrahlung photons beyond emission.max_sources "
+           "(whole blocks of ions; counted only). The emission_* results are per the " +
+               fmt_g(em.followed_ions) + " ions whose particles were all followed");
+  }
+  if (c.emission.pixe && em.ions > 0.0) {
+    double m = 0.0, e = 0.0;
+    mean_err(em.xray_sum, em.xray_sum2, m, e);
+    scalar("pixe_xrays", "X-rays made (PIXE)", Dimension::dimensionless, "1", m,
+           "Characteristic X-rays made per ion by the relaxation of the inner-shell vacancies the ion makes "
+           "(ECPSSR ionization, EADL transitions; before they are followed)");
+    scalar("pixe_xrays_error", "X-rays made (PIXE): standard error", Dimension::dimensionless, "1", e);
+    scalar("pixe_auger_electrons", "Auger electrons made (PIXE)", Dimension::dimensionless, "1",
+           em.auger_count / ions, "Auger and Coster-Kronig electrons of the same relaxations, per ion");
+    Table ti;
+    ti.key = "pixe_ionization";
+    ti.title = "Inner-shell ionization by the ion";
+    ti.description = "Vacancies made per ion in each element and subshell (ECPSSR; not TRIM).";
+    std::vector<std::string> el, sh;
+    std::vector<double> z, v;
+    for (unsigned zz = 1; zz <= pixe_max_z; ++zz) {
+      for (int k = 0; k < physics::inner_shell_count; ++k) {
+        const double n = em.ionizations.size() > zz * physics::inner_shell_count + k
+                             ? em.ionizations[zz * physics::inner_shell_count + k]
+                             : 0.0;
+        if (!(n > 0.0)) continue;
+        el.push_back(std::string(Element::by_z(zz).symbol()));
+        sh.push_back(physics::inner_shell_name(static_cast<physics::InnerShell>(k)));
+        z.push_back(zz);
+        v.push_back(n / ions);
+      }
+    }
+    ti.columns.push_back(Column::strings("element", "Element", el));
+    ti.columns.push_back(Column::integer("z", "Z", z));
+    ti.columns.push_back(Column::strings("shell", "Subshell", sh));
+    ti.columns.push_back(Column::real("vacancies", "Per ion", Dimension::dimensionless, "1", v));
+    d.tables.push_back(std::move(ti));
+    Table tl;
+    tl.key = "pixe_lines";
+    tl.title = "Characteristic X-rays made by the ion";
+    tl.description = "X-ray lines of the relaxation per ion, by element and energy (where they are made: their "
+                     "transport in the target gives what leaves, tables emission_*).";
+    std::vector<std::string> lel;
+    std::vector<double> lz, le, ln;
+    for (const auto &[key, n] : em.xray_lines) {
+      const auto zz = static_cast<unsigned>(key >> 32);
+      lel.push_back(std::string(Element::by_z(zz).symbol()));
+      lz.push_back(zz);
+      le.push_back(static_cast<double>(key & 0xffffffffu) / 10.0);
+      ln.push_back(n / ions);
+    }
+    tl.columns.push_back(Column::strings("element", "Element", lel));
+    tl.columns.push_back(Column::integer("z", "Z", lz));
+    tl.columns.push_back(Column::real("energy", "Energy", Dimension::energy, "eV", le));
+    tl.columns.push_back(Column::real("photons", "Per ion", Dimension::dimensionless, "1", ln));
+    d.tables.push_back(std::move(tl));
+  }
+  if (c.emission.ion_bremsstrahlung && em.ions > 0.0 && !em.brems_spectrum.empty()) {
+    double m = 0.0, e = 0.0;
+    mean_err(em.brems_sum, em.brems_sum2, m, e);
+    scalar("ion_bremsstrahlung_photons", "Ion bremsstrahlung photons made", Dimension::dimensionless, "1", m,
+           "Photons above " + fmt_g(in_units(c.emission.photon_cutoff, electron_volt)) +
+               " eV radiated per ion (atomic, radiative-ionization and nuclear bremsstrahlung)");
+    scalar("ion_bremsstrahlung_photons_error", "Ion bremsstrahlung photons made: standard error",
+           Dimension::dimensionless, "1", e);
+    Table tb;
+    tb.key = "ion_bremsstrahlung";
+    tb.title = "Ion bremsstrahlung spectrum";
+    tb.description = "Photons radiated by the ion per ion and keV, by component (made, before their transport; "
+                     "10 bins per decade from 100 eV).";
+    std::vector<double> lo, hi, ab, ri, nbv;
+    for (std::size_t i = 0; i < brems_spectrum_bins; ++i) {
+      const double a = 100.0 * std::pow(10.0, static_cast<double>(i) / 10.0);
+      const double b = 100.0 * std::pow(10.0, static_cast<double>(i + 1) / 10.0);
+      const double per_kev = 1e3 / (b - a) / ions;
+      lo.push_back(a);
+      hi.push_back(b);
+      ab.push_back(em.brems_spectrum[i] * per_kev);
+      ri.push_back(em.brems_spectrum[brems_spectrum_bins + i] * per_kev);
+      nbv.push_back(em.brems_spectrum[2 * brems_spectrum_bins + i] * per_kev);
+    }
+    tb.columns.push_back(Column::real("energy_low", "Energy from", Dimension::energy, "eV", lo));
+    tb.columns.push_back(Column::real("energy_high", "Energy to", Dimension::energy, "eV", hi));
+    tb.columns.push_back(Column::real("atomic", "Atomic bremsstrahlung", Dimension::inverse_energy, "1/keV", ab));
+    tb.columns.push_back(Column::real("radiative_ionization", "Radiative ionization", Dimension::inverse_energy, "1/keV", ri));
+    tb.columns.push_back(Column::real("nuclear", "Nuclear bremsstrahlung", Dimension::inverse_energy, "1/keV", nbv));
+    d.tables.push_back(std::move(tb));
+  }
+  if (const auto *es = sim.emission_simulation()) {
+    // The particles the ions make (delta electrons, PIXE X-rays and Auger electrons, ion
+    // bremsstrahlung) followed by the electron-photon transport: its tables per ion
+    // (ElectronConfig::per_incident), keys prefixed "emission_", and its particle counts.
+    const auto ed = es->dataset();
+    for (auto tb : ed.tables) {
+      tb.key = "emission_" + tb.key;
+      tb.title = "Particles made by the ions, followed: " + tb.title;
+      // (The transport's "per incident electron" is per ion here: ElectronConfig::per_incident.)
+      for (auto &col : tb.columns)
+        if (col.label.rfind("Per ", 0) == 0) col.label = "Per ion";
+      tb.description = "Per ion (the transport of the electrons and photons the ions make, and what those make). " +
+                       tb.description;
+      d.tables.push_back(std::move(tb));
+    }
+    for (const auto &sc : ed.scalars) {
+      static const char *const counts[] = {"backscatter_coefficient", "transmission_yield", "photon_backscattered",
+                                           "photon_transmitted"};
+      for (const char *k : counts) {
+        if (sc.key == k) {
+          scalar(std::string("emission_") + k, "Particles made by the ions, followed: " + sc.label + " (per ion)",
+                 sc.dimension, sc.unit, sc.value,
+                 "Electrons (or photons) of the transport of the particles the ions make, leaving per ion");
+        }
+      }
     }
   }
   return d;

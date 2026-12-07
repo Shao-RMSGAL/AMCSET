@@ -20,7 +20,7 @@ from conan.tools.cmake import CMakeToolchain, CMake, cmake_layout, CMakeDeps
 
 class amcsetRecipe(ConanFile):
     name = "amcset"
-    version = "1.1.2"
+    version = "1.3.0"
 
     package_type = "application"
 

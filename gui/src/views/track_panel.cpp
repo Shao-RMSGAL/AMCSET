@@ -26,6 +26,7 @@
 #include <QFileDialog>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QMenu>
 #include <QPainter>
 #include <QPushButton>
 #include <QSettings>
@@ -33,6 +34,7 @@
 #include <QSpinBox>
 #include <QThread>
 #include <QTimer>
+#include <QToolButton>
 #include <QVBoxLayout>
 
 namespace amcset {
@@ -48,9 +50,30 @@ TrackPanel::TrackPanel(TrackStore *store, QWidget *parent) : QWidget(parent), st
   arrangement_->addItem(tr("Beam view (Y - Z)"));
   arrangement_->addItem(tr("3D"));
   color_by_ = new QComboBox(this);
-  color_by_->addItem(tr("By element"));
+  color_by_->addItem(tr("By particle"));
   color_by_->addItem(tr("By generation"));
-  color_by_->setToolTip(tr("Colour of the paths"));
+  color_by_->setToolTip(tr("Colour of the paths: by particle (the incident particle; knock-on electrons, other "
+                            "electrons, positrons and photons; atom recoils by element) or by generation"));
+  // Show or hide each kind of path.
+  shown_ = new QToolButton(this);
+  shown_->setText(tr("Show particles"));
+  shown_->setToolTip(tr("Which kinds of particle are drawn: the incident particles, recoil atoms, knock-on "
+                        "electrons, other electrons, positrons, photons (the legend names those present)"));
+  shown_->setPopupMode(QToolButton::InstantPopup);
+  auto *shown_menu = new QMenu(shown_);
+  for (int i = 0; i < path_class_count; ++i) {
+    const auto c = static_cast<PathClass>(i);
+    QAction *a = shown_menu->addAction(TrackView::class_name(c));
+    a->setCheckable(true);
+    a->setChecked(true);
+    QPixmap swatch(12, 12);
+    swatch.fill(TrackView::class_color(c));
+    if (c != PathClass::recoil) a->setIcon(QIcon(swatch));
+    connect(a, &QAction::toggled, this,
+            guarded(this, tr("Path views (show)"), [this, c](bool on) { view_->set_class_shown(c, on); }));
+    class_actions_[i] = a;
+  }
+  shown_->setMenu(shown_menu);
   incident_ = new QCheckBox(tr("Incident"), this);
   incident_->setChecked(true);
   recoils_ = new QCheckBox(tr("Recoils to gen."), this);
@@ -85,6 +108,7 @@ TrackPanel::TrackPanel(TrackStore *store, QWidget *parent) : QWidget(parent), st
   auto *bar = new QHBoxLayout();
   bar->addWidget(arrangement_);
   bar->addWidget(color_by_);
+  bar->addWidget(shown_);
   bar->addSpacing(8);
   bar->addWidget(spot_);
   bar->addSpacing(8);
@@ -148,6 +172,16 @@ TrackPanel::~TrackPanel() {
 
 void TrackPanel::set_target(const std::vector<double> &boundaries, unsigned incident_z) {
   view_->set_target(boundaries, incident_z);
+  // The electron-photon transport (Z = 0): the secondaries are electrons,
+  // photons and positrons, not recoil atoms.
+  const bool electrons = incident_z == 0;
+  recoils_->setText(electrons ? tr("Secondaries to gen.") : tr("Recoils to gen."));
+  recoils_->setToolTip(electrons ? tr("Show the paths of secondary particles (knock-on and other electrons, "
+                                      "positrons, photons, atom recoils) up to this generation (1 = those made by "
+                                      "the incident particle); Show picks the kinds")
+                                 : tr("Show recoil paths up to this generation (1 = primary recoils)"));
+  generation_->setToolTip(electrons ? tr("1 = secondaries of the incident particle only")
+                                    : tr("1 = primary recoils only"));
 }
 
 void TrackPanel::set_scenario(const trim::TrimConfig &c, bool crystal_transport) {
@@ -222,6 +256,10 @@ void TrackPanel::save_settings() const {
   s.setValue(QStringLiteral("color_by"), color_by_->currentIndex());
   s.setValue(QStringLiteral("opacity"), opacity_->value());
   s.setValue(QStringLiteral("whole_spot"), spot_->isChecked());
+  QStringList hidden;
+  for (int i = 0; i < path_class_count; ++i)
+    if (!class_actions_[i]->isChecked()) hidden << QString::number(i);
+  s.setValue(QStringLiteral("hidden_classes"), hidden);
   s.endGroup();
 }
 
@@ -232,6 +270,8 @@ void TrackPanel::restore_settings() {
   color_by_->setCurrentIndex(s.value(QStringLiteral("color_by"), 0).toInt());
   opacity_->setValue(s.value(QStringLiteral("opacity"), 80).toInt());
   if (spot_->isEnabled()) spot_->setChecked(s.value(QStringLiteral("whole_spot"), false).toBool());
+  const QStringList hidden = s.value(QStringLiteral("hidden_classes")).toStringList();
+  for (int i = 0; i < path_class_count; ++i) class_actions_[i]->setChecked(!hidden.contains(QString::number(i)));
   s.endGroup();
 }
 

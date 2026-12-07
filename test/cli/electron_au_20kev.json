@@ -1,0 +1,9 @@
+{
+  "mode": "native",
+  "title": "20 keV electrons into gold (CLI end-to-end test)",
+  "ion": {"element": "H", "energy": "20 keV"},
+  "layers": [{"name": "Au", "thickness": "5 um", "elements": [{"element": "Au"}]}],
+  "ions": 64,
+  "seed": 7,
+  "native": {"electron": true, "electron_stop_energy": "50 eV"}
+}

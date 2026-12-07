@@ -28,6 +28,8 @@
 
 #pragma once
 
+#include "run/track_store.h"
+
 #include <QColor>
 #include <QMatrix4x4>
 #include <QPointF>
@@ -47,7 +49,6 @@ class QRhiShaderResourceBindings;
 namespace amcset {
 namespace gui {
 
-class TrackStore;
 class TrackOverlay;
 struct SampleScene;
 
@@ -70,6 +71,10 @@ public:
   void set_color_by(ColorBy c);
   void set_show_incident(bool on);
   void set_show_recoils(bool on);
+  //! Show or hide every path of one class (incident, recoils, knock-on
+  //! electrons, other electrons, positrons, photons).
+  void set_class_shown(PathClass c, bool on);
+  bool class_shown(PathClass c) const noexcept { return class_shown_[static_cast<int>(c)]; }
   //! Deepest recoil generation drawn (1 = primary recoils only).
   void set_max_generation(int g);
   //! Opacity of the paths (0.05-1; low values show the density of many paths).
@@ -103,6 +108,11 @@ public:
   static QColor incident_color();
   static QColor element_color(unsigned z);
   static QColor generation_color(int generation);
+  //! Colour of the secondaries of the electron-photon transport by class
+  //! (knock-on electrons, other electrons, positrons, photons).
+  static QColor class_color(PathClass c);
+  //! Name of a class in the legend ("Knock-on electrons", ...).
+  static QString class_name(PathClass c);
 
   // For the overlay.
   struct Viewport {
@@ -158,7 +168,7 @@ private:
   void fit(Projection p, const QRectF &rect);
   QMatrix4x4 matrix(Projection p, const QRectF &rect, const QSize &pixel_size) const;
   void append_vertices(std::size_t first_segment, std::size_t last_segment, std::vector<GpuVertex> &out) const;
-  quint32 color_of(unsigned z, int generation) const;
+  quint32 color_of(const TrackSegment &s) const;
   void build_outline(std::vector<GpuVertex> &out) const;
   void upload_scene(QRhiResourceUpdateBatch *u);
   void upload_marks(QRhiResourceUpdateBatch *u);
@@ -173,6 +183,7 @@ private:
   ColorBy color_by_ = ColorBy::element;
   bool show_incident_ = true;
   bool show_recoils_ = true;
+  bool class_shown_[path_class_count] = {true, true, true, true, true, true};
   int max_generation_ = 255;
   float opacity_ = 0.8f;
   std::vector<double> boundaries_{0.0, 1000.0};

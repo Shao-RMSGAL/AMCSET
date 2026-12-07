@@ -151,10 +151,14 @@ int main(int argc, char *argv[]) {
     // 128 + the signal number, as programs ended by a signal do.
     amcset::gui::install_unix_signal_handlers(&window, [&window](int sig) { window.quit_quietly(128 + sig); });
     window.show();
-    const QStringList files = parser.positionalArguments();
-    if (!files.isEmpty()) window.open_path(files.front());
+    // Unattended first, so that a file that cannot be opened is reported on
+    // stderr instead of in a dialog no one closes (the run starts from the
+    // event loop, after the file is opened).
     if (unattended) window.run_unattended(shots, parser.isSet(quit_opt), parser.value(timeout_opt).toInt());
-    rc = app.exec();
+    const QStringList files = parser.positionalArguments();
+    const bool opened = files.isEmpty() || window.open_path(files.front());
+    if (unattended && !opened) rc = 2; // not run: the reason is on stderr
+    else rc = app.exec();
     if (unattended) {
       qInfo().noquote() << QStringLiteral("Event loop ended (exit code %1); closing.").arg(rc);
       // An unattended run must end: if closing the window and the graphics

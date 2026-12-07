@@ -18,6 +18,7 @@
 #include "setup/ion_panel.h"
 
 #include "element_data.h"
+#include "model/engine_choice.h"
 #include "model/quantity_text.h"
 #include "setup/form_binder.h"
 #include "setup/periodic_table.h"
@@ -49,6 +50,38 @@ using common::Element;
 IonPanel::IonPanel(Scenario *scenario, QWidget *parent)
     : QWidget(parent), scenario_(scenario), binder_(new FormBinder(scenario, this)) {
   auto *ion = new QGroupBox(tr("Incident ion"), this);
+  ion_box_ = ion;
+  // Ion, electron, positron or photon: the same choice as the Calculation
+  // tab's engine list (button ids: particle_choices below).
+  particle_ = new QButtonGroup(this);
+  auto *as_ion = new QRadioButton(tr("Ion"), ion);
+  as_ion->setToolTip(tr("An ion beam (or a particle list), in SRIM mode or the native engine (Calculation tab)"));
+  auto *as_electron = new QRadioButton(tr("Electron"), ion);
+  as_electron->setToolTip(
+      tr("An electron beam: the electron-photon transport (native engine; docs/ELECTRON_TRANSPORT.md). Electrons "
+         "of 10 eV to 1 GeV in layers of elements with Z = 1-92; elastic collisions from partial-wave cross "
+         "sections, Moller knock-on electrons, bremsstrahlung, and the photons they make unless switched off. Its "
+         "settings are on the Calculation tab. Not TRIM: TRIM has no electrons. (Scenario keys mode: \"native\", "
+         "native.particle: \"electron\".)"));
+  auto *as_positron = new QRadioButton(tr("Positron"), ion);
+  as_positron->setToolTip(
+      tr("A positron beam: the same transport with Bhabha collisions and annihilation (docs/PHOTON_TRANSPORT.md; "
+         "native.particle: \"positron\")"));
+  auto *as_photon = new QRadioButton(tr("Photon"), ion);
+  as_photon->setToolTip(
+      tr("A photon beam (gamma or X-rays): photoelectric absorption, Compton and Rayleigh scattering, pair "
+         "production, with the electrons and positrons they set in motion (docs/PHOTON_TRANSPORT.md; "
+         "native.particle: \"photon\")"));
+  particle_->addButton(as_ion, 0);
+  particle_->addButton(as_electron, 1);
+  particle_->addButton(as_positron, 2);
+  particle_->addButton(as_photon, 3);
+  auto *particle_row = new QHBoxLayout();
+  particle_row->addWidget(as_ion);
+  particle_row->addWidget(as_electron);
+  particle_row->addWidget(as_positron);
+  particle_row->addWidget(as_photon);
+  particle_row->addStretch(1);
   element_ = new QComboBox(ion);
   for (unsigned z = 1; z <= Element::max_z; ++z) {
     const auto &el = Element::by_z(z);
@@ -74,12 +107,14 @@ IonPanel::IonPanel(Scenario *scenario, QWidget *parent)
   angle_ = new QLineEdit(ion);
   angle_->setToolTip(tr("Angle of incidence to the surface normal, tilted in the depth-Y plane (0-89.9 deg)"));
   auto *f = new QFormLayout(ion);
+  f->addRow(tr("Particle"), particle_row);
   f->addRow(tr("Element"), el_row);
   f->addRow(tr("Mass"), mass_);
   f->addRow(tr("Energy"), energy_);
   f->addRow(tr("Angle"), angle_);
 
   auto *src = new QGroupBox(tr("Particle source"), this);
+  source_box_ = src;
   source_ = new QButtonGroup(this);
   auto *beam = new QRadioButton(tr("Ion beam"), src);
   beam->setToolTip(tr("Every ion is the ion above, starting at the surface"));
@@ -150,6 +185,39 @@ IonPanel::IonPanel(Scenario *scenario, QWidget *parent)
 
   // --- bindings ---------------------------------------------------------------
   connect(binder_, &FormBinder::error, this, guarded(this, tr("Ion settings (error)"), [this](auto &&...a) { message(std::forward<decltype(a)>(a)...); }));
+  // Button id -> engine choice; ions go back to SRIM mode (the native engine
+  // stays one choice away on the Calculation tab).
+  static constexpr EngineChoice particle_choices[] = {EngineChoice::srim_ions, EngineChoice::electrons,
+                                                      EngineChoice::positrons, EngineChoice::photons};
+  connect(particle_, &QButtonGroup::idClicked, this, guarded(this, tr("Incident particle"), [this](int id) {
+    if (id < 0 || id > 3) return;
+    const EngineChoice want = particle_choices[id];
+    const EngineChoice now = engine_choice(scenario_->config());
+    const bool ions_now = now == EngineChoice::srim_ions || now == EngineChoice::native_ions;
+    if (want == now || (want == EngineChoice::srim_ions && ions_now)) return;
+    const QString what = id == 0 ? tr("Ion beam") : id == 1 ? tr("Electron beam") : id == 2 ? tr("Positron beam")
+                                                                                        : tr("Photon beam");
+    binder_->apply(what, [want](config::RunConfig &c) { set_engine_choice(c, want); }, -1);
+    binder_->refresh(); // (a refused switch puts the buttons back)
+  }));
+  binder_->custom([this, f, el_row](const config::RunConfig &c) {
+    const bool electron = config::is_electron_run(c);
+    const EngineChoice choice = engine_choice(c);
+    const int id = choice == EngineChoice::electrons   ? 1
+                   : choice == EngineChoice::positrons ? 2
+                   : choice == EngineChoice::photons   ? 3
+                                                       : 0;
+    if (auto *b = particle_->button(id)) b->setChecked(true);
+    ion_box_->setTitle(electron ? tr("Incident %1").arg(incident_particles(c, true)) : tr("Incident ion"));
+    // An electron has no element or mass, and runs from a beam only.
+    f->setRowVisible(el_row, !electron);
+    f->setRowVisible(mass_, !electron);
+    source_box_->setVisible(!electron);
+    angle_->setToolTip(electron ? tr("Angle of incidence to the surface normal, tilted in the depth-Y plane "
+                                     "(0-89.9 deg); as for ions (ion.angle)")
+                                : tr("Angle of incidence to the surface normal, tilted in the depth-Y plane "
+                                     "(0-89.9 deg)"));
+  });
   binder_->combo(element_, tr("Ion element"),
                  [](const config::RunConfig &c) { return static_cast<int>(c.trim.ion.z) - 1; },
                  [](config::RunConfig &c, int i) {
@@ -195,7 +263,7 @@ IonPanel::IonPanel(Scenario *scenario, QWidget *parent)
     const bool list = c.trim.source != trim::TrimConfig::Source::beam && !single;
     load_->setEnabled(list);
     particles_file_->setEnabled(list);
-    pka_box_->setVisible(single);
+    pka_box_->setVisible(single && !config::is_electron_run(c));
     if (single) {
       // The target's elements (the recoil must be one of them).
       std::vector<unsigned> zs;
@@ -245,8 +313,11 @@ IonPanel::IonPanel(Scenario *scenario, QWidget *parent)
     if (!list) particles_file_->clear();
     else if (particles_file_->text().isEmpty() && !c.trim.particles_title.empty())
       particles_file_->setText(QString::fromStdString(c.trim.particles_title));
-    energy_->setToolTip(list ? tr("Highest particle energy allowed (TRIM's maximum energy)")
-                             : tr("Kinetic energy, e.g. \"1 MeV\", \"250 keV\" (a bare number is keV)"));
+    energy_->setToolTip(config::is_electron_run(c)
+                            ? tr("Kinetic energy of the electrons, e.g. \"20 keV\", \"1 MeV\" (a bare number is "
+                                 "keV): above the electron stop energy (Calculation tab), at most 1 GeV (ion.energy)")
+                        : list ? tr("Highest particle energy allowed (TRIM's maximum energy)")
+                               : tr("Kinetic energy, e.g. \"1 MeV\", \"250 keV\" (a bare number is keV)"));
   });
   connect(source_, &QButtonGroup::idClicked, this, guarded(this, tr("Ion settings (idClicked)"), [this](int id) {
     if (id == 3) {

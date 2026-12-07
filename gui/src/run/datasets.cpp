@@ -142,7 +142,12 @@ bool read_results_json(const QString &path, output::Dataset &out, QString *error
   d.title = root.value("title").toString().toStdString();
   const auto meta = root.value("metadata").toObject();
   for (auto it = meta.begin(); it != meta.end(); ++it) {
-    d.metadata.emplace_back(it.key().toStdString(), it.value().toString().toStdString());
+    // A repeated key (e.g. "warning") is written as a list of its values.
+    if (it.value().isArray()) {
+      for (const auto &v : it.value().toArray()) d.metadata.emplace_back(it.key().toStdString(), v.toString().toStdString());
+    } else {
+      d.metadata.emplace_back(it.key().toStdString(), it.value().toString().toStdString());
+    }
   }
   if (root.contains("configuration")) {
     d.configuration_json =

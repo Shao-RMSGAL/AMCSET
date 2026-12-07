@@ -763,20 +763,16 @@ Bombardment::Bombardment(Simulation &simulation, size_t id) try
 
 void Bombardment::run_bombardment() try {
   if (simulation_.get_settings(&Simulation::Settings::is_electron_)) {
-    VLOG(1) << "Simulating electron bombardment...";
-    incident_particle_ = std::make_unique<Electron>(
-        simulation_.get_settings(&Simulation::Settings::z_number_),
-        simulation_.get_settings(&Simulation::Settings::mass_number_),
-        simulation_, uniform_distribution_, random_number_generator_,
-        get_data_leaf(), *(this));
-  } else {
-    VLOG(1) << "Simulating ion bombardment";
-    incident_particle_ = std::make_unique<Ion>(
-        simulation_.get_settings(&Simulation::Settings::z_number_),
-        simulation_.get_settings(&Simulation::Settings::mass_number_),
-        simulation_, uniform_distribution_, random_number_generator_,
-        get_data_leaf(), *(this));
+    // Electrons have their own engine (electron::ElectronSimulation).
+    throw std::invalid_argument(
+        "The native engine transports ions; electrons run in the electron engine (config::make_engine)");
   }
+  VLOG(1) << "Simulating ion bombardment";
+  incident_particle_ = std::make_unique<Ion>(
+      simulation_.get_settings(&Simulation::Settings::z_number_),
+      simulation_.get_settings(&Simulation::Settings::mass_number_),
+      simulation_, uniform_distribution_, random_number_generator_,
+      get_data_leaf(), *(this));
 
   VLOG(1) << "Firing incident particle with velocity quaternion (" << incident_particle_->get_velocity().quaternion_.r_ << ", "
             << incident_particle_->get_velocity().quaternion_.x_ << ", "

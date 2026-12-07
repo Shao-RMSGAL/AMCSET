@@ -26,6 +26,7 @@
 #include "config.h"
 #include "crystal/crystal_database.h"
 #include "diagnostics.h"
+#include "electron/electron_simulation.h"
 #include "element_data.h"
 #include "interrupts.h"
 #include "physics/scattering.h"
@@ -74,7 +75,13 @@ Usage:
   amcset trim <TRIM.IN> [options]           Run a TRIM batch input in SRIM mode
   amcset convert <in> <out>                 Convert TRIM.IN <-> scenario JSON
   amcset stopping [options]                 Stopping powers and ranges (like SR Module)
+  amcset electron-dcs --target X [options]  Elastic cross sections of electrons (partial waves)
+  amcset ionization --ion H --target X [options]  Inner-shell ionization by ions (ECPSSR; PIXE)
+  amcset attenuation --target X [options]   Photon attenuation coefficients per process (like XCOM)
   amcset elements [symbol|Z ...]            Element data (masses, densities, Es, I)
+  amcset diffraction <scenario.json>        Electron diffraction pattern of a crystal layer
+                                            (spots, Bloch waves, powder rings)
+  amcset kikuchi <scenario.json>            Kikuchi (EBSD) and channeling patterns of a crystal layer
   amcset cell <file> | --structure NAME     A crystal's unit cell: summary, conversion,
                                             scenario "crystal" object, beam directions
   amcset crystals [WORDS ...]               Search the crystal database (elements and compounds
@@ -113,6 +120,24 @@ Options for run/trim/validate:
   -s, --seed S|random       Random number seed; random: a new one for every run
                             (the outputs record the seed used)
       --mode srim|native    Engine (scenario files only)
+      --particle P          Native engine source: ion, electron, positron or photon
+                            (native.particle; electron, positron and photon run the
+                            electron-photon transport, docs/PHOTON_TRANSPORT.md)
+      --no-photons          Electron and positron runs: photons are not followed
+                            (native.photon_physics.transport false; they leave and
+                            their energy is tallied as radiated)
+      --follow atoms|all    SRIM mode: follow the ions and their atomic cascades only, as
+                            TRIM (atoms, the default), or also the electrons the ions make
+                            and the photons and electrons those make (all; physics.particles,
+                            docs/ION_EMISSION.md)
+      --tally KEY=on|off    Switch an optional tally on or off (output.tallies; repeat
+                            for several). Electron-photon runs: fluence (particle fluence
+                            vs depth), secondaries (particles made by process and depth),
+                            atom_recoils (displaced atoms, NRT), recoil_cascades (their
+                            SRIM-mode cascades); all on by default. SRIM mode with
+                            --follow all: delta_electrons, electron_yield, pixe,
+                            ion_bremsstrahlung (on by default). docs/OUTPUT.md
+                            "Optional tallies"
       --damage kp|full|monolayer
       --stopping MODEL      srim | builtin | bethe-bloch | lss
       --stopping-table PATH SRIM stopping tables (file or SR Module output dir;
@@ -128,8 +153,10 @@ Options for run/trim/validate:
                             same results, but not number for number (not TRIM
                             step by step). Leave off for TRIM comparisons.
       --auto-depth          Size the last layer automatically: quick test runs until
-                            the deepest of auto_depth.test_ions ions (1000) stops in
-                            the last auto_depth.margin (10 %) of the target
+                            the deepest of auto_depth.test_ions incident particles
+                            (1000) reaches the last auto_depth.margin (10 %) of the
+                            target and none leaves through the back (ions, electrons,
+                            positrons and photons)
       --statistics          Report the standard error of every main quantity and
                             depth profile (statistics.enabled; docs/STATISTICS.md)
       --variance-reduction auto|off
@@ -196,7 +223,9 @@ Output files (SRIM mode):
   -v, --verbose             Log engine messages
 
 Options for stopping:
-      --ion X               Projectile (symbol or Z), e.g. --ion He
+      --ion X               Projectile (symbol or Z), e.g. --ion He; --ion e: electrons
+                            (collision, radiative, total stopping, CSDA range and the
+                            density effect of the electron transport, docs/ELECTRON_TRANSPORT.md)
       --ion-mass M          Projectile mass (default: most abundant isotope)
       --target SPEC         Element or composition, e.g. Fe or "Fe:0.91,Cr:0.09"
       --composition atomic|weight
@@ -218,6 +247,84 @@ Options for stopping:
                             (metal units: E in eV, N*S_e in eV/A, one column per
                             atom type: --ion Fe,Cr lists the types in order)
       --ntypes N            With --lammps and one --ion: repeat its column N times
+
+Options for electron-dcs (docs/ELECTRON_TRANSPORT.md):
+      --target X            The element (Z = 1-92)
+      --from E --to E       Energy range (default 10 keV .. 10 MeV); --per-decade N
+      --angles LIST         Also print dsigma/dOmega at these angles (deg), e.g. 1,10,90,180
+      --born                The first-Born screened Mott model (Shao 2024) instead
+      --no-exchange         Partial waves without the exchange potential
+      --tabulated           What the transport uses (its tables, at its grid energies;
+                            with --born the Born tables)
+      --csv                 Comma-separated output
+      --table FILE          Write the elastic DCS table the transport uses (all
+                            elements or --target's; 10 eV to --to, --per-decade; -j N)
+      --positron            Positrons (repulsive nucleus, no exchange); with --table
+                            the positron table (positron_elastic_dcs.data)
+
+Options for ionization (docs/ION_EMISSION.md):
+      --ion X --target Y    Projectile (bare ion) and target element; --ion-mass M
+      --energy E            One energy, or --from E --to E --per-decade N (10 keV .. 10 MeV)
+      --shell S             K, L, M, all (default) or a list of subshells (K,L1,...,M5)
+      --theory T            ecpssr (default; Brandt and Lapicki) or pwba
+      --csv                 Comma-separated output
+      --table FILE          Recompute the hydrogenic ionization table (inner_shell_gos.data; -j N)
+
+Options for attenuation (docs/PHOTON_TRANSPORT.md):
+      --target SPEC         Element or composition; --composition, --density, --gas as for stopping
+      --from E --to E       Energy range (default 10 keV .. 10 MeV; 50 eV .. 1 GeV possible);
+                            --per-decade N
+      --compton MODEL       Incoherent cross section: impulse (default, the transport's),
+                            scattering-function (EPDL, as XCOM) or klein-nishina
+      --csv                 Comma-separated output
+
+Options for diffraction (electron diffraction by a crystal layer; docs/ELECTRON_THEORY.md
+"Diffraction"):
+      <scenario.json>       The scenario; its first crystal layer (or --layer N)
+      --layer N             The layer (1-based)
+      --energy E            The electrons' energy (default: the scenario's electron beam,
+                            else 200 keV)
+      --beam "u v w"        The beam along this crystal direction (a zone axis); default:
+                            the scenario's beam direction in the crystal
+      --gonio A,B           Turn the crystal by A degrees about the pattern's x axis, then
+                            B about its y axis (a double-tilt holder)
+      --dynamical           Bloch waves (dynamical intensities after --thickness) instead of
+                            the kinematic pattern
+      --absorption          With --dynamical: absorption by thermal diffuse scattering
+      --thickness T         The foil (default 500 A)
+      --beams N             At most N Bloch waves, nearest the Ewald sphere first (default 400)
+      --smax S              Largest excitation error of a spot or beam (1/A; default 0.05)
+      --rings               Powder rings of a polycrystal instead of spots
+      --factors             The atomic scattering factors of the layer's elements (Mott-Bethe
+                            from the photon data's form factors; Born of the screening)
+      --gmax G              Largest |g| in 1/A (default 1.5)
+      --csv                 Comma-separated output
+
+Options for kikuchi (Kikuchi and channeling patterns of a crystal layer: the electron
+transport, then Bloch waves with absorption; docs/ELECTRON_THEORY.md section 13):
+      <scenario.json>       The scenario; its first crystal layer (or --layer N); its beam
+                            angle is the sample tilt (70 deg for EBSD)
+      --pattern P           ebsd (Kikuchi pattern on a detector; default), ecp (channeling
+                            pattern of a rocking beam) or grains (channeling contrast of a
+                            polycrystal's grains)
+      --energy E            The electrons' energy (default: the scenario's electron beam,
+                            else 20 keV)
+      --electrons N         Monte Carlo electrons (default 20000)
+      --size N              Master pattern: N x N pixels per hemisphere (default 101)
+      --energy-bins N       EBSD: exit-energy bins (default 3)
+      --min-exit-energy E   EBSD: only electrons leaving with at least E (default: all but the
+                            slowest 5 %)
+      --beams N, --gmax G, --smax S  Bloch waves: at most N beams (default 80), |g| <= G
+                            (1/A, default 1.5), |s| <= S (1/A, default 0.1)
+      --detector WxH        EBSD detector pixels (default 160x120)
+      --pc X,Y              Pattern centre, fractions of the width and height (default 0.5,0.5)
+      --distance D          Detector distance in detector widths (default 0.6)
+      --detector-tilt DEG   Detector tilt (default 0)
+      --half-angle DEG      ECP: the beam rocks this far (default 10)
+      -o, --output DIR      Where the images go (default ./kikuchi): master_*.png, ebsd.png,
+                            ecp.png or grains.png, kikuchi_weights.csv (with --csv also the
+                            master pattern as CSV)
+      -j, --threads N       Threads
 
 Options for cell (unit cells of crystalline layers; docs/CLI.md "Crystals"):
       <file>                A cell file: CIF, VASP POSCAR/CONTCAR, LAMMPS data,
@@ -296,6 +403,28 @@ void print_summary(const config::RunConfig &cfg, const SimulationEngine &engine,
     }
     return;
   }
+  if (const auto *e = dynamic_cast<const electron::ElectronSimulation *>(&engine)) {
+    // The electron transport (docs/ELECTRON_TRANSPORT.md).
+    if (as_json) {
+      std::cout << "{";
+      bool first = true;
+      for (const auto &s : e->dataset().scalars) {
+        std::cout << (first ? "" : ",") << "\"" << s.key << "\":" << std::setprecision(10) << s.value;
+        first = false;
+      }
+      std::cout << "}\n";
+      return;
+    }
+    for (const auto &w : e->warnings()) std::cerr << "amcset: warning: " << w << "\n";
+    std::cout << "\nElectron-photon transport results (" << e->tallies().histories << " "
+              << electron::source_particle_name(e->config().particle) << "s, " << std::fixed
+              << std::setprecision(1) << e->elapsed_seconds() << " s, seed " << e->config().seed << ")\n";
+    for (const auto &line : e->summary_lines()) std::cout << "  " << line << "\n";
+    if (!cfg.trim.output_directory.empty()) {
+      std::cout << "  Output written to " << cfg.trim.output_directory << "\n";
+    }
+    return;
+  }
   const auto tallies = engine.snapshot_tallies();
   if (as_json) {
     std::cout << tallies.to_json() << "\n";
@@ -316,11 +445,12 @@ int run_engine(config::RunConfig &cfg, const cli::Options &opt) {
   // from here on (the sizing test runs and the run stop on it); the default
   // handlers are back on every way out.
   const cli::InterruptGuard interrupt_guard(g_interrupted);
-  if (cfg.mode == config::Mode::srim && cfg.trim.auto_depth.enabled) {
-    // Automatic target depth: quick test runs size the last layer first.
-    cfg.trim.validate();
+  if (cfg.trim.auto_depth.enabled) {
+    // Automatic target depth: quick test runs size the last layer first
+    // (ions, electrons, positrons and photons alike; config::size_target).
+    config::validate(cfg);
     if (!opt.quiet) std::cerr << "Sizing the target (automatic depth)...\n";
-    const auto r = trim::size_target(cfg.trim, &g_interrupted);
+    const auto r = config::size_target(cfg, &g_interrupted);
     for (const auto &n : r.notes) {
       std::cerr << "Note: " << n << "\n";
       AMCSET_LOG(info) << n;
@@ -728,7 +858,12 @@ int main(int argc, char **argv) {
     if (opt.command == "template") return cmd_template(opt);
     if (opt.command == "elements") return cmd_elements(opt);
     if (opt.command == "stopping") return cmd_stopping(opt);
+    if (opt.command == "electron-dcs") return cli::print_electron_dcs(opt, std::cout);
+    if (opt.command == "ionization") return cli::print_ionization(opt, std::cout);
+    if (opt.command == "attenuation") return cli::print_attenuation_table(opt, std::cout);
     if (opt.command == "cell") return cmd_cell(opt);
+    if (opt.command == "diffraction") return cli::print_diffraction(opt, std::cout);
+    if (opt.command == "kikuchi") return cli::print_kikuchi(opt, std::cout);
     if (opt.command == "crystals") return cmd_crystals(opt);
     if (opt.command == "grains") return cmd_grains(opt);
     if (opt.command == "devices") return cmd_devices(opt);

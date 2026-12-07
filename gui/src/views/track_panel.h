@@ -28,7 +28,9 @@
 #include <memory>
 #include <vector>
 
+class QAction;
 class QComboBox;
+class QToolButton;
 class QCheckBox;
 class QSlider;
 class QSpinBox;
@@ -81,6 +83,8 @@ private:
   TrackView *view_;
   QComboBox *arrangement_;
   QComboBox *color_by_;
+  QToolButton *shown_ = nullptr;
+  QAction *class_actions_[6] = {}; //!< Show menu, one per PathClass
   QCheckBox *incident_;
   QCheckBox *recoils_;
   QSpinBox *generation_;

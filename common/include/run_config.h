@@ -41,6 +41,9 @@
 #include <vector>
 
 namespace amcset {
+namespace electron {
+struct ElectronConfig;
+}
 namespace config {
 
 using common::angle_quantity;
@@ -102,7 +105,14 @@ Mode parse_mode(std::string_view s);
  * common::Simulation::Settings; see its documentation.
  */
 struct NativeOptions {
-  bool electron = false;            //!< Electron bombardment instead of ions
+  //! The electron-photon transport instead of ions (the source particle: #particle).
+  bool electron = false;
+  /*!
+   * \brief With #electron: the source particle, "electron", "positron" or
+   * "photon" (scenario key native.particle, which also takes "ion" for the ion
+   * engine; docs/PHOTON_TRANSPORT.md).
+   */
+  std::string particle = "electron";
   unsigned ion_mass_number = 0;     //!< Isotope of the ion (0 = from ion mass)
   bool damage_cascade = true;       //!< Follow recoils
   std::string screening_model = "thomas-fermi"; //!< thomas-fermi, quickbasic, zbl, moliere, custom
@@ -116,6 +126,10 @@ struct NativeOptions {
   //! Default displacement energy (per-element Ed of the layers take precedence).
   energy_quantity displacement_energy = 40.0 * common::electron_volt;
   energy_quantity electron_stop_energy = 40.0 * common::electron_volt;
+  //! Photons below it are absorbed where they are (native.photon_stop_energy).
+  energy_quantity photon_stop_energy = 1.0 * common::kilo_electron_volt;
+  //! Discrete source lines (energy, relative weight); empty: ion.energy (native.source_lines).
+  std::vector<std::pair<energy_quantity, double>> source_lines;
   std::size_t angle_divisors = 1000;
   std::size_t flying_distances = 1000;
   length_quantity range = 0.0 * common::angstrom; //!< Histogram extent (0 = target depth)
@@ -123,6 +137,43 @@ struct NativeOptions {
   bool per_bombardment_output = false;
   std::string electron_screening_table = "common/assets/electron_screening_parameters.csv";
   std::string mott_table = "common/assets/mott_scattering_parameters.csv";
+  /*!
+   * \brief Physics settings of the electron transport (native.electron_physics;
+   * electron::PhysicsOptions, docs/ELECTRON_TRANSPORT.md).
+   */
+  struct ElectronPhysics {
+    std::string elastic = "partial-waves"; //!< partial-waves or born
+    energy_quantity knock_on_cutoff = 1.0 * common::kilo_electron_volt;
+    energy_quantity photon_cutoff = 1.0 * common::kilo_electron_volt;
+    double max_step_loss = 0.02;
+    bool joy_luo = true;
+    bool electron_deflection = true;
+    bool soft_straggling = true;
+    std::string soft_loss = "gaussian"; //!< gaussian or events (how the soft loss is drawn)
+    //! With physics.transport "crystal": electrons and positrons above it follow the lattice.
+    energy_quantity lattice_energy = 1.0 * common::mega_electron_volt;
+  } electron_physics;
+  /*!
+   * \brief Photon transport settings (native.photon_physics;
+   * photon::PhotonOptions, docs/PHOTON_TRANSPORT.md).
+   */
+  struct PhotonPhysics {
+    bool transport = true;                       //!< Follow photons in electron and positron runs
+    std::string compton = "impulse";             //!< impulse, scattering-function, klein-nishina
+    bool rayleigh = true;
+    bool fluorescence = true;
+    bool auger = true;
+    std::string photoelectron_angles = "sauter"; //!< sauter or forward
+    std::string brems_angles = "koch-motz";      //!< koch-motz or leading
+    std::string positrons = "transport";         //!< transport or local
+    bool forcing = false;                        //!< Force the first interaction of source photons
+    std::string photon_table;                    //!< "" = bundled photon_epics2025.data
+    std::string compton_table;                   //!< "" = bundled compton_profiles.data
+    //! Bragg diffraction in single-crystal layers (physics.transport "crystal"): FWHM of the
+    //! mosaic spread (photon::CrystalCoherentOptions::mosaic).
+    angle_quantity mosaic = 0.1 * common::degree;
+    bool powder = false; //!< Treat single crystals as powders too (the orientation average)
+  } photon_physics;
 };
 
 /*!
@@ -197,11 +248,47 @@ void apply_override(RunConfig &config, std::string_view assignment);
  */
 RunConfig example_config(Mode mode);
 
+//! Whether \p config runs the electron transport (mode native, native.electron).
+inline bool is_electron_run(const RunConfig &config) {
+  return config.mode == Mode::native && config.native.electron;
+}
+
+/*!
+ * \brief The checks make_engine makes, without building an engine (cheap:
+ * for front ends that check every edit): trim::TrimConfig::validate(\p
+ * complete) and, for the electron transport, its own checks
+ * (electron::ElectronConfig::validate: energy range, Z = 1-92, cutoffs, step
+ * loss, bins) on the settings make_engine would give it.
+ * \throws std::invalid_argument naming the offending key.
+ */
+void validate(const RunConfig &config, bool complete = true);
+
 /*!
  * \brief Build the engine described by \p config (validates it first).
  * \throws std::invalid_argument, std::runtime_error
  */
 std::unique_ptr<common::SimulationEngine> make_engine(const RunConfig &config);
+
+/*!
+ * \brief Automatic target depth (auto_depth.enabled) for any calculation:
+ * size the last layer of \p config in place, before make_engine. SRIM mode
+ * and the native ion engine use trim::size_target (quick SRIM-mode test runs
+ * of the ions); electron, positron and photon runs use test runs of
+ * auto_depth.test_ions incident particles with the electron-photon transport
+ * (secondary photons not followed, no optional tallies), the first in a 10 m
+ * deep last layer, so that no incident particle leaves through the back and
+ * the deepest point any of them reached lies in the last auto_depth.margin.
+ * \p cancel (optional) stops between test runs.
+ * \throws std::invalid_argument, std::runtime_error
+ */
+trim::AutoDepthResult size_target(RunConfig &config, const std::atomic<bool> *cancel = nullptr);
+
+/*!
+ * \brief The electron transport's settings for an electron, positron or photon
+ * run of \p config (seed as given; no configuration record): what make_engine
+ * and validate use, and what the Kikuchi patterns (electron/kikuchi.h) run.
+ */
+electron::ElectronConfig electron_settings(const RunConfig &config);
 
 } // namespace config
 } // namespace amcset

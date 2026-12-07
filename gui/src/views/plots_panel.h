@@ -68,6 +68,8 @@ private:
     bool log_y = false;
     int style = 1; // PlotSeries::Style
     bool fill = false;
+    QString note;    //!< Shown under the list ("" = the table's description)
+    QString x_label; //!< The x axis ("" = the column's label; the unit is added)
   };
   void rebuild_list();
   void refresh(bool keep_zoom);

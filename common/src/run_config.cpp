@@ -24,9 +24,12 @@
 #include "crystal/cell_io.h"
 #include "crystal/crystal_database.h"
 #include "crystal/grain_io.h"
+#include "data_files.h"
+#include "electron/electron_simulation.h"
 #include "element_data.h"
 #include "isotope_data.h"
 #include "output/table.h"
+#include "output/tally_catalog.h"
 #include "trim/trim_dat.h"
 
 // Boost.JSON is used header-only: its implementation is compiled into this
@@ -969,7 +972,8 @@ RunConfig parse_config(std::string_view json_text, const std::filesystem::path &
   const Reader r(root.as_object(), "");
   r.reject_unknown({"mode", "title", "ion", "layers", "target", "ions", "first_ion", "seed", "threads",
                     "damage", "source", "stopping", "srim_data", "physics", "output", "native",
-                    "auto_depth", "compute", "statistics", "variance_reduction", "$schema", "comment", "description"});
+                    "auto_depth", "compute", "statistics", "variance_reduction", "emission", "$schema", "comment",
+                    "description"});
 
   RunConfig c;
   auto &t = c.trim;
@@ -1309,8 +1313,15 @@ RunConfig parse_config(std::string_view json_text, const std::filesystem::path &
                       "final_energy", "ion_stop_energy", "recoil_stop_energy",
                       "max_impact_parameter_ws", "kp_subtract_binding_energy",
                       "surface_atom_depth", "max_recoils_per_ion", "bethe_bloch", "trim_bugs",
-                      "fast_math", "crystal", "stopping_corrections"});
+                      "fast_math", "crystal", "stopping_corrections", "particles"});
     const auto pe = [](std::string_view s, const std::string &w) { return parse_energy(s, w); };
+    if (p.has("particles")) {
+      // The particles SRIM mode follows (trim/emission.h): "atoms" (as TRIM) or "all".
+      const std::string v = lower(std::string(p.str("particles")));
+      if (v == "atoms") t.emission.enabled = false;
+      else if (v == "all") t.emission.enabled = true;
+      else throw std::invalid_argument("physics.particles: \"atoms\" (as TRIM) or \"all\" (also electrons and photons), got '" + v + "'");
+    }
     if (p.has("transport")) {
       t.transport = with_where(p.where("transport"), [&] { return trim::parse_transport(p.str("transport")); });
     }
@@ -1379,7 +1390,7 @@ RunConfig parse_config(std::string_view json_text, const std::filesystem::path &
     o.reject_unknown({"directory", "depth_window", "bins", "range_3d", "exit_lists",
                       "max_exit_records", "collision_details", "trajectories", "exyz_interval",
                       "files", "trim_single_precision", "collision_recoils", "trajectory_file",
-                      "md_events", "dpa_fluence"});
+                      "md_events", "dpa_fluence", "tallies"});
     t.output_directory = resolve(o.str("directory", ""), base_dir);
     if (const auto *w = o.array("depth_window")) {
       if (w->size() != 2 || !(*w)[0].is_string() || !(*w)[1].is_string()) {
@@ -1480,6 +1491,15 @@ RunConfig parse_config(std::string_view json_text, const std::filesystem::path &
     t.single_precision_tables = o.flag("trim_single_precision", t.single_precision_tables);
     t.exyz_interval = o.quantity("exyz_interval", "", electron_volt, t.exyz_interval,
                                  [](std::string_view s, const std::string &w) { return parse_energy(s, w); });
+    if (o.has("tallies")) {
+      // Optional tallies (output/tally_catalog.h): {"fluence": false, ...}.
+      for (const auto &[k, v] : o.object("tallies")) {
+        const std::string key(k);
+        if (!v.is_bool()) throw std::invalid_argument("output.tallies." + key + ": expected true or false");
+        t.tallies[key] = v.as_bool();
+      }
+      output::validate_tallies(t.tallies);
+    }
     if (o.has("files")) {
       try {
         t.outputs = output::parse_output_spec(json::serialize(json::value(o.object("files"))));
@@ -1490,16 +1510,118 @@ RunConfig parse_config(std::string_view json_text, const std::filesystem::path &
   }
 
   {
+    // Electrons made by the ions (SRIM mode; trim/emission.h, docs/ION_EMISSION.md), with
+    // physics.particles "all". The parts are switched on by the tallies delta_electrons and
+    // electron_yield (output.tallies).
+    const Reader em(r.object("emission"), "emission");
+    em.reject_unknown({"delta_cutoff", "lambda", "escape_depth", "transport", "max_sources", "ionization",
+                       "relaxation_cutoff", "photon_cutoff"});
+    auto &eo = c.trim.emission;
+    const auto pe = [](std::string_view s, const std::string &w) { return parse_energy(s, w); };
+    const auto pl = [](std::string_view s, const std::string &w) { return parse_length(s, w); };
+    eo.delta_cutoff = em.quantity("delta_cutoff", "", electron_volt, eo.delta_cutoff, pe);
+    if (!(eo.delta_cutoff >= 10.0 * electron_volt)) {
+      throw std::invalid_argument("emission.delta_cutoff: at least 10 eV (the electron tables' lower end)");
+    }
+    eo.lambda_A_per_eV = em.num("lambda", eo.lambda_A_per_eV);
+    if (!(eo.lambda_A_per_eV >= 0.0)) throw std::invalid_argument("emission.lambda: A/eV, at least 0");
+    eo.escape_depth = em.quantity("escape_depth", "", angstrom, eo.escape_depth, pl);
+    if (!(eo.escape_depth > 0.0 * angstrom)) throw std::invalid_argument("emission.escape_depth: must be positive");
+    eo.transport = em.flag("transport", eo.transport);
+    eo.max_sources = em.count("max_sources", eo.max_sources);
+    if (em.has("ionization")) {
+      // PIXE cross sections: "ecpssr" (Brandt and Lapicki) or "pwba" (no corrections).
+      std::string m = em.str("ionization");
+      for (char &ch : m) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+      if (m == "ecpssr") eo.ionization = {};
+      else if (m == "pwba") eo.ionization = {false, false, false, false};
+      else throw std::invalid_argument("emission.ionization: \"ecpssr\" or \"pwba\"");
+    }
+    eo.relaxation_cutoff = em.quantity("relaxation_cutoff", "", electron_volt, eo.relaxation_cutoff, pe);
+    if (!(eo.relaxation_cutoff >= 10.0 * electron_volt))
+      throw std::invalid_argument("emission.relaxation_cutoff: at least 10 eV");
+    eo.photon_cutoff = em.quantity("photon_cutoff", "", electron_volt, eo.photon_cutoff, pe);
+    if (!(eo.photon_cutoff >= 100.0 * electron_volt))
+      throw std::invalid_argument("emission.photon_cutoff: at least 100 eV");
+  }
+  {
     const Reader n(r.object("native"), "native");
     n.reject_unknown({"electron", "damage_cascade", "screening_model", "electronic_stopping_model",
                       "custom_electronic_coefficient", "custom_electronic_exponent",
                       "custom_recoil_electronic_coefficient", "custom_recoil_electronic_exponent",
                       "custom_nuclear_screening_scale", "ion_stop_energy", "displacement_energy",
                       "electron_stop_energy", "angle_divisors", "flying_distances", "range", "bins",
-                      "per_bombardment_output", "electron_screening_table", "mott_table"});
+                      "per_bombardment_output", "electron_screening_table", "mott_table", "electron_physics",
+                      "particle", "photon_stop_energy", "source_lines", "photon_physics"});
     auto &nv = c.native;
     const auto pe = [](std::string_view s, const std::string &w) { return parse_energy(s, w); };
     nv.electron = n.flag("electron", nv.electron);
+    if (n.has("particle")) {
+      // native.particle selects the engine and its source (docs/PHOTON_TRANSPORT.md).
+      const std::string p = lower(n.str("particle"));
+      if (p == "ion") {
+        nv.electron = false;
+      } else if (p == "electron" || p == "positron" || p == "photon") {
+        nv.electron = true;
+        nv.particle = p;
+      } else {
+        throw std::invalid_argument("native.particle: expected ion, electron, positron or photon, got '" + p + "'");
+      }
+    }
+    nv.photon_stop_energy = n.quantity("photon_stop_energy", "", electron_volt, nv.photon_stop_energy, pe);
+    if (const json::array *lines = n.array("source_lines")) {
+      nv.source_lines.clear();
+      for (std::size_t i = 0; i < lines->size(); ++i) {
+        const std::string w = "native.source_lines." + std::to_string(i);
+        const auto &item = (*lines)[i];
+        if (!item.is_array() || item.as_array().size() != 2 || !item.as_array()[0].is_string()) {
+          throw std::invalid_argument(w + ": expected [\"<energy>\", <weight>]");
+        }
+        const auto &pair = item.as_array();
+        const auto energy = parse_energy(std::string_view(pair[0].as_string()), w);
+        double weight = 0.0;
+        if (pair[1].is_double()) weight = pair[1].as_double();
+        else if (pair[1].is_int64()) weight = static_cast<double>(pair[1].as_int64());
+        else if (pair[1].is_uint64()) weight = static_cast<double>(pair[1].as_uint64());
+        else throw std::invalid_argument(w + ": the weight must be a number");
+        if (!(weight > 0.0) || !std::isfinite(weight)) throw std::invalid_argument(w + ": the weight must be positive");
+        nv.source_lines.emplace_back(energy, weight);
+      }
+    }
+    if (n.has("photon_physics")) {
+      const Reader pp(n.object("photon_physics"), "native.photon_physics");
+      pp.reject_unknown({"transport", "compton", "rayleigh", "fluorescence", "auger", "photoelectron_angles",
+                         "brems_angles", "positrons", "forcing", "photon_table", "compton_table", "mosaic",
+                         "powder"});
+      auto &p = nv.photon_physics;
+      const auto choice = [&](std::string_view key, const std::string &current, std::vector<std::string> allowed) {
+        std::string v = lower(pp.str(key, current));
+        std::replace(v.begin(), v.end(), '_', '-');
+        if (std::find(allowed.begin(), allowed.end(), v) == allowed.end()) {
+          std::string list;
+          for (const auto &a : allowed) list += (list.empty() ? "" : ", ") + a;
+          throw std::invalid_argument(pp.where(key) + ": expected " + list + ", got '" + v + "'");
+        }
+        return v;
+      };
+      p.transport = pp.flag("transport", p.transport);
+      p.compton = choice("compton", p.compton, {"impulse", "scattering-function", "klein-nishina"});
+      p.rayleigh = pp.flag("rayleigh", p.rayleigh);
+      p.fluorescence = pp.flag("fluorescence", p.fluorescence);
+      p.auger = pp.flag("auger", p.auger);
+      p.photoelectron_angles = choice("photoelectron_angles", p.photoelectron_angles, {"sauter", "forward"});
+      p.brems_angles = choice("brems_angles", p.brems_angles, {"koch-motz", "leading"});
+      p.positrons = choice("positrons", p.positrons, {"transport", "local"});
+      p.forcing = pp.flag("forcing", p.forcing);
+      p.photon_table = pp.str("photon_table", p.photon_table);
+      p.compton_table = pp.str("compton_table", p.compton_table);
+      const auto pa = [](std::string_view s, const std::string &w) { return parse_angle(s, w); };
+      p.mosaic = pp.quantity("mosaic", "", degree, p.mosaic, pa);
+      if (!(p.mosaic > 0.0 * degree) || !(p.mosaic < 90.0 * degree)) {
+        throw std::invalid_argument(pp.where("mosaic") + ": above 0 and below 90 deg");
+      }
+      p.powder = pp.flag("powder", p.powder);
+    }
     nv.damage_cascade = n.flag("damage_cascade", nv.damage_cascade);
     nv.screening_model = lower(n.str("screening_model", nv.screening_model));
     nv.electronic_stopping_model = lower(n.str("electronic_stopping_model", nv.electronic_stopping_model));
@@ -1521,6 +1643,34 @@ RunConfig parse_config(std::string_view json_text, const std::filesystem::path &
     nv.per_bombardment_output = n.flag("per_bombardment_output", nv.per_bombardment_output);
     nv.electron_screening_table = n.str("electron_screening_table", nv.electron_screening_table);
     nv.mott_table = n.str("mott_table", nv.mott_table);
+    if (n.has("electron_physics")) {
+      // The electron transport (docs/ELECTRON_TRANSPORT.md).
+      const Reader ep(n.object("electron_physics"), "native.electron_physics");
+      ep.reject_unknown({"elastic", "knock_on_cutoff", "photon_cutoff", "max_step_loss", "joy_luo",
+                         "electron_deflection", "soft_straggling", "soft_loss", "lattice_energy"});
+      auto &p = nv.electron_physics;
+      p.elastic = lower(ep.str("elastic", p.elastic));
+      if (p.elastic == "partial_waves" || p.elastic == "pw") p.elastic = "partial-waves";
+      if (p.elastic != "partial-waves" && p.elastic != "born") {
+        throw std::invalid_argument("native.electron_physics.elastic: expected partial-waves or born, got '" +
+                                    p.elastic + "'");
+      }
+      p.knock_on_cutoff = ep.quantity("knock_on_cutoff", "", electron_volt, p.knock_on_cutoff, pe);
+      p.photon_cutoff = ep.quantity("photon_cutoff", "", electron_volt, p.photon_cutoff, pe);
+      p.max_step_loss = ep.num("max_step_loss", p.max_step_loss);
+      p.joy_luo = ep.flag("joy_luo", p.joy_luo);
+      p.electron_deflection = ep.flag("electron_deflection", p.electron_deflection);
+      p.soft_straggling = ep.flag("soft_straggling", p.soft_straggling);
+      p.soft_loss = lower(ep.str("soft_loss", p.soft_loss));
+      if (p.soft_loss != "events" && p.soft_loss != "gaussian") {
+        throw std::invalid_argument("native.electron_physics.soft_loss: expected events or gaussian, got '" +
+                                    p.soft_loss + "'");
+      }
+      p.lattice_energy = ep.quantity("lattice_energy", "", electron_volt, p.lattice_energy, pe);
+      if (!(p.lattice_energy > 0.0 * electron_volt)) {
+        throw std::invalid_argument("native.electron_physics.lattice_energy: must be positive");
+      }
+    }
   }
   return c;
 }
@@ -1722,6 +1872,7 @@ json::object to_object(const RunConfig &c) {
   p["surface_atom_depth"] = format_length(t.surface_atom_depth);
   p["max_recoils_per_ion"] = t.max_recoils_per_ion;
   p["fast_math"] = t.fast_math;
+  p["particles"] = t.emission.enabled ? "all" : "atoms";
   json::object bb;
   bb["effective_charge"] = t.bethe_bloch.effective_charge;
   bb["density_effect"] = t.bethe_bloch.density_effect;
@@ -1777,10 +1928,59 @@ json::object to_object(const RunConfig &c) {
   if (t.exyz_interval > 0.0 * electron_volt) o["exyz_interval"] = format_energy(t.exyz_interval);
   o["trim_single_precision"] = t.single_precision_tables;
   o["files"] = json::parse(output::to_json(t.outputs));
+  if (!t.tallies.empty()) {
+    json::object ta;
+    for (const auto &[k, v] : t.tallies) ta[k] = v;
+    o["tallies"] = std::move(ta);
+  }
   root["output"] = std::move(o);
+  {
+    const trim::EmissionOptions def;
+    const auto &eo = t.emission;
+    json::object em;
+    if (eo.delta_cutoff != def.delta_cutoff) em["delta_cutoff"] = format_energy(eo.delta_cutoff);
+    if (eo.lambda_A_per_eV != def.lambda_A_per_eV) em["lambda"] = eo.lambda_A_per_eV;
+    if (eo.escape_depth != def.escape_depth) em["escape_depth"] = format_length(eo.escape_depth);
+    if (eo.transport != def.transport) em["transport"] = eo.transport;
+    if (eo.max_sources != def.max_sources) em["max_sources"] = eo.max_sources;
+    if (!eo.ionization.binding_polarization) em["ionization"] = "pwba";
+    if (eo.relaxation_cutoff != def.relaxation_cutoff) em["relaxation_cutoff"] = format_energy(eo.relaxation_cutoff);
+    if (eo.photon_cutoff != def.photon_cutoff) em["photon_cutoff"] = format_energy(eo.photon_cutoff);
+    if (!em.empty()) root["emission"] = std::move(em);
+  }
   const auto &nv = c.native;
   json::object n;
   n["electron"] = nv.electron;
+  n["particle"] = nv.electron ? nv.particle : std::string("ion");
+  n["photon_stop_energy"] = format_energy(nv.photon_stop_energy);
+  if (!nv.source_lines.empty()) {
+    json::array lines;
+    for (const auto &l : nv.source_lines) {
+      json::array pair;
+      pair.emplace_back(format_energy(l.first));
+      pair.emplace_back(l.second);
+      lines.emplace_back(std::move(pair));
+    }
+    n["source_lines"] = std::move(lines);
+  }
+  {
+    const auto &p = nv.photon_physics;
+    json::object pp;
+    pp["transport"] = p.transport;
+    pp["compton"] = p.compton;
+    pp["rayleigh"] = p.rayleigh;
+    pp["fluorescence"] = p.fluorescence;
+    pp["auger"] = p.auger;
+    pp["photoelectron_angles"] = p.photoelectron_angles;
+    pp["brems_angles"] = p.brems_angles;
+    pp["positrons"] = p.positrons;
+    pp["forcing"] = p.forcing;
+    pp["photon_table"] = p.photon_table;
+    pp["compton_table"] = p.compton_table;
+    pp["mosaic"] = format_angle(p.mosaic);
+    pp["powder"] = p.powder;
+    n["photon_physics"] = std::move(pp);
+  }
   n["damage_cascade"] = nv.damage_cascade;
   n["screening_model"] = nv.screening_model;
   n["electronic_stopping_model"] = nv.electronic_stopping_model;
@@ -1799,6 +1999,20 @@ json::object to_object(const RunConfig &c) {
   n["per_bombardment_output"] = nv.per_bombardment_output;
   n["electron_screening_table"] = nv.electron_screening_table;
   n["mott_table"] = nv.mott_table;
+  {
+    const auto &p = nv.electron_physics;
+    json::object ep;
+    ep["elastic"] = p.elastic;
+    ep["knock_on_cutoff"] = format_energy(p.knock_on_cutoff);
+    ep["photon_cutoff"] = format_energy(p.photon_cutoff);
+    ep["max_step_loss"] = p.max_step_loss;
+    ep["joy_luo"] = p.joy_luo;
+    ep["electron_deflection"] = p.electron_deflection;
+    ep["soft_straggling"] = p.soft_straggling;
+    ep["soft_loss"] = p.soft_loss;
+    ep["lattice_energy"] = format_energy(p.lattice_energy);
+    n["electron_physics"] = std::move(ep);
+  }
   root["native"] = std::move(n);
   return root;
 }
@@ -1933,7 +2147,9 @@ void apply_override(RunConfig &config, std::string_view assignment) {
     const auto &p = parts[i];
     if (node->is_object()) {
       auto &obj = node->as_object();
-      if (!obj.contains(p)) throw std::invalid_argument("Unknown key '" + key + "'");
+      // An object the configuration leaves out at its defaults (emission, auto_depth,
+      // output.tallies, ...) is made here; the parser then refuses keys that do not exist.
+      if (!obj.contains(p)) obj[p] = json::object();
       node = &obj[p];
     } else if (node->is_array()) {
       std::size_t idx = 0;
@@ -2028,6 +2244,105 @@ Simulation::Settings::ElectronicStoppingModel native_electronic(const std::strin
 
 } // namespace
 
+electron::ElectronConfig electron_settings(const RunConfig &c) {
+  const auto &t = c.trim;
+  const auto &nv = c.native;
+  electron::ElectronConfig e;
+  // (SRIM mode's default title would misname the run; the engine's own default stays.)
+  if (t.title != trim::TrimConfig{}.title) e.title = t.title;
+  e.energy = t.ion.energy;
+  e.angle = t.ion.angle;
+  for (const auto &l : t.layers) {
+    electron::LayerSpec ls;
+    ls.name = l.name;
+    ls.width = l.width;
+    ls.material.density = l.density;
+    ls.material.gas = l.gas;
+    ls.crystal = l.crystal;
+    double sum = 0.0;
+    for (const auto &el : l.elements) sum += el.stoichiometry;
+    for (const auto &el : l.elements) {
+      electron::MaterialElement me;
+      me.z = el.z;
+      me.atom_fraction = sum > 0.0 ? el.stoichiometry / sum : 0.0;
+      me.mass = el.mass;
+      me.displacement_energy = el.displacement_energy;
+      ls.material.elements.push_back(me);
+    }
+    e.layers.push_back(std::move(ls));
+  }
+  e.histories = t.ion_count;
+  e.seed = t.seed;
+  e.threads = t.threads;
+  e.absorption_energy = nv.electron_stop_energy;
+  e.max_step_loss = nv.electron_physics.max_step_loss;
+  e.physics.elastic = nv.electron_physics.elastic == "born" ? electron::ElasticModel::born
+                                                             : electron::ElasticModel::partial_waves;
+  e.physics.knock_on_cutoff = nv.electron_physics.knock_on_cutoff;
+  e.physics.photon_cutoff = nv.electron_physics.photon_cutoff;
+  e.physics.joy_luo = nv.electron_physics.joy_luo;
+  e.physics.electron_deflection = nv.electron_physics.electron_deflection;
+  e.physics.soft_straggling = nv.electron_physics.soft_straggling;
+  // physics.transport "crystal": electrons and positrons follow the lattice of crystal layers.
+  e.lattice = t.transport == trim::TrimConfig::Transport::crystal;
+  e.lattice_energy = nv.electron_physics.lattice_energy;
+  e.physics.soft_loss = nv.electron_physics.soft_loss == "events" ? electron::SoftLossModel::events
+                                                                  : electron::SoftLossModel::gaussian;
+  e.particle = nv.particle == "photon"     ? electron::SourceParticle::photon
+               : nv.particle == "positron" ? electron::SourceParticle::positron
+                                           : electron::SourceParticle::electron;
+  e.lines = nv.source_lines;
+  {
+    const auto &pp = nv.photon_physics;
+    auto &o = e.photon;
+    o.transport = pp.transport;
+    o.absorption_energy = nv.photon_stop_energy;
+    o.compton = pp.compton == "klein-nishina"         ? photon::ComptonModel::klein_nishina
+                : pp.compton == "scattering-function" ? photon::ComptonModel::scattering_function
+                                                      : photon::ComptonModel::impulse;
+    o.rayleigh = pp.rayleigh;
+    o.fluorescence = pp.fluorescence;
+    o.auger = pp.auger;
+    o.sauter = pp.photoelectron_angles != "forward";
+    o.brems_angles = pp.brems_angles == "leading" ? photon::BremsAngles::leading : photon::BremsAngles::koch_motz;
+    o.positrons = pp.positrons == "local" ? photon::PositronMode::local : photon::PositronMode::transport;
+    o.forcing = pp.forcing;
+    o.crystal_mosaic = pp.mosaic;
+    o.crystal_powder = pp.powder;
+    o.table = pp.photon_table;
+    o.compton_table = pp.compton_table;
+  }
+  e.mott_table = nv.mott_table;
+  e.screening_table = nv.electron_screening_table;
+  e.depth_bins = nv.bins;
+  e.spectrum_bins = nv.bins;
+  e.depth_extent = nv.range;
+  e.trajectory_histories = t.trajectory_ions;
+  e.output_directory = t.output_directory;
+  e.outputs = t.outputs;
+  e.tallies = t.tallies;
+  // The recoil cascades run the displaced atoms with this scenario's SRIM-mode settings.
+  if (output::tally_enabled(t.tallies, "recoil_cascades")) e.cascade = std::make_shared<const trim::TrimConfig>(t);
+  return e;
+}
+
+
+std::unique_ptr<SimulationEngine> make_electron_engine(const RunConfig &c) {
+  // The electron transport (docs/ELECTRON_TRANSPORT.md): native.electron = true.
+  electron::ElectronConfig e = electron_settings(c);
+  if (c.trim.random_seed) e.seed = trim::draw_random_seed();
+  RunConfig copy = c;
+  copy.trim.seed = e.seed;
+  copy.trim.random_seed = false;
+  e.configuration_json = to_json(copy);
+  return std::make_unique<electron::ElectronSimulation>(std::move(e));
+}
+
+void validate(const RunConfig &c, bool complete) {
+  c.trim.validate(complete);
+  if (is_electron_run(c)) electron_settings(c).validate();
+}
+
 std::unique_ptr<SimulationEngine> make_engine(const RunConfig &c) {
   if (c.mode == Mode::srim) {
     trim::TrimConfig t = c.trim;
@@ -2040,12 +2355,29 @@ std::unique_ptr<SimulationEngine> make_engine(const RunConfig &c) {
       copy.trim.single_precision_tables = c.trim.effective_single_precision_tables();
       t.configuration_json = to_json(copy);
     }
+    // Electrons made by the ions (not TRIM; physics.particles "all"): the tallies switch the
+    // parts on; the delta electrons are followed by the electron-photon transport with this
+    // scenario's target.
+    t.emission.delta_electrons = t.emission.enabled && output::tally_enabled(t.tallies, "delta_electrons");
+    t.emission.electron_yield = t.emission.enabled && output::tally_enabled(t.tallies, "electron_yield");
+    t.emission.pixe = t.emission.enabled && output::tally_enabled(t.tallies, "pixe");
+    t.emission.ion_bremsstrahlung = t.emission.enabled && output::tally_enabled(t.tallies, "ion_bremsstrahlung");
+    if ((t.emission.delta_electrons || t.emission.pixe || t.emission.ion_bremsstrahlung) && t.emission.transport) {
+      electron::ElectronConfig e = electron_settings(c);
+      e.energy = t.emission.delta_cutoff; // (the sources set the energy range)
+      // Fine energy bins for X-ray lines among the sources (E0 is the highest source energy).
+      if (t.emission.pixe || t.emission.ion_bremsstrahlung) e.spectrum_bins = std::max<std::size_t>(e.spectrum_bins, 4000);
+      e.tallies = {{"recoil_cascades", false}};
+      e.trajectory_histories = 0;
+      t.emission_transport = std::make_shared<const electron::ElectronConfig>(std::move(e));
+    }
     return std::make_unique<trim::TrimSimulation>(std::move(t));
   }
   // Native engine.
   const auto &t = c.trim;
   const auto &nv = c.native;
   t.validate();
+  if (nv.electron) return make_electron_engine(c);
   std::vector<Layer> layers;
   length_quantity depth = 0.0 * angstrom;
   for (const auto &l : t.layers) {
@@ -2077,8 +2409,56 @@ std::unique_ptr<SimulationEngine> make_engine(const RunConfig &c) {
       nv.mott_table, native_screening(nv.screening_model), (out / "range_histogram.csv").string(),
       native_electronic(nv.electronic_stopping_model), nv.custom_electronic_coefficient,
       nv.custom_electronic_exponent, nv.custom_recoil_electronic_coefficient,
-      nv.custom_recoil_electronic_exponent, nv.custom_nuclear_screening_scale, t.stopping_table);
+      nv.custom_recoil_electronic_exponent, nv.custom_nuclear_screening_scale,
+      // (Empty: the bundled SRIM-2013 tables, as in SRIM mode.)
+      t.stopping_table.empty() ? data::bundled_srim_stopping_table() : t.stopping_table);
   return std::make_unique<Simulation>(settings, Volume(std::move(layers)));
+}
+
+trim::AutoDepthResult size_target(RunConfig &c, const std::atomic<bool> *cancel) {
+  if (!is_electron_run(c)) {
+    // Ions (SRIM mode, and the native ion engine, whose depths the SRIM-mode
+    // test runs estimate).
+    auto r = trim::size_target(c.trim, cancel);
+    if (c.mode == Mode::native && !r.notes.empty()) r.notes.front() += " (sized with SRIM-mode test runs)";
+    return r;
+  }
+  if (c.trim.layers.empty()) throw std::invalid_argument("auto_depth: the target has no layers");
+  if (c.trim.auto_depth.test_ions == 0) throw std::invalid_argument("auto_depth.test_ions: must be positive");
+  // Test runs of the electron-photon transport: only where the incident
+  // particles go matters, so no paths, files or optional tallies, and the
+  // photons an electron or positron makes are not followed (they leave the
+  // incident particle's path unchanged).
+  RunConfig test = c;
+  auto &tt = test.trim;
+  tt.ion_count = c.trim.auto_depth.test_ions;
+  tt.trajectory_ions = 0;
+  tt.output_directory.clear();
+  tt.random_seed = false; // the scenario's seed: the same size for every run of the scenario
+  tt.auto_depth.enabled = false;
+  tt.tallies = {{"fluence", false}, {"secondaries", false}, {"atom_recoils", false}, {"recoil_cascades", false}};
+  test.native.range = 0.0 * angstrom;
+  const trim::DepthProbe probe = [&test](const trim::TrimConfig &trial) {
+    test.trim.layers.back().width = trial.layers.back().width;
+    electron::ElectronConfig e = electron_settings(test);
+    if (e.particle != electron::SourceParticle::photon) e.photon.transport = false;
+    e.cascade = nullptr;
+    electron::ElectronSimulation sim(std::move(e));
+    sim.run();
+    const auto t = sim.tallies();
+    trim::DepthProbeResult p;
+    p.deepest_A = t.primary_deepest_A;
+    p.transmitted = static_cast<std::size_t>(std::llround(t.primary_transmitted.sum));
+    return p;
+  };
+  trim::DepthSearch s;
+  s.particles = c.native.particle == "photon" ? "photons" : c.native.particle == "positron" ? "positrons" : "electrons";
+  s.test_count = tt.ion_count;
+  // A test run costs about the same in any box (the particles stop or are
+  // absorbed where they would anyway): the first one is made in the deepest
+  // box allowed, then trimmed to the deepest particle.
+  s.first_box_max = true;
+  return trim::size_last_layer(c.trim, probe, s, cancel);
 }
 
 } // namespace config

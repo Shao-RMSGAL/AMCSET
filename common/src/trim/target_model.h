@@ -27,6 +27,7 @@
 #pragma once
 
 #include "trim/trim.h"
+#include "trim/emission.h"
 
 #include "crystal/grain_map.h"
 #include "crystal/lattice_search.h"
@@ -161,6 +162,10 @@ public:
   length_quantity thickness;
   std::shared_ptr<const physics::SrimStoppingDatabase> stopping_db;
   std::shared_ptr<const physics::PairPotentialTable> potentials;
+  //! The ion's inner-shell ionization per layer (PIXE; null unless TrimConfig::emission.pixe).
+  std::shared_ptr<const PixeTables> pixe;
+  //! The ion's bremsstrahlung per layer (null unless TrimConfig::emission.ion_bremsstrahlung).
+  std::shared_ptr<const BremsTables> brems;
 
   std::size_t layer_index(length_quantity x) const {
     for (std::size_t i = 0; i < layers.size(); ++i) {

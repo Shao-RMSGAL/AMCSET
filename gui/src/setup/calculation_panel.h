@@ -16,7 +16,7 @@
 
 /*! \file calculation_panel.h
  *  \brief Engine, damage calculation, number of ions, physics and the
- *  options of the native engine.
+ *  options of the native engine and of the electron transport.
  */
 
 #pragma once
@@ -33,6 +33,7 @@ class QLabel;
 namespace amcset {
 namespace gui {
 
+class ElectronBox;
 class FormBinder;
 class Scenario;
 
@@ -61,6 +62,7 @@ private:
   QLabel *bugs_note_ = nullptr;        // shown with the crystal transport
   std::vector<QWidget *> bug_widgets_; // the switches and buttons: usable with trim2013 only
   QGroupBox *native_;
+  ElectronBox *electron_ = nullptr; // the electron transport's settings
 };
 
 } // namespace gui

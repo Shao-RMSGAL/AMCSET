@@ -185,7 +185,7 @@ GrainMap parse_grain_file(std::string_view text, const Polycrystal &p, const Uni
     if (in_ids) {
       for (const auto t : w) {
         const double v = number(t, where);
-        if (v != std::floor(v)) throw std::invalid_argument(where + ": grain numbers are whole numbers");
+        if (v != std::floor(v) || !(std::abs(v) < 2e9)) throw std::invalid_argument(where + ": grain numbers are whole numbers");
         ids.push_back(static_cast<int>(v));
       }
       continue;
@@ -239,7 +239,11 @@ GrainMap parse_grain_file(std::string_view text, const Polycrystal &p, const Uni
       grains.push_back(g);
     } else if (key == "ids") {
       in_ids = true;
-      for (std::size_t i = 1; i < w.size(); ++i) ids.push_back(static_cast<int>(number(w[i], where)));
+      for (std::size_t i = 1; i < w.size(); ++i) {
+        const double v = number(w[i], where);
+        if (v != std::floor(v) || !(std::abs(v) < 2e9)) throw std::invalid_argument(where + ": grain numbers are whole numbers");
+        ids.push_back(static_cast<int>(v));
+      }
     } else {
       throw std::invalid_argument(where + ": unknown entry '" + std::string(w[0]) +
                                   "' (unit, period, depth, columnar, grain, voxels, orientation, ids)");

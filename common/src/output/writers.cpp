@@ -23,6 +23,7 @@
 
 #include "parallel_tasks.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <cstring>
@@ -181,11 +182,28 @@ void write_json(std::ostream &o, const Dataset &data, const OutputSpec &spec) {
   o << ind(1) << "\"title\"" << sep;
   json_string(o, data.title);
   o << "," << nl << ind(1) << "\"metadata\"" << sep << "{";
-  for (std::size_t i = 0; i < data.metadata.size(); ++i) {
+  // A key given several times (e.g. "warning", "table") becomes one key with a list of values
+  // (JSON readers keep only one of repeated keys).
+  std::vector<std::pair<std::string, std::vector<std::string>>> grouped;
+  for (const auto &kv : data.metadata) {
+    auto it = std::find_if(grouped.begin(), grouped.end(), [&](const auto &g) { return g.first == kv.first; });
+    if (it == grouped.end()) grouped.push_back({kv.first, {kv.second}});
+    else it->second.push_back(kv.second);
+  }
+  for (std::size_t i = 0; i < grouped.size(); ++i) {
     o << (i ? "," : "") << nl << ind(2);
-    json_string(o, data.metadata[i].first);
+    json_string(o, grouped[i].first);
     o << sep;
-    json_string(o, data.metadata[i].second);
+    if (grouped[i].second.size() == 1) {
+      json_string(o, grouped[i].second.front());
+    } else {
+      o << "[";
+      for (std::size_t k = 0; k < grouped[i].second.size(); ++k) {
+        if (k) o << ", ";
+        json_string(o, grouped[i].second[k]);
+      }
+      o << "]";
+    }
   }
   o << nl << ind(1) << "}," << nl;
   if (!data.configuration_json.empty()) {

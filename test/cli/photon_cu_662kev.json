@@ -1,0 +1,9 @@
+{
+  "mode": "native",
+  "title": "662 keV photons into copper (CLI end-to-end test)",
+  "ion": {"element": "H", "energy": "662 keV"},
+  "layers": [{"name": "Cu", "thickness": "5 mm", "elements": [{"element": "Cu"}]}],
+  "ions": 64,
+  "seed": 7,
+  "native": {"particle": "photon"}
+}

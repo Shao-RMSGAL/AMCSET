@@ -42,9 +42,26 @@ struct TrackSegment {
   float b[3];               //!< End
   std::uint8_t z;           //!< Atomic number of the moving particle (0 = electron)
   std::uint8_t generation;  //!< 0 = incident particle, 1 = primary recoil, ...
-  std::uint16_t flags;      //!< Reserved
+  //! Bits 0-3: the particle (CollisionPoint::particle: 0 ion or atom, 1 electron,
+  //! 2 positron, 3 photon); bits 4-7: how it was made (CollisionPoint::Origin).
+  std::uint16_t flags;
   std::uint32_t history;    //!< Incident particle number (0-based, in arrival order)
+
+  unsigned particle() const noexcept { return flags & 0xfu; }
+  unsigned origin() const noexcept { return (flags >> 4) & 0xfu; }
 };
+
+/*!
+ * \brief What a path is, for its colour, the legend and the show/hide
+ * switches: the incident particle, an atom set in motion (a recoil), a
+ * knock-on (delta) electron, another electron (photo-, Compton, Auger or pair
+ * electron), a positron or a photon.
+ */
+enum class PathClass : std::uint8_t { incident = 0, recoil, knock_on, electron, positron, photon };
+inline constexpr int path_class_count = 6;
+
+//! The class of segment \p s.
+PathClass path_class(const TrackSegment &s) noexcept;
 
 //! Append-only segment store with a size cap.
 class TrackStore {
@@ -88,6 +105,10 @@ public:
   const float *true_upper() const noexcept { return true_hi_; }
   //! Atomic numbers of the recoils seen so far (index = Z, value = segment count).
   const std::vector<std::size_t> &species() const noexcept { return species_; }
+  //! Segments seen so far of each PathClass (index = the class).
+  const std::size_t *class_counts() const noexcept { return classes_; }
+  //! The incident particle (TrackSegment::particle of the first incident segment; 0 = an ion).
+  unsigned incident_particle() const noexcept { return incident_particle_; }
 
 private:
   std::vector<TrackSegment> segments_;
@@ -99,6 +120,8 @@ private:
   float true_lo_[3] = {0, 0, 0};
   float true_hi_[3] = {0, 0, 0};
   std::vector<std::size_t> species_;
+  std::size_t classes_[path_class_count] = {};
+  unsigned incident_particle_ = 0;
   std::vector<Entry> entries_;
 };
 

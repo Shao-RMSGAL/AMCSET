@@ -47,6 +47,7 @@ namespace gui {
 class PlotsPanel;
 class StatsPanel;
 class TablesPanel;
+class DiffractionPanel;
 class TrackPanel;
 
 class MainWindow : public QMainWindow {
@@ -55,8 +56,12 @@ class MainWindow : public QMainWindow {
 public:
   MainWindow();
   ~MainWindow() override;
-  //! Open a scenario, TRIM.IN or results.json given on the command line.
-  void open_path(const QString &path);
+  /*!
+   * \brief Open a scenario, TRIM.IN or results.json given on the command
+   * line; false if it could not be opened (the reason is shown in a dialog,
+   * or in an unattended run logged to stderr).
+   */
+  bool open_path(const QString &path);
   /*!
    * \brief Start the calculation; when it finishes, save an image of every
    * view to \p screenshot_dir (if not empty) and quit if \p quit (for
@@ -122,6 +127,7 @@ private:
   TrackPanel *paths_ = nullptr;
   PlotsPanel *plots_ = nullptr;
   TablesPanel *tables_ = nullptr;
+  DiffractionPanel *diffraction_ = nullptr;
   StatsPanel *stats_ = nullptr;
   QPlainTextEdit *log_ = nullptr;
   QTabWidget *central_ = nullptr;

@@ -20,6 +20,10 @@
  */
 
 #include "trim/trim.h"
+#include "electron/electron_simulation.h"
+#include "photon/photon_data.h"
+#include "photon/photon_physics.h"
+#include "output/tally_catalog.h"
 #include "trim_export.h"
 #include "target_model.h"
 #include "../compute/device.h"
@@ -274,6 +278,17 @@ void TrimConfig::validate(bool complete) const {
   // width or energy has no meaningful transport and gave NaN tallies).
   const auto finite = [](const auto &q) { return std::isfinite(static_cast<double>(q.value())); };
   const auto eV = [](energy_quantity e) { return num_text(in_units(e, electron_volt)) + " eV"; };
+  // The ion emission's settings (not TRIM; docs/ION_EMISSION.md).
+  if (!(emission.delta_cutoff >= 10.0 * electron_volt) || !finite(emission.delta_cutoff))
+    fail("emission.delta_cutoff: " + eV(emission.delta_cutoff) + "; at least 10 eV (the electron tables' lower end)");
+  if (!(emission.lambda_A_per_eV >= 0.0) || !std::isfinite(emission.lambda_A_per_eV))
+    fail("emission.lambda: A/eV, at least 0");
+  if (!(emission.escape_depth > 0.0 * angstrom) || !finite(emission.escape_depth))
+    fail("emission.escape_depth: must be positive");
+  if (!(emission.relaxation_cutoff >= 10.0 * electron_volt) || !finite(emission.relaxation_cutoff))
+    fail("emission.relaxation_cutoff: " + eV(emission.relaxation_cutoff) + "; at least 10 eV");
+  if (!(emission.photon_cutoff >= 100.0 * electron_volt) || !finite(emission.photon_cutoff))
+    fail("emission.photon_cutoff: " + eV(emission.photon_cutoff) + "; at least 100 eV");
   const auto check_mass = [&](unsigned z, mass_quantity m, const std::string &where) {
     const double amu = (m / atomic_mass_unit).value();
     const auto [lo, hi] = mass_range_amu(z);
@@ -696,6 +711,7 @@ double Moments::kurtosis() const {
 }
 
 void TrimTallies::resize(std::size_t bins, std::size_t elements) {
+  emission.resize(bins);
   for (auto *h : {&ion_stopped, &knock_ons, &vacancies_by_ion, &vacancies_by_recoils,
                   &replacements, &displacements, &interstitials, &ionization_by_ion,
                   &ionization_by_recoils, &phonons_by_ion, &phonons_by_recoils,
@@ -725,6 +741,8 @@ void TrimTallies::resize(std::size_t bins, std::size_t elements) {
 TrimTallies TrimTallies::without_lists() const {
   TrimTallies t;
   t.ions = ions;
+  t.emission = emission;
+  t.emission.sources.clear(); // (a list)
   t.ion_stopped = ion_stopped;
   t.range = range;
   t.lateral_y = lateral_y;
@@ -788,6 +806,7 @@ TrimTallies TrimTallies::without_lists() const {
 }
 
 void TrimTallies::add(const TrimTallies &o, std::size_t max_exit_records) {
+  emission.add(o.emission, std::numeric_limits<std::size_t>::max()); // (the engine caps the sources)
   if (md.size() < o.md.size()) md.resize(o.md.size());
   for (std::size_t i = 0; i < o.md.size(); ++i) {
     md[i].transition_energy_eV = o.md[i].transition_energy_eV;
@@ -968,6 +987,8 @@ template <class F> void each_weighted(TrimTallies &a, const TrimTallies &b, F &&
 } // namespace
 
 void TrimTallies::add_scaled(const TrimTallies &o, double w, std::size_t max_exit_records) {
+  // (The ion emission is off with variance reduction: its weights are not applied.)
+  emission.add(o.emission, std::numeric_limits<std::size_t>::max());
   if (recoil_stopped.size() != o.recoil_stopped.size() || ion_stopped.values.size() != o.ion_stopped.values.size()) {
     throw std::logic_error("TrimTallies::add_scaled: the tallies are for different targets");
   }
@@ -997,6 +1018,7 @@ void TrimTallies::add_scaled(const TrimTallies &o, double w, std::size_t max_exi
 }
 
 void TrimTallies::zero() {
+  emission.zero();
   each_weighted(*this, *this, [](double &x, double) { x = 0.0; });
   ions = 0;
   backscattered = 0;
@@ -1482,6 +1504,7 @@ TrimSimulation::TrimSimulation(TrimConfig config)
   }
 
   tallies_.resize(config_.depth_bins, element_names_.size());
+  tallies_.emission.source_cap = config_.emission.max_sources;
   if (config_.fast_math) {
     // The tables of the fast approximations are built now, not in the first collision.
     physics::MagicTable::universal();
@@ -1559,6 +1582,39 @@ TrimSimulation::TrimSimulation(TrimConfig config)
       for (const auto &n : compute::device_notes(config_)) warnings_.push_back(n);
     }
   }
+  if (config_.emission.any()) {
+    // The ion emission (not TRIM) reads the trim2013 transport's flights on the CPU.
+    std::string why;
+    if (config_.transport != TrimConfig::Transport::trim2013) why = "the trim2013 transport only";
+    else if (config_.variance_reduction.any()) why = "not with variance reduction";
+    else if (config_.compute.backend != compute::Backend::cpu && compute::unsupported_reason(config_).empty()) {
+      why = "the CPU only (this run uses a GPU)";
+    }
+    if (!why.empty()) {
+      warnings_.push_back("the electrons and photons the ions make are computed with " + why +
+                          "; they are left out of this calculation");
+    } else if (config_.emission.pixe || config_.emission.ion_bremsstrahlung) {
+      // Inner-shell ionization and bremsstrahlung of every layer element by the ion, up to
+      // its largest energy.
+      energy_quantity e_max = config_.ion.energy;
+      for (const auto &src : model_->sources) e_max = std::max(e_max, src.particle.energy);
+      std::vector<std::vector<PixeTables::Atoms>> atoms;
+      for (const auto &l : model_->layers) {
+        std::vector<PixeTables::Atoms> la;
+        for (const auto &e : l.elements) la.push_back({e.z, in_units(l.density * e.fraction, per_cubic_angstrom)});
+        atoms.push_back(std::move(la));
+      }
+      const auto &ion = model_->species.front();
+      const auto bare = ion.mass - static_cast<double>(ion.z) * common::electron_mass;
+      if (config_.emission.pixe)
+        model_->pixe = std::make_shared<const PixeTables>(ion.z, bare, e_max, atoms, photon::PhotonData::load(),
+                                                          config_.emission.ionization,
+                                                          config_.emission.relaxation_cutoff);
+      if (config_.emission.ion_bremsstrahlung)
+        model_->brems = std::make_shared<const BremsTables>(ion.z, bare, e_max, atoms, photon::PhotonData::load(),
+                                                            config_.emission.photon_cutoff);
+    }
+  }
   for (const auto &w : warnings_) AMCSET_LOG(warning) << "SRIM-mode input: " << w;
 }
 
@@ -1597,6 +1653,7 @@ void TrimSimulation::continue_from(const TrimTallies &previous) {
 
 void TrimSimulation::request_cancel() noexcept {
   cancel_.store(true);
+  if (auto *e = emission_running_.load()) e->request_cancel(); // (the particles the ions made)
   try {
     std::lock_guard<std::mutex> lock(pause_mutex_);
     paused_.store(false);
@@ -1612,6 +1669,7 @@ void TrimSimulation::set_paused(bool paused) {
     paused_.store(paused);
   }
   pause_cv_.notify_all();
+  if (auto *e = emission_running_.load()) e->set_paused(paused);
 }
 
 std::optional<DamageEfficiency> published_damage_efficiency(unsigned z) {
@@ -1638,6 +1696,78 @@ std::optional<DamageEfficiency> published_damage_efficiency(unsigned z) {
 }
 
 TrimSimulation::~TrimSimulation() = default;
+
+/*!
+ * The electrons the ions made (TrimConfig::emission; trim/emission.h), followed
+ * after the ions by the electron-photon transport, one history each, with its
+ * own seed; results per ion (ElectronConfig::per_incident). Their paths join the
+ * trajectory queue as secondaries of the ion that made them.
+ */
+void TrimSimulation::run_emission_transport() {
+  std::vector<EmissionSource> sources;
+  double ions = 0.0;
+  {
+    std::lock_guard<std::mutex> lock(tallies_mutex_);
+    const auto &em = tallies_.emission;
+    sources = em.sources; // (capped by whole blocks while merging: EmissionTallies::add)
+    ions = em.followed_ions;
+  }
+  if (!config_.emission.transport || !config_.emission_transport || sources.empty() || !(ions > 0.0)) return;
+  if (cancel_.load()) return;
+  electron::ElectronConfig ec = *config_.emission_transport;
+  ec.sources.clear();
+  for (const auto &src : sources) {
+    electron::SourceItem it;
+    it.particle = src.particle == 3 ? electron::SourceParticle::photon : electron::SourceParticle::electron;
+    it.origin = static_cast<std::uint8_t>(CollisionPoint::Origin::knock_on);
+    it.energy = src.energy_eV * electron_volt;
+    // AMCSET's axes: x, y lateral (TRIM's y, z), z = depth (TRIM's x).
+    it.x = src.y_A * angstrom;
+    it.y = src.z_A * angstrom;
+    it.z = src.x_A * angstrom;
+    it.u = src.cy;
+    it.v = src.cz;
+    it.w = src.cx;
+    ec.energy = std::max(ec.energy, it.energy);
+    ec.sources.push_back(it);
+  }
+  ec.particle = electron::SourceParticle::electron;
+  // Per ion whose particles were all kept (the sources are capped by whole blocks).
+  ec.per_incident = ions;
+  ec.seed = config_.seed ^ 0x51ed270bu; // its own streams
+  ec.threads = config_.threads;
+  ec.output_directory.clear();
+  ec.cascade = nullptr;
+  // Paths of the particles of the ions whose paths are kept. A continued run's sources start
+  // with the earlier part's, whose paths are already shown: then none are kept.
+  std::size_t keep = 0;
+  if (config_.first_ion == 0)
+    while (keep < sources.size() && sources[keep].ion < config_.trajectory_ions) ++keep;
+  ec.trajectory_histories = keep;
+  emission_sims_.push_back(std::make_unique<electron::ElectronSimulation>(ec));
+  electron::ElectronSimulation *sim = emission_sims_.back().get();
+  emission_running_.store(sim);
+  if (cancel_.load()) sim->request_cancel(); // (a Stop between the check above and here)
+  if (paused_.load()) sim->set_paused(true);
+  sim->run();
+  emission_running_.store(nullptr);
+  emission_done_.store(sim);
+  std::vector<CollisionPoint> path;
+  std::size_t index = 0;
+  while (sim->try_pop_trajectory(path)) {
+    if (path.empty()) continue;
+    const std::size_t h = path.front().ion > 0 ? static_cast<std::size_t>(path.front().ion - 1) : index;
+    ++index;
+    if (h >= sources.size()) continue;
+    for (auto &cp : path) {
+      cp.generation += 1;
+      cp.ion = sources[h].ion + 1;
+      cp.z_number = 0;
+    }
+    std::lock_guard<std::mutex> lock(trajectory_mutex_);
+    trajectories_.push_back(std::move(path));
+  }
+}
 
 length_quantity TrimSimulation::depth_extent() const { return model_->thickness; }
 
@@ -1831,6 +1961,36 @@ public:
       md_emin_eV_ = in_units(cfg.md_events.min_energy, electron_volt);
       t_.md.resize(md_ec_eV_.size());
       for (std::size_t i = 0; i < md_ec_eV_.size(); ++i) t_.md[i].transition_energy_eV = md_ec_eV_[i];
+    }
+    // Ion emission (not TRIM): the trim2013 transport, without variance reduction.
+    // Not when a GPU backend runs the blocks (its CPU-run blocks would make only part of it).
+    em_on_ = cfg.emission.any() && cfg.transport == TrimConfig::Transport::trim2013 &&
+             !cfg.variance_reduction.any() &&
+             (cfg.compute.backend == compute::Backend::cpu || !compute::unsupported_reason(cfg).empty());
+    if (em_on_) {
+      em_delta_ = cfg.emission.delta_electrons;
+      em_yield_ = cfg.emission.electron_yield;
+      em_follow_ = cfg.emission.transport && cfg.emission_transport != nullptr;
+      em_record_ = em_delta_ && em_follow_;
+      if (cfg.emission.pixe && m.pixe) {
+        em_pixe_ = m.pixe.get();
+        em_relax_cut_ = cfg.emission.relaxation_cutoff;
+        if (cfg.emission_transport) em_photon_ = cfg.emission_transport->photon;
+      }
+      if (cfg.emission.ion_bremsstrahlung && m.brems) em_brems_ = m.brems.get();
+      em_tc_ = cfg.emission.delta_cutoff;
+      em_lambda_ = cfg.emission.lambda_A_per_eV;
+      em_escape_A_ = in_units(cfg.emission.escape_depth, angstrom);
+      em_th_A_ = in_units(m.thickness, angstrom);
+      for (const auto &l : m.layers) {
+        double zsum = 0.0;
+        for (const auto &e : l.elements) zsum += e.fraction * static_cast<double>(e.z);
+        em_ne_.push_back(l.density * zsum);
+      }
+      // W_max = 2 m c^2 beta^2 gamma^2 (nearly) > T_c needs E/M > T_c/(4 m) (non-relativistic);
+      // a margin of 0.9 keeps every flight that could pass.
+      em_min_e_per_u_eV_ = 0.9 * in_units(em_tc_, electron_volt) / 4.0 *
+                           (atomic_mass_unit / common::electron_mass).value();
     }
     // Bin edges bin0 + k / inv_w for k = 0 .. nbins: the expression deposit()
     // evaluated twice per bin, computed once (the same doubles).
@@ -2049,6 +2209,182 @@ private:
   std::uint64_t ion_number_ = 0;   // 1-based, for CollisionPoint::ion and MdEvent::ion
   bool md_on_ = false;
   bool md_handoff_ = false;
+  // --- Ion emission (TrimConfig::emission; not TRIM; trim/emission.h) ---------------------
+  // Reads the flights and draws only from its own stream: every TRIM tally stays the same.
+  bool em_on_ = false, em_delta_ = false, em_yield_ = false, em_record_ = false;
+  std::optional<LecuyerRandom> em_rng_, em_pixe_rng_, em_brems_rng_;
+  std::vector<common::number_density_quantity> em_ne_; // electrons per volume, per layer
+  energy_quantity em_tc_ = 1000.0 * electron_volt;     // delta-electron cutoff
+  double em_lambda_ = 0.1, em_escape_A_ = 10.0, em_th_A_ = 0.0; // A/eV, A, A
+  double em_min_e_per_u_eV_ = 0.0; // below this energy per amu no delta electron passes the cutoff
+  std::uint64_t em_ion_ = 0;
+  double em_n_ = 0.0, em_e_ = 0.0, em_yb_ = 0.0, em_yf_ = 0.0; // this ion
+  bool em_follow_ = false;                 // the particles made are followed (sources recorded)
+  const PixeTables *em_pixe_ = nullptr;    // inner-shell ionization (PIXE)
+  photon::PhotonOptions em_photon_;        // the relaxation's switches
+  energy_quantity em_relax_cut_ = 100.0 * electron_volt;
+  std::vector<double> em_cum_;
+  std::vector<photon::Emission> em_out_;
+  double em_x_ = 0.0; // this ion: X-rays made
+  const BremsTables *em_brems_ = nullptr; // ion bremsstrahlung
+  double em_b_ = 0.0; // this ion: bremsstrahlung photons made
+
+  void emission_begin(std::size_t ion_index) {
+    if (!em_on_) return;
+    em_rng_.emplace(make_tagged_stream(cfg_.seed, ion_index, emission_stream_tag, 0));
+    // PIXE and the ion bremsstrahlung draw from streams of their own: switching one on or off
+    // leaves the others' results as they are.
+    if (em_pixe_) em_pixe_rng_.emplace(make_tagged_stream(cfg_.seed, ion_index, emission_stream_tag, 1));
+    if (em_brems_) em_brems_rng_.emplace(make_tagged_stream(cfg_.seed, ion_index, emission_stream_tag, 2));
+    em_ion_ = ion_index;
+    em_n_ = em_e_ = em_yb_ = em_yf_ = em_x_ = em_b_ = 0.0;
+  }
+  void emission_end() {
+    if (!em_on_) return;
+    auto &e = t_.emission;
+    e.ions += 1.0;
+    e.followed_ions += 1.0;
+    e.delta_sum += em_n_;
+    e.delta_sum2 += em_n_ * em_n_;
+    e.delta_e_sum += em_e_;
+    e.delta_e_sum2 += em_e_ * em_e_;
+    e.yield_back_sum += em_yb_;
+    e.yield_back_sum2 += em_yb_ * em_yb_;
+    e.yield_forward_sum += em_yf_;
+    e.yield_forward_sum2 += em_yf_ * em_yf_;
+    e.xray_sum += em_x_;
+    e.xray_sum2 += em_x_ * em_x_;
+    e.brems_sum += em_b_;
+    e.brems_sum2 += em_b_ * em_b_;
+  }
+  //! The ion's bremsstrahlung over a flight (a Poisson number of photons at uniform points).
+  void brems_flight(const Mover &mv, std::size_t li, energy_quantity e_mid, double L_A, double x0, double y0,
+                    double z0) {
+    const double e_eV = in_units(e_mid, electron_volt);
+    const double rate = em_brems_->rate_per_A(li, e_eV);
+    if (!(rate > 0.0)) return;
+    auto &rng = *em_brems_rng_;
+    const std::uint64_t n = poisson_count(rate * L_A, rng);
+    const double x1 = in_units(mv.x, angstrom), y1 = in_units(mv.y, angstrom), z1 = in_units(mv.zz, angstrom);
+    for (std::uint64_t i = 0; i < n; ++i) {
+      const double s = rng();
+      const double x = x0 + s * (x1 - x0), y = y0 + s * (y1 - y0), z = z0 + s * (z1 - z0);
+      const auto ph = em_brems_->sample(li, e_eV, rng);
+      const double phi = 2.0 * pi_v * rng();
+      if (x < 0.0 || x > em_th_A_ || !(ph.energy_eV > 0.0)) continue; // (an exit flight)
+      double cx = mv.cx, cy = mv.cy, cz = mv.cz;
+      rotate(cx, cy, cz, ph.cos_theta, std::sqrt(std::max(0.0, 1.0 - ph.cos_theta * ph.cos_theta)), std::cos(phi),
+             std::sin(phi));
+      em_b_ += 1.0;
+      const double kb = std::floor(10.0 * std::log10(std::max(ph.energy_eV, 100.0) / 100.0));
+      t_.emission.brems_spectrum[ph.component * brems_spectrum_bins +
+                                 static_cast<std::size_t>(std::clamp(kb, 0.0, static_cast<double>(brems_spectrum_bins - 1)))] += 1.0;
+      if (em_follow_) t_.emission.sources.push_back({em_ion_, 3, ph.energy_eV, x, y, z, cx, cy, cz});
+    }
+  }
+  /*!
+   * Inner-shell ionization by the ion over a flight of \p L_A at \p e_mid in layer
+   * \p li (a Poisson number of vacancies at uniform points of the flight), each
+   * relaxed with EADL's transitions into X-rays and Auger electrons emitted
+   * isotropically.
+   */
+  void pixe_flight(const Mover &mv, std::size_t li, energy_quantity e_mid, double L_A, double x0, double y0,
+                   double z0) {
+    const double rate = em_pixe_->rate_per_A(li, in_units(e_mid, electron_volt), em_cum_);
+    if (!(rate > 0.0)) return;
+    auto &rng = *em_pixe_rng_;
+    const std::uint64_t n = poisson_count(rate * L_A, rng);
+    const double x1 = in_units(mv.x, angstrom), y1 = in_units(mv.y, angstrom), z1 = in_units(mv.zz, angstrom);
+    for (std::uint64_t i = 0; i < n; ++i) {
+      const double s = rng();
+      const double x = x0 + s * (x1 - x0), y = y0 + s * (y1 - y0), z = z0 + s * (z1 - z0);
+      const double u = rng() * rate;
+      const auto k = static_cast<std::size_t>(std::lower_bound(em_cum_.begin(), em_cum_.end(), u) - em_cum_.begin());
+      const auto &c = em_pixe_->channel(li, std::min(k, em_cum_.size() - 1));
+      em_out_.clear();
+      energy_quantity local = 0.0 * electron_volt;
+      photon::relax(*c.element, c.subshell, em_relax_cut_, em_photon_, rng, em_out_, local);
+      if (x < 0.0 || x > em_th_A_) continue; // (an exit flight)
+      t_.emission.ionizations[c.z * physics::inner_shell_count + static_cast<std::size_t>(c.shell)] += 1.0;
+      for (const auto &out : em_out_) {
+        const double cz = 2.0 * rng() - 1.0, phi = 2.0 * pi_v * rng();
+        const double sz = std::sqrt(std::max(0.0, 1.0 - cz * cz));
+        const double ev = in_units(out.energy, electron_volt);
+        if (out.photon) {
+          t_.emission.xray_lines[(static_cast<std::uint64_t>(c.z) << 32) |
+                                 static_cast<std::uint64_t>(std::llround(ev * 10.0))] += 1.0;
+          em_x_ += 1.0;
+        } else {
+          t_.emission.auger_count += 1.0;
+          t_.emission.auger_energy_eV += ev;
+        }
+        if (em_follow_)
+          t_.emission.sources.push_back(
+              {em_ion_, static_cast<std::uint8_t>(out.photon ? 3 : 1), ev, x, y, z, cz, sz * std::cos(phi), sz * std::sin(phi)});
+      }
+    }
+  }
+  /*!
+   * A flight of \p mv (the ion or a recoil) from (x0, y0, z0) (A, TRIM's
+   * axes) to where it is now, of path \p L_A, that started with energy
+   * \p e_start and lost \p de electronically, in layer \p li: the slow-
+   * electron yield of both surfaces from the loss, and the delta electrons
+   * above the cutoff (a Poisson number from the free-electron cross section).
+   */
+  void emission_flight(const Mover &mv, std::size_t li, energy_quantity e_start, energy_quantity de, double L_A,
+                       double x0, double y0, double z0) {
+    const double x1 = in_units(mv.x, angstrom);
+    if (em_yield_) {
+      // The part of the flight inside the target.
+      const double lo = std::max(std::min(x0, x1), 0.0), hi = std::min(std::max(x0, x1), em_th_A_);
+      const double span = std::abs(x1 - x0);
+      const double f = span > 1e-12 ? std::max(0.0, hi - lo) / span : (x0 >= 0.0 && x0 <= em_th_A_ ? 1.0 : 0.0);
+      if (f > 0.0) {
+        const double de_in = in_units(de, electron_volt) * f;
+        em_yb_ += em_lambda_ * de_in * escape_weight(lo, hi, 0.0, em_escape_A_);
+        em_yf_ += em_lambda_ * de_in * escape_weight(lo, hi, em_th_A_, em_escape_A_);
+      }
+    }
+    if (em_pixe_ && mv.is_ion && L_A > 0.0) pixe_flight(mv, li, e_start - 0.5 * de, L_A, x0, y0, z0);
+    if (em_brems_ && mv.is_ion && L_A > 0.0) brems_flight(mv, li, e_start - 0.5 * de, L_A, x0, y0, z0);
+    if (!em_delta_ || !(L_A > 0.0)) return;
+    const auto &sp = m_.species[mv.species];
+    const energy_quantity e_mid = e_start - 0.5 * de;
+    if (in_units(e_mid, electron_volt) < em_min_e_per_u_eV_ * in_units(sp.mass, atomic_mass_unit)) return;
+    const IonKinematics k = ion_kinematics(sp.mass, e_mid);
+    if (!(k.w_max > em_tc_)) return;
+    const double zeff = effective_charge(sp.z, std::sqrt(k.beta2));
+    const double per_A = (delta_rate(zeff, k, em_ne_[li], em_tc_) * angstrom).value();
+    auto &rng = *em_rng_;
+    const std::uint64_t n = poisson_count(per_A * L_A, rng);
+    for (std::uint64_t i = 0; i < n; ++i) {
+      const double s = rng();
+      const double x = x0 + s * (x1 - x0);
+      const double y = y0 + s * (in_units(mv.y, angstrom) - y0);
+      const double z = z0 + s * (in_units(mv.zz, angstrom) - z0);
+      energy_quantity t = 0.0 * electron_volt;
+      double c = 1.0;
+      sample_delta(k, em_tc_, rng, t, c);
+      const double phi = 2.0 * pi_v * rng();
+      if (x < 0.0 || x > em_th_A_) continue; // made outside the target (an exit flight)
+      double cx = mv.cx, cy = mv.cy, cz = mv.cz;
+      rotate(cx, cy, cz, c, std::sqrt(std::max(0.0, 1.0 - c * c)), std::cos(phi), std::sin(phi));
+      const double t_eV = in_units(t, electron_volt);
+      em_n_ += 1.0;
+      em_e_ += t_eV;
+      const double fb = (x - bin0_) * inv_w_;
+      if (fb >= 0.0 && fb < static_cast<double>(nbins_)) {
+        const auto b = static_cast<std::size_t>(fb);
+        t_.emission.delta_count[b] += 1.0;
+        t_.emission.delta_energy_eV[b] += t_eV;
+      }
+      const double ks = std::floor(10.0 * std::log10(std::max(t_eV, 10.0) / 10.0));
+      t_.emission.delta_spectrum[static_cast<std::size_t>(
+          std::clamp(ks, 0.0, static_cast<double>(delta_spectrum_bins - 1)))] += 1.0;
+      if (em_record_) t_.emission.sources.push_back({em_ion_, 1, t_eV, x, y, z, cx, cy, cz});
+    }
+  }
+
   std::vector<double> md_ec_eV_;   // E_c, ascending
   double md_emin_eV_ = 0.0;        // E_min (0: the struck element's Ed)
   std::vector<MdEvent> *md_out_ = nullptr;
@@ -2965,7 +3301,9 @@ void Transporter::run_ion(std::size_t ion_index, std::vector<CollisionPoint> *tr
   ion_number_ = ion_index + 1;
   timing_ = trajectory != nullptr || md_on_;
   if (cfg_.transport == TrimConfig::Transport::trim2013) {
+    emission_begin(ion_index);
     run_ion_2013(ion_index, trajectory);
+    emission_end();
     return;
   }
   if (cfg_.transport == TrimConfig::Transport::crystal) {
@@ -4071,6 +4409,11 @@ void Transporter::kp_2013(const ElementModel &el, const LayerModel &layer, doubl
   const double ed = in_units(el.ed, electron_volt);
   const double eb = in_units(el.eb, electron_volt);
   book_pka(el, x, ev); // damage models (own tallies only)
+  if (em_on_ && em_yield_) {
+    // Ion emission: the recoil's electronic share, at its site (the quick calculation has no flights).
+    em_yb_ += em_lambda_ * (T_eV - ev) * escape_weight(x, x, 0.0, em_escape_A_);
+    em_yf_ += em_lambda_ * (T_eV - ev) * escape_weight(x, x, em_th_A_, em_escape_A_);
+  }
   add(t_.ionization_by_recoils, x, T_eV - ev);
   t_.total_ionization_recoils += T_eV - ev;
   if (ev < ed) {
@@ -4291,6 +4634,12 @@ void Transporter::cascade_2013(std::size_t ion_index, std::vector<CollisionPoint
     // atom came from, 0x435bad) with the stopping of the layer it is in now.
     energy_quantity de = electronic_loss_2013(r, li, l0, rng);
     if (de > r.energy) de = r.energy;
+    if (em_on_) {
+      // The step just taken: from one monolayer back along the direction.
+      const double l0_A = in_units(l0, angstrom);
+      emission_flight(r, li, r.energy, de, l0_A, x - l0_A * r.cx, in_units(r.y, angstrom) - l0_A * r.cy,
+                      in_units(r.zz, angstrom) - l0_A * r.cz);
+    }
     {
       const double ev = in_units(de, electron_volt);
       if (in_window(x)) {
@@ -4731,12 +5080,14 @@ void Transporter::run_ion_2013(std::size_t ion_index, std::vector<CollisionPoint
       if (mv.energy > ion.energy) mv.energy = ion.energy;
       if (mv.energy < stop) mv.energy = stop;
       const double x0 = in_units(mv.x, angstrom);
+      const double y0_A = in_units(mv.y, angstrom), z0_A = in_units(mv.zz, angstrom); // (ion emission)
       mv.x += L * mv.cx;
       mv.y += L * mv.cy;
       mv.zz += L * mv.cz;
       advance_time(mv, L, e_flight);
       const double x1 = in_units(mv.x, angstrom);
       const double de_eV = in_units(de, electron_volt);
+      if (em_on_) emission_flight(mv, li, e_flight, de, in_units(L, angstrom), x0, y0_A, z0_A);
       const bool crosses = !((x0 < w0_ && x1 < w0_) || (x0 > w1_ && x1 > w1_));
       // IONCYCLE (0x433fd0) leaves the ion loop on an exit before the flight's
       // tally (0x44d4e0): TRIM books the exit flight's electronic loss nowhere.
@@ -4953,9 +5304,15 @@ int TrimSimulation::run() {
   // A GPU backend (TrimConfig::compute) takes every block it can; the CPU
   // workers take the others (cpu_list). Which blocks run where depends only
   // on the configuration, so results are reproducible on a given device.
-  const bool use_device = config_.compute.backend != compute::Backend::cpu &&
-                          compute::unsupported_reason(config_).empty() && blocks > 0 &&
-                          !trim_sequence_seeds_;
+  bool use_device = config_.compute.backend != compute::Backend::cpu &&
+                    compute::unsupported_reason(config_).empty() && blocks > 0 && !trim_sequence_seeds_;
+  if (use_device) {
+    // Every block may need the CPU (paths kept for every ion, e.g. a short run with the GUI's
+    // trajectories): then the device has nothing to do and is not opened.
+    bool any = false;
+    for (std::size_t b = 0; b < blocks && !any; ++b) any = !compute::block_needs_cpu(config_, b);
+    use_device = any;
+  }
   std::unique_ptr<compute::Device> device;
   compute::KernelInput kernel_in;
   std::vector<std::size_t> cpu_list;
@@ -5357,6 +5714,7 @@ int TrimSimulation::run() {
   }
   AMCSET_LOG(info) << "SRIM-mode run " << (cancel_.load() ? "stopped" : "finished") << ": "
                    << completed_.load() << " particles in " << elapsed_seconds_.load() << " s";
+  if (!cancel_.load()) run_emission_transport();
   if (!config_.output_directory.empty()) {
     const auto w0 = std::chrono::steady_clock::now();
     write_outputs(config_.output_directory);

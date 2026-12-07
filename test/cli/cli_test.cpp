@@ -211,6 +211,49 @@ TEST(RunConfig, SaveAndLoad) {
   EXPECT_EQ(to_json(d), to_json(c));
 }
 
+//! config::validate makes make_engine's checks without building an engine,
+//! for an electron run also the electron transport's (the GUI checks every
+//! edit with it).
+TEST(RunConfig, ValidateChecksTheElectronTransport) {
+  auto c = parse_config(R"({"mode": "native", "ion": {"element": "H", "energy": "20 keV"},
+    "layers": [{"thickness": "1 um", "density": "2.699 g/cm3", "elements": [{"element": "Al"}]}],
+    "native": {"electron": true}})");
+  EXPECT_TRUE(is_electron_run(c));
+  EXPECT_NO_THROW(config::validate(c));
+  const auto refused = [&](auto edit, const std::string &key) {
+    auto bad = c;
+    edit(bad);
+    try {
+      config::validate(bad);
+    } catch (const std::invalid_argument &e) {
+      return std::string(e.what()).find(key) != std::string::npos ? ::testing::AssertionSuccess()
+                                                                  : ::testing::AssertionFailure() << e.what();
+    }
+    return ::testing::AssertionFailure() << key << " accepted";
+  };
+  EXPECT_TRUE(refused([](RunConfig &r) { r.trim.ion.energy = 2.0 * giga_electron_volt; }, "ion.energy"));
+  EXPECT_TRUE(refused([](RunConfig &r) { r.native.electron_physics.max_step_loss = 0.3; },
+                      "native.electron_physics.max_step_loss"));
+  EXPECT_TRUE(refused([](RunConfig &r) { r.native.electron_physics.knock_on_cutoff = 0.0 * electron_volt; },
+                      "native.electron_physics.knock_on_cutoff"));
+  EXPECT_TRUE(refused([](RunConfig &r) { r.native.electron_stop_energy = 5.0 * electron_volt; },
+                      "native.electron_stop_energy"));
+  EXPECT_TRUE(refused([](RunConfig &r) { r.native.bins = 0; }, "native.bins"));
+  // The TrimConfig checks come first, for every mode.
+  EXPECT_TRUE(refused([](RunConfig &r) { r.trim.ion.angle = 95.0 * common::degree; }, "ion.angle"));
+  // The same values are no electron run's business in SRIM mode or the
+  // native ion engine.
+  for (const auto mode : {Mode::srim, Mode::native}) {
+    auto ions = c;
+    ions.mode = mode;
+    ions.native.electron = false;
+    ions.trim.ion.energy = 2.0 * giga_electron_volt;
+    ions.native.electron_physics.max_step_loss = 0.3;
+    EXPECT_FALSE(is_electron_run(ions));
+    EXPECT_NO_THROW(config::validate(ions)) << to_string(mode);
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Command line
 // ---------------------------------------------------------------------------
@@ -301,6 +344,28 @@ TEST(Cli, StatisticsAndVarianceReductionOptions) {
   EXPECT_THROW(cli::apply_options(c, cli::parse_arguments(std::vector<std::string>{"run", "x", "--target-error", "lots"})),
                cli::UsageError);
   EXPECT_THROW(cli::apply_options(c, cli::parse_arguments(std::vector<std::string>{"run", "x", "--sampling", "best"})),
+               cli::UsageError);
+}
+
+//! --tally switches optional tallies (output.tallies); unknown keys and values are refused.
+TEST(Cli, TallyOptions) {
+  config::RunConfig c;
+  cli::apply_options(c, cli::parse_arguments(std::vector<std::string>{"run", "x.json", "--tally", "fluence=off",
+                                                                      "--tally", "secondaries=on"}));
+  EXPECT_EQ(c.trim.tallies.at("fluence"), false);
+  EXPECT_EQ(c.trim.tallies.at("secondaries"), true);
+  EXPECT_THROW(cli::apply_options(c, cli::parse_arguments(std::vector<std::string>{"run", "x", "--tally", "bogus=on"})),
+               cli::UsageError);
+  EXPECT_THROW(
+      cli::apply_options(c, cli::parse_arguments(std::vector<std::string>{"run", "x", "--tally", "fluence=maybe"})),
+      cli::UsageError);
+  // --follow: the particles SRIM mode follows (physics.particles).
+  EXPECT_FALSE(c.trim.emission.enabled);
+  cli::apply_options(c, cli::parse_arguments(std::vector<std::string>{"run", "x.json", "--follow", "all"}));
+  EXPECT_TRUE(c.trim.emission.enabled);
+  cli::apply_options(c, cli::parse_arguments(std::vector<std::string>{"run", "x.json", "--follow", "atoms"}));
+  EXPECT_FALSE(c.trim.emission.enabled);
+  EXPECT_THROW(cli::apply_options(c, cli::parse_arguments(std::vector<std::string>{"run", "x", "--follow", "ions"})),
                cli::UsageError);
 }
 
@@ -1348,4 +1413,167 @@ TEST(Cli, PerParticleListsAreOffByDefault) {
   cli::apply_options(o, cli::parse_arguments(std::vector<std::string>{"run", "x.json", "--exit-lists"}));
   EXPECT_TRUE(o.trim.record_exiting_atoms);
   EXPECT_TRUE(o.trim.record_ion_positions); // (an option only turns a list on)
+}
+
+/*!
+ * `amcset diffraction`: the spots of Si along [110] (111 there, 002 not, kinematically),
+ * the Bloch-wave intensities adding up to 1, the powder rings (111 first, d = 3.1356 A), the
+ * goniometer and its errors.
+ */
+TEST(Cli, DiffractionCommand) {
+  const auto dir = std::filesystem::temp_directory_path() / "amcset_cli_diffraction";
+  std::filesystem::create_directories(dir);
+  const auto file = dir / "si.json";
+  std::ofstream(file) << R"({"ion": {"element": "H", "energy": "1 MeV"}, "layers": [{"thickness": "1 um",
+    "crystal": {"structure": "diamond", "a": "5.431 A", "sublattices": ["Si"],
+                "orientation": {"surface": [1, 1, 0], "reference": [0, 0, 1]}}}]})";
+  const auto run = [&](std::vector<std::string> args) {
+    args.insert(args.begin(), {"diffraction", file.string(), "--csv"});
+    std::ostringstream out;
+    EXPECT_EQ(cli::print_diffraction(cli::parse_arguments(args), out), 0);
+    return out.str();
+  };
+  const std::string kin = run({});
+  EXPECT_NE(kin.find("Beam along [1 1 0] + 0 deg"), std::string::npos) << kin;
+  EXPECT_NE(kin.find("\n1,-1,1,"), std::string::npos);
+  EXPECT_EQ(kin.find("\n0,0,2,"), std::string::npos); // forbidden
+  // Bloch waves: the intensities of every beam add up to 1.
+  const std::string dyn = run({"--dynamical", "--thickness", "200 A", "--beams", "60"});
+  double sum = 0.0;
+  std::istringstream in(dyn);
+  for (std::string line; std::getline(in, line);) {
+    if (line.empty() || line[0] == '#' || line[0] == 'h') continue;
+    sum += std::stod(line.substr(line.rfind(',') + 1));
+  }
+  EXPECT_NEAR(sum, 1.0, 1e-3); // (spots below 1e-5 are not printed)
+  const std::string rings = run({"--rings"});
+  EXPECT_NE(rings.find("\n1,1,1,3.135589"), std::string::npos) << rings;
+  EXPECT_NE(run({"--gonio", "1.5,0"}).find("Beam along"), std::string::npos);
+  std::ostringstream sink;
+  EXPECT_THROW(cli::print_diffraction(cli::parse_arguments(std::vector<std::string>{"diffraction", file.string(), "--gonio", "1"}), sink),
+               cli::UsageError);
+  std::filesystem::remove_all(dir);
+}
+
+//! The photon crystal keys: native.photon_physics.mosaic and powder parse, round trip and refuse bad values.
+TEST(RunConfig, PhotonCrystalKeys) {
+  const std::string base = R"({"mode": "native", "ion": {"element": "H", "energy": "100 keV"},
+    "layers": [{"thickness": "1 um", "elements": [{"element": "Si"}]}], "native": {"electron": true,
+    "particle": "photon", "photon_physics": )";
+  const auto c = config::parse_config(base + R"({"mosaic": "0.5 deg", "powder": true}}})");
+  EXPECT_NEAR(common::in_units(c.native.photon_physics.mosaic, common::degree), 0.5, 1e-12);
+  EXPECT_TRUE(c.native.photon_physics.powder);
+  const auto back = config::parse_config(config::to_json(c));
+  EXPECT_NEAR(common::in_units(back.native.photon_physics.mosaic, common::degree), 0.5, 1e-12);
+  EXPECT_TRUE(back.native.photon_physics.powder);
+  const auto plain = config::parse_config(base + R"({}}})");
+  EXPECT_NEAR(common::in_units(plain.native.photon_physics.mosaic, common::degree), 0.1, 1e-12);
+  EXPECT_FALSE(plain.native.photon_physics.powder);
+  EXPECT_THROW(config::parse_config(base + R"({"mosaic": "0 deg"}}})"), std::invalid_argument);
+  EXPECT_THROW(config::parse_config(base + R"({"mosaic": "5 keV"}}})"), std::invalid_argument);
+}
+
+/*!
+ * `amcset kikuchi`: a small EBSD and ECP run of Si (200 electrons, an 11-pixel
+ * master pattern) writes its PNG images (with the PNG signature) and weights,
+ * reports the Monte Carlo and the images; the options' errors; `diffraction
+ * --absorption` needs `--dynamical`.
+ */
+TEST(Cli, KikuchiCommand) {
+  const auto dir = std::filesystem::temp_directory_path() / "amcset_cli_kikuchi";
+  std::error_code ec; // (a virus scanner may still hold a file: cleaning up is not the test)
+  std::filesystem::remove_all(dir, ec);
+  std::filesystem::create_directories(dir);
+  const auto file = dir / "si.json";
+  std::ofstream(file) << R"({"mode": "native", "ion": {"element": "H", "energy": "20 keV", "angle": "70 deg"},
+    "layers": [{"thickness": "10 um", "crystal": {"structure": "diamond", "a": "5.431 A", "sublattices": ["Si"]}}],
+    "native": {"electron": true}})";
+  const auto run = [&](std::vector<std::string> args) {
+    args.insert(args.begin(), {"kikuchi", file.string(), "--electrons", "200", "--size", "11", "--gmax", "0.8",
+                               "--beams", "20", "-j", "2", "-q", "-o", (dir / "out").string()});
+    std::ostringstream out;
+    EXPECT_EQ(cli::print_kikuchi(cli::parse_arguments(args), out), 0);
+    return out.str();
+  };
+  const std::string ebsd = run({"--detector", "40x30", "--energy-bins", "1"});
+  EXPECT_NE(ebsd.find("Monte Carlo: 200 electrons"), std::string::npos) << ebsd;
+  EXPECT_NE(ebsd.find("ebsd.png: 40 x 30 pixels"), std::string::npos) << ebsd;
+  for (const char *name : {"master_ebsd.png", "ebsd.png", "kikuchi_weights.csv"}) {
+    EXPECT_TRUE(std::filesystem::exists(dir / "out" / name)) << name;
+  }
+  std::ifstream png(dir / "out" / "ebsd.png", std::ios::binary);
+  char sig[8] = {};
+  png.read(sig, 8);
+  EXPECT_EQ(std::string(sig + 1, 3), "PNG");
+  const std::string ecp = run({"--pattern", "ecp", "--half-angle", "5"});
+  EXPECT_NE(ecp.find("Yield of the scenario's beam"), std::string::npos) << ecp;
+  EXPECT_TRUE(std::filesystem::exists(dir / "out" / "ecp.png"));
+  std::ostringstream sink;
+  const auto fails = [&](std::vector<std::string> args) {
+    args.insert(args.begin(), {"kikuchi", file.string()});
+    return cli::print_kikuchi(cli::parse_arguments(args), sink);
+  };
+  EXPECT_THROW(fails({"--pattern", "tem"}), cli::UsageError);
+  EXPECT_THROW(fails({"--pattern", "grains"}), std::invalid_argument); // (a single crystal)
+  EXPECT_THROW(fails({"--energy", "5 MeV"}), cli::UsageError);
+  EXPECT_THROW(fails({"--size", "3"}), cli::UsageError);
+  EXPECT_THROW(cli::print_diffraction(cli::parse_arguments(std::vector<std::string>{"diffraction", file.string(),
+                                                                                     "--absorption"}),
+                                      sink),
+               cli::UsageError);
+  std::filesystem::remove_all(dir, ec);
+}
+
+/*!
+ * `amcset ionization`: the K shell of Al by 25-keV protons (ECPSSR 0.0475 b
+ * with EADL's binding energy; Brandt and Lapicki's 0.0498 b with theirs), the
+ * PWBA larger at this low speed, the options' errors.
+ */
+TEST(Cli, IonizationCommand) {
+  const auto run = [](std::vector<std::string> args) {
+    args.insert(args.begin(), "ionization");
+    std::ostringstream out;
+    EXPECT_EQ(cli::print_ionization(cli::parse_arguments(args), out), 0);
+    return out.str();
+  };
+  const auto sigma = [](const std::string &text) {
+    for (std::istringstream in(text); !in.eof();) {
+      std::string line;
+      std::getline(in, line);
+      if (line.empty() || line[0] == '#') continue;
+      std::istringstream f(line);
+      std::string col;
+      for (int i = 0; i < 7; ++i) std::getline(f, col, ',');
+      return std::stod(col);
+    }
+    return 0.0;
+  };
+  const std::string e = run({"--ion", "H", "--target", "Al", "--energy", "25 keV", "--shell", "K", "--csv"});
+  EXPECT_NE(e.find(",K,"), std::string::npos) << e;
+  EXPECT_NEAR(sigma(e), 0.0475, 0.002) << e;
+  const std::string p =
+      run({"--ion", "H", "--target", "Al", "--energy", "25 keV", "--shell", "K", "--theory", "pwba", "--csv"});
+  EXPECT_GT(sigma(p), 2.0 * sigma(e));
+  const std::string all = run({"--ion", "He", "--target", "Au", "--energy", "5 MeV"});
+  for (const char *s : {" K ", " L1 ", " L3 ", " M5 "}) EXPECT_NE(all.find(s), std::string::npos) << s;
+  std::ostringstream sink;
+  const auto fails = [&](std::vector<std::string> args) {
+    args.insert(args.begin(), "ionization");
+    return cli::print_ionization(cli::parse_arguments(args), sink);
+  };
+  EXPECT_THROW(fails({"--ion", "H"}), cli::UsageError);
+  EXPECT_THROW(fails({"--ion", "H", "--target", "Al", "--energy", "1 MeV", "--theory", "bea"}), cli::UsageError);
+  EXPECT_THROW(fails({"--ion", "H", "--target", "Al", "--energy", "1 MeV", "--shell", "X9"}), cli::UsageError);
+}
+
+//! Counts that do not fit their type and malformed numbers are usage errors (no wrap-around).
+TEST(Cli, OptionValuesAreChecked) {
+  const auto parse = [](std::vector<std::string> args) { return cli::parse_arguments(args); };
+  EXPECT_THROW(parse({"run", "x.json", "--seed", "4294967296"}), cli::UsageError);
+  EXPECT_EQ(*parse({"run", "x.json", "--seed", "4294967295"}).seed, 4294967295u);
+  EXPECT_THROW(parse({"run", "x.json", "-j", "4294967297"}), cli::UsageError);
+  EXPECT_THROW(parse({"run", "x.json", "--device", "2147483648"}), cli::UsageError);
+  EXPECT_THROW(parse({"kikuchi", "x.json", "--gmax", "x"}), cli::UsageError);
+  EXPECT_THROW(parse({"kikuchi", "x.json", "--distance", "nan"}), cli::UsageError);
+  EXPECT_THROW(parse({"kikuchi", "x.json", "--layer", "abc"}), cli::UsageError);
 }

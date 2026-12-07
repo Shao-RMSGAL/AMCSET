@@ -24,6 +24,8 @@
 #include <boost/json.hpp>
 
 #include <algorithm>
+#include <cctype>
+#include <map>
 #include <charconv>
 #include <cmath>
 #include <cstdio>
@@ -248,30 +250,39 @@ void check_column(const Table &t, const std::string &key, const char *what) {
 
 Table apply(const Table &table, const OutputSpec &spec) {
   const TableSpec &ts = spec.table(table.key);
+  // The "*" spec applies to every other table: its column settings act on the tables that
+  // have those columns and are ignored by the others (a named table's must exist).
+  const bool wildcard = spec.tables.find(table.key) == spec.tables.end();
+  const auto has = [&](const std::string &k, const char *what) {
+    if (wildcard) return table.find(k) != nullptr;
+    check_column(table, k, what);
+    return true;
+  };
   // Columns, in order.
   std::vector<const Column *> cols;
   if (!ts.columns.empty()) {
     for (const auto &k : ts.columns) {
-      check_column(table, k, "column");
-      cols.push_back(table.find(k));
+      if (has(k, "column")) cols.push_back(table.find(k));
     }
+    if (cols.empty())
+      for (const auto &c : table.columns) cols.push_back(&c);
   } else {
     for (const auto &c : table.columns) cols.push_back(&c);
   }
-  for (const auto &k : ts.exclude) check_column(table, k, "excluded column");
+  for (const auto &k : ts.exclude) (void)has(k, "excluded column");
   cols.erase(std::remove_if(cols.begin(), cols.end(),
                             [&](const Column *c) {
                               return std::find(ts.exclude.begin(), ts.exclude.end(), c->key) !=
                                      ts.exclude.end();
                             }),
              cols.end());
-  for (const auto &kv : ts.column_specs) check_column(table, kv.first, "column setting for");
+  for (const auto &kv : ts.column_specs) (void)has(kv.first, "column setting for");
 
   // Rows.
   const std::size_t n = table.rows();
   std::vector<char> keep(n, 1);
   for (const auto &f : ts.filters) {
-    check_column(table, f.column, "filter column");
+    if (!has(f.column, "filter column")) continue;
     const Column &c = *table.find(f.column);
     if (c.type == ColumnType::text) {
       throw std::invalid_argument("table '" + table.key + "': cannot filter the text column '" +
@@ -373,9 +384,19 @@ void OutputSpec::validate(const Dataset &data) const {
                                   known + ")");
     }
   }
+  // Every table written goes to its own file (two tables writing one file at the same time
+  // corrupt it; file systems may ignore case).
+  std::map<std::string, std::string> files;
   for (const auto &t : data.tables) {
-    if (!table(t.key).include) continue;
+    const TableSpec &ts = table(t.key);
+    if (!ts.include) continue;
     (void)apply(t, *this); // checks columns, units and filters
+    std::string name = ts.file_name.empty() ? t.key : ts.file_name;
+    for (char &ch : name) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+    const auto [it, fresh] = files.emplace(name, t.key);
+    if (!fresh)
+      throw std::invalid_argument("output spec: tables '" + it->second + "' and '" + t.key +
+                                  "' would write the same file '" + name + "' (give one another file_name)");
   }
 }
 

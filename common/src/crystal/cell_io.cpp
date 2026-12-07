@@ -376,7 +376,7 @@ UnitCell parse_cif(std::string_view text, const CellReadOptions &opt, const std:
       for (const auto &row : l->rows) {
         try {
           ops.push_back(parse_symmetry_operation(row[static_cast<std::size_t>(c)].text));
-        } catch (const std::invalid_argument &e) {
+        } catch (const std::exception &e) { // (std::stod also throws out_of_range)
           throw std::invalid_argument(at_line(source, row[static_cast<std::size_t>(c)].line) + ": " + e.what());
         }
       }
@@ -474,6 +474,20 @@ UnitCell parse_poscar(std::string_view text, const CellReadOptions &opt, const s
   const auto scale_line = split_ws(next());
   const double scale = to_number(token(scale_line, 0, at_line(source, ln - 1) + ": scale"),
                                  at_line(source, ln - 1) + ": scale");
+  // VASP also allows three scale factors (one per axis): not read here, so refused.
+  if (scale_line.size() >= 3) {
+    bool numbers = true;
+    for (std::size_t k = 1; k < 3; ++k) {
+      try {
+        (void)std::stod(std::string(scale_line[k]));
+      } catch (const std::exception &) {
+        numbers = false;
+      }
+    }
+    if (numbers)
+      throw std::invalid_argument(at_line(source, ln - 1) +
+                                  ": three scale factors (one per axis) are not supported; give one scale or 1");
+  }
   Mat3 m;
   for (int i = 0; i < 3; ++i) {
     const auto t = split_ws(next());

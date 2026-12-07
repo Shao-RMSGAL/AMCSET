@@ -21,7 +21,7 @@
  *
  *  - Plain data: Coordinate, CollisionPoint, Quaternion, Velocity.
  *  - Per-history output: ParticleDataLeaf (a tree of particle tracks).
- *  - Transport: Particle (abstract), Electron, Ion.
+ *  - Transport: Particle (abstract), Ion (electrons: electron/electron_simulation.h).
  *  - Geometry / materials: Layer, Volume.
  *  - Orchestration: Bombardment (one incident particle history) and
  *    Simulation (many bombardments run on a thread pool, plus tallies and
@@ -161,6 +161,25 @@ struct CollisionPoint {
     exit = 3       //!< The particle left the target here (last point of its track)
   };
   Kind kind = Kind::collision;
+  /*!
+   * brief The particle of the track in the electron-photon transport
+   * (electron::ElectronSimulation): 1 electron, 2 positron, 3 photon; 0 elsewhere
+   * (ions: see z_number).
+   */
+  std::uint8_t particle = 0;
+  //! How the particle of the track was made (electron-photon transport; Origin).
+  enum class Origin : std::uint8_t {
+    source = 0,       //!< The incident particle (or a source particle), and ions and recoils elsewhere
+    knock_on = 1,     //!< An electron knocked out by a charged particle (Moller, Bhabha; delta ray)
+    photoelectron = 2, //!< Photoelectric absorption
+    compton = 3,      //!< Compton (incoherent) scattering
+    pair = 4,         //!< Pair or triplet production (the electron or the positron)
+    auger = 5,        //!< Auger or Coster-Kronig electron of an atom's relaxation
+    bremsstrahlung = 6, //!< Bremsstrahlung photon
+    fluorescence = 7, //!< Characteristic X-ray of an atom's relaxation
+    annihilation = 8  //!< Annihilation photon
+  };
+  Origin origin = Origin::source;
   static constexpr std::uint32_t no_parent = 0xffffffffu; //!< parent_track/parent_point of a root
   std::uint64_t ion = 0;          //!< 1-based number of the incident particle (0: not set)
   std::uint32_t point_index = 0;  //!< Index of this point in its ion's trajectory
@@ -647,84 +666,12 @@ protected:
 
 }; // }}}
 
-// Electron class declarations{{{
+// Electrons{{{
 
-/*!
- *  \brief An electron transported with a Mott elastic-scattering /
- *  continuous-slowing-down model.
- *
- *  Elastic scattering uses tabulated Mott cross-section parameters and
- *  electron screening parameters (CSV files, see
- *  Settings::mott_scattering_parameters_path_ and
- *  Settings::electron_screening_parameters_path_). Inelastic losses
- *  (ionization, bremsstrahlung) are applied continuously along each step.
- *  Electrons do not generate knock-on cascades.
- *
- *  The parameter tables are process-global and loaded once (std::call_once)
- *  on the first Electron::fire(); later simulations with different paths
- *  reuse the first tables.
- */
-class Electron : public Particle {
-public:
-  /*!
-   * \brief Construct an electron. See Particle::Particle for parameters.
-   * The particle is not fired until fire() is called.
-   */
-  Electron(size_t z_number, size_t mass_number, const Simulation &simulation,
-           boost::random::uniform_01<double> &uniform_distribution,
-           boost::random::mt19937 &random_number_generator,
-           ParticleDataLeaf &data_leaf, Bombardment &bombardment,
-           size_t generation = 0, double birth_time_seconds = 0.0)
-      : Particle(z_number, mass_number, simulation, uniform_distribution,
-                 random_number_generator, data_leaf, bombardment, generation,
-                 birth_time_seconds) {};
-
-  /*!
-   * \brief Transport the electron until its energy drops to
-   * Settings::electron_stopping_energy_ or it leaves the target.
-   *
-   * \throws std::runtime_error if the parameter tables cannot be opened.
-   */
-  void fire() override;
-
-  // Physics helpers (public so that the physics can be unit tested).
-
-  //! Load the Mott/screening tables once per process (relative paths are
-  //! resolved against the current working directory).
-  static void initialize_tables(const std::string &screening_path,
-                               const std::string &mott_path);
-  //! Angle of the i-th node of the logarithmic angular grid in (0, pi].
-  static double find_angle(size_t i, size_t divisor_count);
-
-  //! Mott differential elastic cross section dsigma/dOmega (per steradian).
-  area_quantity mott_differential_cross_section(double theta_rad,
-                                                double substrate_charge,
-                                                energy_quantity energy) const;
-  //! Total elastic cross section integrated over the angular grid.
-  area_quantity mott_total_cross_section(energy_quantity energy,
-                                         double substrate_charge,
-                                         size_t divisor_count) const;
-  //! Sample a polar scattering angle (radians) from the Mott distribution.
-  double sample_scattering_angle(area_quantity total_cross_section,
-                                 double substrate_charge, energy_quantity energy,
-                                 size_t divisor_count) const;
-  //! Relativistic recoil energy given to a target nucleus of mass \p target_mass.
-  energy_quantity elastic_energy_loss(double scattering_angle_rad,
-                                      energy_quantity energy,
-                                      mass_quantity target_mass) const;
-  //! Collision (ionization) stopping power, relativistic Bethe form with the
-  //! Joy-Luo low-energy correction of the mean ionization energy.
-  stopping_power_quantity ionization_stopping_power(
-      energy_quantity energy, double substrate_charge,
-      number_density_quantity atomic_density) const;
-  //! Radiative (bremsstrahlung) stopping power, high-energy Bethe-Heitler form.
-  stopping_power_quantity bremsstrahlung_stopping_power(
-      energy_quantity energy, double substrate_charge,
-      number_density_quantity atomic_density) const;
-  //! Flight length: exponential with mean 1/(N sigma) plus one interatomic spacing.
-  length_quantity generate_flying_distance(area_quantity total_cross_section,
-                                           number_density_quantity atomic_density) const;
-}; // }}}
+// Electrons are transported by the electron engine (electron/electron_simulation.h,
+// docs/ELECTRON_TRANSPORT.md); config::make_engine builds it for native.electron.
+// Simulation::Settings::is_electron_ is refused by Bombardment::run_bombardment.
+// }}}
 
 // Ion class declarations{{{
 

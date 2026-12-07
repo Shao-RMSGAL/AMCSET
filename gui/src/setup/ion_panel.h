@@ -15,7 +15,8 @@
 // AMCSET. If not, see <https://www.gnu.org/licenses/>.
 
 /*! \file ion_panel.h
- *  \brief The incident particle and the particle source (beam or TRIM.DAT).
+ *  \brief The incident particle (an ion, or electrons for the electron
+ *  transport) and the particle source (beam or TRIM.DAT; ions only).
  */
 
 #pragma once
@@ -53,6 +54,9 @@ private:
 
   Scenario *scenario_;
   FormBinder *binder_;
+  QGroupBox *ion_box_;     // "Incident ion" / "Incident electron"
+  QButtonGroup *particle_; // ion (0) or electron (1): EngineChoice
+  QGroupBox *source_box_;  // the particle source (ions only)
   QComboBox *element_;
   QLineEdit *mass_;
   QLineEdit *energy_;

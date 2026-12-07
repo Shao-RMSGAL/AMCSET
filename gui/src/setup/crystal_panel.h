@@ -109,6 +109,8 @@ private:
 
   Scenario *scenario_;
   FormBinder *binder_;
+  QLabel *electron_note_ = nullptr; // shown for electron runs: what of the crystal they use
+  QWidget *body_ = nullptr;         // every field
   QComboBox *layer_ = nullptr;
   QComboBox *kind_ = nullptr;
   QLabel *transport_note_ = nullptr;

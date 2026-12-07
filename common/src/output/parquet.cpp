@@ -36,6 +36,7 @@
 
 #include "config.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <cstring>
@@ -293,10 +294,24 @@ void write_parquet(const std::filesystem::path &path, const Table &table, const 
     kv.emplace_back("amcset.units", units + "}");
     kv.emplace_back("amcset.labels", labels + "}");
     kv.emplace_back("amcset.dimensions", dims + "}");
+    // Repeated keys (e.g. "warning") as one key with a list of values.
+    std::vector<std::pair<std::string, std::vector<std::string>>> grouped;
+    for (const auto &m : context.metadata) {
+      auto it = std::find_if(grouped.begin(), grouped.end(), [&](const auto &g) { return g.first == m.first; });
+      if (it == grouped.end()) grouped.push_back({m.first, {m.second}});
+      else it->second.push_back(m.second);
+    }
     std::string meta = "{";
-    for (std::size_t i = 0; i < context.metadata.size(); ++i) {
-      meta += (i ? "," : "") + std::string("\"") + json_escape(context.metadata[i].first) + "\":\"" +
-              json_escape(context.metadata[i].second) + "\"";
+    for (std::size_t i = 0; i < grouped.size(); ++i) {
+      meta += (i ? "," : "") + std::string("\"") + json_escape(grouped[i].first) + "\":";
+      if (grouped[i].second.size() == 1) {
+        meta += "\"" + json_escape(grouped[i].second.front()) + "\"";
+      } else {
+        meta += "[";
+        for (std::size_t k = 0; k < grouped[i].second.size(); ++k)
+          meta += (k ? "," : "") + std::string("\"") + json_escape(grouped[i].second[k]) + "\"";
+        meta += "]";
+      }
     }
     kv.emplace_back("amcset.metadata", meta + "}");
     kv.emplace_back("amcset.run_title", context.title);

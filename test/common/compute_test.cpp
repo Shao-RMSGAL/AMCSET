@@ -469,3 +469,18 @@ TEST(ComputeGpu, AgreesWithTheCpu) {
   EXPECT_NEAR(vac_gpu, vac_cpu, 0.05 * vac_cpu);
   EXPECT_NEAR(gpu.total_ionization_ion / n, cpu.total_ionization_ion / n, 0.03 * cpu.total_ionization_ion / n);
 }
+
+/*!
+ * When every block needs the CPU (paths kept for every ion: a short run with the
+ * GUI's 200 kept paths), the device has nothing to do: the run finishes on the
+ * CPU (it read the first of an empty device list before) with the CPU's tallies.
+ */
+TEST(ComputeKernel, EveryBlockOnTheCpu) {
+  TrimConfig c = fe_on_fe(50.0, DamageCalculation::kinchin_pease, 48);
+  c.trajectory_ions = 200;
+  TrimSimulation::ComputeReport rep;
+  const TrimTallies cpu = run(c, compute::Backend::cpu);
+  const TrimTallies ref = run(c, compute::Backend::reference, &rep);
+  EXPECT_EQ(rep.device_blocks, 0u);
+  expect_same(cpu, ref);
+}

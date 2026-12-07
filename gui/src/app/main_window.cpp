@@ -19,6 +19,8 @@
 
 #include "config.h"
 #include "diagnostics.h"
+#include "electron/electron_simulation.h"
+#include "model/engine_choice.h"
 #include "model/output_location.h"
 #include "run/datasets.h"
 #include "run_config.h"
@@ -31,6 +33,7 @@
 #include "views/cell_view.h"
 #include "views/plots_panel.h"
 #include "views/stats_panel.h"
+#include "views/diffraction_panel.h"
 #include "views/tables_panel.h"
 #include "views/track_panel.h"
 #include "views/track_view.h"
@@ -93,6 +96,7 @@ MainWindow::MainWindow() : run_(&tracks_) {
   paths_ = new TrackPanel(&tracks_, this);
   plots_ = new PlotsPanel(this);
   tables_ = new TablesPanel(this);
+  diffraction_ = new DiffractionPanel(this);
   log_ = new QPlainTextEdit(this);
   log_->setReadOnly(true);
   log_->setMaximumBlockCount(5000);
@@ -100,6 +104,7 @@ MainWindow::MainWindow() : run_(&tracks_) {
   central_->addTab(paths_, tr("Paths"));
   central_->addTab(plots_, tr("Plots"));
   central_->addTab(tables_, tr("Tables"));
+  central_->addTab(diffraction_, tr("Diffraction"));
   central_->addTab(log_, tr("Messages"));
   central_->setDocumentMode(true);
   setCentralWidget(central_);
@@ -172,8 +177,17 @@ MainWindow::MainWindow() : run_(&tracks_) {
   }));
   connect(&run_, &RunController::started, this, guarded(this, tr("Main window (started)"), [this](bool continued) {
     for (const auto &w : run_.warnings()) log(w, true);
-    if (!continued) log(tr("Started: %1").arg(QString::fromStdString(run_.config().trim.title)));
-    if (!continued && run_.config().mode == config::Mode::srim && run_.config().trim.random_seed) {
+    if (!continued) {
+      // (An electron, positron or photon run with SRIM mode's default title names its engine.)
+      const auto &rc = run_.config();
+      const bool default_title = rc.trim.title == trim::TrimConfig{}.title;
+      log(tr("Started: %1")
+              .arg(config::is_electron_run(rc) && default_title ? tr("AMCSET electron-photon transport")
+                                                                 : QString::fromStdString(rc.trim.title)));
+    }
+    // (SRIM mode and the electron transport are seeded; the native ion engine is not.)
+    const bool seeded = run_.config().mode == config::Mode::srim || config::is_electron_run(run_.config());
+    if (!continued && seeded && run_.config().trim.random_seed) {
       log(tr("Random seed drawn for this run: %1 (enter it as the seed to run the same calculation again)")
               .arg(run_.config().trim.seed));
     }
@@ -458,13 +472,16 @@ void MainWindow::scenario_changed() {
   const auto &c = scenario_.config();
   std::vector<double> b{0.0};
   for (const auto &l : c.trim.layers) b.push_back(b.back() + common::in_units(l.width, common::angstrom));
-  paths_->set_target(b, c.mode == config::Mode::native && c.native.electron ? 0u : c.trim.ion.z);
+  paths_->set_target(b, config::is_electron_run(c) ? 0u : c.trim.ion.z);
   paths_->set_scenario(c.trim, c.mode == config::Mode::srim && c.trim.transport == trim::TrimConfig::Transport::crystal);
   // Recoil atoms start inside the target: the views show their cascades.
   paths_->view()->set_fit_to_paths(c.mode == config::Mode::srim &&
                                    c.trim.source == trim::TrimConfig::Source::particle_recoils);
+  // (Continue is for SRIM mode; the count still names what the scenario runs.)
+  more_ions_->setSuffix(QLatin1Char(' ') + incident_particles(c));
   plots_->set_output_units(c.trim.outputs);
   tables_->set_output_spec(c.trim.outputs);
+  diffraction_->set_config(c);
   stats_->set_output_units(c.trim.outputs);
   if (!c.trim.layers.empty() && !c.trim.layers.front().elements.empty()) {
     plots_->set_surface_binding_energy(
@@ -501,7 +518,7 @@ void MainWindow::update_actions() {
   const auto st = run_.state();
   const bool busy = run_.busy();
   run_act_->setEnabled(!busy);
-  pause_act_->setEnabled(busy && st != RunController::State::stopping);
+  pause_act_->setEnabled(busy && st != RunController::State::stopping && run_.can_pause());
   {
     QSignalBlocker b(pause_act_);
     pause_act_->setChecked(st == RunController::State::paused);
@@ -510,10 +527,12 @@ void MainWindow::update_actions() {
   extend_act_->setEnabled(run_.can_extend());
   more_ions_->setEnabled(!busy);
   for (auto *a : {new_act_, open_act_, import_act_, results_act_}) a->setEnabled(!busy);
-  if (run_.sizing()) pause_act_->setEnabled(false); // nothing to pause yet
+  if (run_.sizing() || run_.preparing()) pause_act_->setEnabled(false); // nothing to pause yet
   switch (st) {
   case RunController::State::running:
-    status_->setText(run_.sizing() ? tr("Sizing the target (automatic depth)...") : tr("Running..."));
+    status_->setText(run_.sizing()      ? tr("Sizing the target (automatic depth)...")
+                     : run_.preparing() ? tr("Preparing the electron cross sections...")
+                                        : tr("Running..."));
     break;
   case RunController::State::paused: status_->setText(tr("Paused")); break;
   case RunController::State::stopping: status_->setText(tr("Stopping...")); break;
@@ -533,6 +552,23 @@ void MainWindow::log(const QString &text, bool warning) {
 std::shared_ptr<const output::Dataset> MainWindow::sample_dataset() const {
   if (auto d = run_.dataset()) return d;
   // No results yet: empty tables of the current target, for the names.
+  if (config::is_electron_run(scenario_.config())) {
+    // The electron transport's tables (building it reads its cross sections:
+    // done only when the output settings are opened).
+    try {
+      auto c = scenario_.config();
+      c.trim.ion_count = 1;
+      c.trim.threads = 1;
+      c.trim.output_directory.clear();
+      c.trim.trajectory_ions = 0;
+      const auto engine = config::make_engine(c);
+      if (const auto *e = dynamic_cast<const electron::ElectronSimulation *>(engine.get())) {
+        return std::make_shared<output::Dataset>(e->dataset());
+      }
+    } catch (const std::exception &) {
+    }
+    return nullptr;
+  }
   try {
     auto c = scenario_.config().trim;
     c.stopping_model = physics::ElectronicStoppingModel::builtin;
@@ -568,34 +604,41 @@ void MainWindow::new_scenario() {
   log(tr("New scenario."));
 }
 
-void MainWindow::open_path(const QString &path) {
+bool MainWindow::open_path(const QString &path) {
+  // An unattended run has no one to close a dialog: log instead.
+  const auto warn = [this](const QString &title, const QString &text) {
+    if (unattended_) log(QStringLiteral("%1: %2").arg(title, text), true);
+    else QMessageBox::warning(this, title, text);
+  };
   if (is_results_json(path)) {
     output::Dataset d;
     QString err;
     if (!read_results_json(path, d, &err)) {
-      QMessageBox::warning(this, tr("Open results"), err);
-      return;
+      warn(tr("Open results"), err);
+      return false;
     }
     run_.show_dataset(std::make_shared<output::Dataset>(std::move(d)));
     central_->setCurrentWidget(plots_);
     log(tr("Opened results %1").arg(path));
-    return;
+    return true;
   }
   const QString err = scenario_.load(path);
   if (!err.isEmpty()) {
-    QMessageBox::warning(this, tr("Open"), tr("Cannot open %1:\n%2").arg(path, err));
-    return;
+    warn(tr("Open"), tr("Cannot open %1:\n%2").arg(path, err));
+    return false;
   }
   add_recent(path);
   log(tr("Opened %1").arg(path));
   const QString problem = scenario_.problem();
   if (!problem.isEmpty()) {
     log(tr("The scenario cannot run as it is: %1").arg(problem), true);
-    QMessageBox::warning(this, tr("Open"),
-                         tr("%1 was opened, but it cannot run as it is:\n%2\n\nCorrect it in the setup "
-                            "panels before pressing Run.")
-                             .arg(QFileInfo(path).fileName(), problem));
+    if (!unattended_)
+      QMessageBox::warning(this, tr("Open"),
+                           tr("%1 was opened, but it cannot run as it is:\n%2\n\nCorrect it in the setup "
+                              "panels before pressing Run.")
+                               .arg(QFileInfo(path).fileName(), problem));
   }
+  return true;
 }
 
 void MainWindow::open_dialog() {
@@ -692,7 +735,7 @@ void MainWindow::run() {
   }
   // (RunController::started logs the warnings and "Started".)
   if (run_.sizing()) {
-    log(tr("Sizing the target: quick test runs of %L1 ions (automatic target depth)...")
+    log(tr("Sizing the target: quick test runs of %L1 incident particles (automatic target depth)...")
             .arg(scenario_.config().trim.auto_depth.test_ions));
   }
   if (central_->currentWidget() == log_) central_->setCurrentWidget(paths_);
@@ -847,6 +890,23 @@ void MainWindow::save_screenshots(const QString &dir) {
     paths_->set_whole_spot(was_on);
     central_->setCurrentIndex(0);
   }
+  // The Kikuchi and channeling patterns of a crystal layer (computed on the panel's worker).
+  if (diffraction_->has_crystal()) {
+    central_->setCurrentWidget(diffraction_);
+    const std::pair<int, const char *> modes[] = {{3, "diffraction_ebsd.png"}, {4, "diffraction_ecp.png"}};
+    for (const auto &[mode, name] : modes) {
+      diffraction_->set_show(mode);
+      QElapsedTimer waited;
+      waited.start();
+      while (diffraction_->busy() && waited.elapsed() < 300000) {
+        QCoreApplication::processEvents(QEventLoop::AllEvents, 100);
+        QThread::msleep(50);
+      }
+      QCoreApplication::processEvents();
+      diffraction_->grab().save(QDir(dir).filePath(QString::fromLatin1(name)));
+    }
+    diffraction_->set_show(0);
+  }
   // Every plot, not only the selected one.
   central_->setCurrentWidget(plots_);
   QCoreApplication::processEvents();
@@ -925,12 +985,13 @@ void MainWindow::close_event(QCloseEvent *e) {
       e->ignore();
       return;
     }
-    run_.stop();
   }
+  // (Stop only once the scenario is saved or discarded: Cancel there keeps the run going.)
   if (!maybe_save()) {
     e->ignore();
     return;
   }
+  if (run_.busy()) run_.stop();
   save_window_settings();
   e->accept();
 }

@@ -95,8 +95,9 @@ QString Scenario::modify(const QString &what, const std::function<void(config::R
     // Every edit must leave a scenario that can run (or is a step towards
     // one: a particle source may still lack its list). An out-of-range or
     // nonsense value is refused here, with the message saying what is
-    // allowed, instead of failing later at Run.
-    next.trim.validate(false);
+    // allowed, instead of failing later at Run. (config::validate: the
+    // electron transport's own limits too, for an electron run.)
+    config::validate(next, false);
     undo_.push(new EditCommand(this, config_, next, what, merge_id));
   } catch (...) {
     const QString err = exception_text(std::current_exception());
@@ -108,7 +109,7 @@ QString Scenario::modify(const QString &what, const std::function<void(config::R
 
 QString Scenario::problem() const {
   try {
-    config_.trim.validate(true);
+    config::validate(config_, true);
   } catch (...) {
     return exception_text(std::current_exception());
   }

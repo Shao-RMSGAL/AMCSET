@@ -46,8 +46,9 @@ public:
 
   /*!
    * \brief Change the scenario. \p edit receives a copy; if it throws, or
-   * the result fails TrimConfig::validate (physical limits, nonsense
-   * values), the change is dropped and the message returned. Similar
+   * the result fails config::validate (TrimConfig::validate: physical
+   * limits, nonsense values; for an electron run also the electron
+   * transport's limits), the change is dropped and the message returned. Similar
    * consecutive edits with the same \p merge_id (e.g. typing in one field)
    * merge into one undo step.
    * \return An empty string on success, otherwise the error message.
@@ -63,7 +64,7 @@ public:
 
   //! Open a scenario JSON or a TRIM.IN (with its TRIM.DAT). \return error or empty
   QString load(const QString &path);
-  //! Why the current scenario cannot run (TrimConfig::validate), or empty.
+  //! Why the current scenario cannot run (config::validate), or empty.
   //! A file with such a problem still opens, so that it can be fixed.
   QString problem() const;
   //! Save as scenario JSON. \return error or empty

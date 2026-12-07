@@ -15,9 +15,12 @@
 // AMCSET. If not, see <https://www.gnu.org/licenses/>.
 
 #include "app/guard.h"
+#include "compute/compute.h"
 #include "setup/calculation_panel.h"
 
+#include "model/engine_choice.h"
 #include "model/quantity_text.h"
+#include "setup/electron_box.h"
 #include "setup/form_binder.h"
 
 #include <QCheckBox>
@@ -78,15 +81,42 @@ CalculationPanel::CalculationPanel(Scenario *scenario, QWidget *parent)
   auto *calc = new QGroupBox(tr("Calculation"), this);
   auto *cf = new QFormLayout(calc);
   auto *engine = new QComboBox(calc);
-  engine->addItems({tr("SRIM mode (TRIM-compatible)"), tr("Native AMCSET engine (ions and electrons)")});
+  // (The order of EngineChoice.)
+  engine->addItems({tr("SRIM mode (TRIM-compatible)"), tr("Native AMCSET engine (ions)"),
+                    tr("Electron transport"), tr("Positron transport"), tr("Photon transport")});
+  engine->setToolTip(tr("SRIM mode: ions as SRIM-2013's TRIM.exe follows them (scenario mode: \"srim\").\n"
+                        "Native AMCSET engine: ions with AMCSET's original models (not validated; mode: "
+                        "\"native\").\n"
+                        "Electron transport: an electron beam (the same as Electron on the Ion tab; mode: "
+                        "\"native\", native.electron: true; docs/ELECTRON_TRANSPORT.md). TRIM has no "
+                        "electrons.\n"
+                        "Positron and photon transport: a positron or photon beam into the same engine, which "
+                        "follows electrons, positrons and photons together (native.particle; "
+                        "docs/PHOTON_TRANSPORT.md)."));
   auto *damage = new QComboBox(calc);
   damage->addItems({tr("Ion distribution and quick damage (Kinchin-Pease)"),
                     tr("Detailed calculation with full damage cascades"),
                     tr("Monolayer collision steps / surface sputtering")});
+  // The particles SRIM mode follows (physics.particles; not TRIM).
+  auto *particles = new QComboBox(calc);
+  particles->addItems({tr("Atoms only (as TRIM)"), tr("Atoms, electrons and photons")});
+  particles->setToolTip(
+      tr("Atoms only: the ions and their atomic cascades, as TRIM follows them (the default).\n\n"
+         "Atoms, electrons and photons: the same ions and cascades (every TRIM result stays the same bit for bit), "
+         "and also the electrons they knock out of the atoms (delta electrons above 1 keV), followed with the "
+         "electron-photon transport together with the photons and electrons those make, the slow electrons "
+         "that leave the surfaces (the electron emission yield), the X-rays and Auger electrons of the inner-shell "
+         "vacancies the ion makes (PIXE) and the ion's bremsstrahlung. The Output tab's Tallies choose the parts; "
+         "their settings are in the group below. Costs extra time mostly for ions fast enough to make delta "
+         "electrons (above about 0.25 MeV per nucleon). "
+         "(Not TRIM; physics.particles: \"atoms\" or \"all\"; CLI --follow; docs/ION_EMISSION.md.)"));
   auto *ions = count_spin(calc, 2'000'000'000, 1);
   ions->setToolTip(tr("Number of incident ions (for particle lists: 0 = every line)"));
   ions->setMinimum(0);
-  auto *seed = count_spin(calc, 2'147'483'647);
+  // (A double spin box: seeds go up to 2^32 - 1, beyond an int.)
+  auto *seed = new QDoubleSpinBox(calc);
+  seed->setDecimals(0);
+  seed->setRange(0.0, 4294967295.0);
   seed->setGroupSeparatorShown(false);
   seed->setToolTip(tr("Random-number seed (TRIM's default is 716381). Every ion has its own stream, so the "
                       "results do not depend on the number of threads."));
@@ -97,12 +127,13 @@ CalculationPanel::CalculationPanel(Scenario *scenario, QWidget *parent)
                              "calculation keeps its seed. (Scenario key seed: \"random\".)"));
   auto *threads = count_spin(calc, 1024);
   threads->setSpecialValueText(tr("all cores"));
-  for (auto *c : {engine, damage}) {
+  for (auto *c : {engine, damage, particles}) {
     c->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
     c->setMinimumContentsLength(18);
   }
   cf->addRow(tr("Engine"), engine);
   cf->addRow(tr("Damage"), damage);
+  cf->addRow(tr("Particles"), particles);
   cf->addRow(tr("Ions"), ions);
   // Stop when converged (statistics.target_relative_error; not TRIM).
   auto *converge = new QCheckBox(tr("Stop when converged"), calc);
@@ -138,8 +169,8 @@ CalculationPanel::CalculationPanel(Scenario *scenario, QWidget *parent)
   cf->addRow(tr("Threads"), threads);
   lay->addWidget(calc);
 
-  binder_->combo(engine, tr("Engine"), [](const config::RunConfig &c) { return c.mode == config::Mode::srim ? 0 : 1; },
-                 [](config::RunConfig &c, int i) { c.mode = i == 0 ? config::Mode::srim : config::Mode::native; });
+  binder_->combo(engine, tr("Engine"), [](const config::RunConfig &c) { return static_cast<int>(engine_choice(c)); },
+                 [](config::RunConfig &c, int i) { set_engine_choice(c, static_cast<EngineChoice>(i)); });
   binder_->combo(damage, tr("Damage calculation"),
                  [](const config::RunConfig &c) { return static_cast<int>(c.trim.damage) - 1; },
                  [](config::RunConfig &c, int i) {
@@ -150,6 +181,23 @@ CalculationPanel::CalculationPanel(Scenario *scenario, QWidget *parent)
                    }
                    c.trim.damage = d;
                  });
+  binder_->combo(particles, tr("Particles followed"),
+                 [](const config::RunConfig &c) { return c.trim.emission.enabled ? 1 : 0; },
+                 [](config::RunConfig &c, int i) { c.trim.emission.enabled = i == 1; });
+  binder_->custom([cf, particles](const config::RunConfig &c) {
+    const bool srim = c.mode == config::Mode::srim;
+    particles->setVisible(srim);
+    if (QWidget *label = cf->labelForField(particles)) label->setVisible(srim);
+    // The ions make electrons and photons only with the trim2013 transport on the CPU, without
+    // variance reduction (the engine leaves them out otherwise).
+    const bool gpu = c.trim.compute.backend != compute::Backend::cpu;
+    const bool supported =
+        c.trim.transport == trim::TrimConfig::Transport::trim2013 && !c.trim.variance_reduction.any() && !gpu;
+    particles->setEnabled(supported);
+    particles->setStatusTip(supported ? QString()
+                                      : tr("Electrons and photons made by the ions need the trim2013 transport on "
+                                           "the CPU without variance reduction"));
+  });
   binder_->spin(ions, tr("Number of ions"), [](const config::RunConfig &c) { return static_cast<int>(std::min<std::size_t>(c.trim.ion_count, 2'000'000'000)); },
                 [](config::RunConfig &c, int v) {
                   if (v == 0 && c.trim.source == trim::TrimConfig::Source::beam) throw std::invalid_argument("at least one ion");
@@ -194,14 +242,18 @@ CalculationPanel::CalculationPanel(Scenario *scenario, QWidget *parent)
       if (QWidget *label = cf->labelForField(w)) label->setVisible(srim);
     }
     for (QWidget *w : std::initializer_list<QWidget *>{target_error, watched, min_ions}) w->setEnabled(on);
+    const bool electrons = config::is_electron_run(c);
     if (auto *label = qobject_cast<QLabel *>(cf->labelForField(ions))) {
-      label->setText(srim && on ? tr("Max ions") : tr("Ions"));
+      QString particles = incident_particles(c);
+      if (!particles.isEmpty()) particles[0] = particles[0].toUpper();
+      label->setText(electrons ? particles : srim && on ? tr("Max ions") : tr("Ions"));
     }
-    ions->setToolTip(srim && on ? tr("The most ions to run: the calculation stops earlier once converged")
-                                : tr("Number of incident ions (for particle lists: 0 = every line)"));
+    ions->setToolTip(electrons ? tr("Number of incident %1 (histories; scenario key ions)").arg(incident_particles(c))
+                     : srim && on ? tr("The most ions to run: the calculation stops earlier once converged")
+                                  : tr("Number of incident ions (for particle lists: 0 = every line)"));
   });
-  binder_->spin(seed, tr("Seed"), [](const config::RunConfig &c) { return static_cast<int>(c.trim.seed & 0x7fffffff); },
-                [](config::RunConfig &c, int v) { c.trim.seed = static_cast<std::uint32_t>(v); });
+  binder_->dspin(seed, tr("Seed"), [](const config::RunConfig &c) { return static_cast<double>(c.trim.seed); },
+                 [](config::RunConfig &c, double v) { c.trim.seed = static_cast<std::uint32_t>(std::llround(v)); });
   binder_->check(random_seed, tr("Random seed"), [](const config::RunConfig &c) { return c.trim.random_seed; },
                  [](config::RunConfig &c, bool on) { c.trim.random_seed = on; });
   binder_->custom([seed](const config::RunConfig &c) { seed->setEnabled(!c.trim.random_seed); });
@@ -444,25 +496,30 @@ CalculationPanel::CalculationPanel(Scenario *scenario, QWidget *parent)
                 [](const config::RunConfig &c) { return static_cast<int>(std::min<std::size_t>(c.trim.max_recoils_per_ion, 2'000'000'000)); },
                 [](config::RunConfig &c, int v) { c.trim.max_recoils_per_ion = static_cast<std::size_t>(v); });
 
-  // --- Target depth (SRIM mode) --------------------------------------------------
-  auto *depth = new QGroupBox(tr("Target depth (SRIM mode)"), this);
+  // --- Target depth (every calculation) --------------------------------------------
+  auto *depth = new QGroupBox(tr("Target depth"), this);
   auto *df = new QFormLayout(depth);
   auto *auto_depth = new QCheckBox(tr("Automatic target depth"), depth);
   auto_depth->setToolTip(
-      tr("Before the calculation, quick test runs (Kinchin-Pease, fast approximations) size the last layer so "
-         "that the deepest test ion stops inside the target, near its back (Margin): the layer grows while "
-         "ions are transmitted and shrinks while the deepest stops short of the Shrink below fraction (also when "
-         "the ions stop above the last layer, which is then made thin). The first guess comes from the stopping "
-         "powers (the ions' path length); thicknesses are rounded up to clean values (4.3 um, 857 nm). The sized "
-         "thickness replaces the last layer's and can be undone.\n\nWith the crystal transport, channeled ions stop far beyond that guess: the first test run "
+      tr("Before the calculation, quick test runs size the last layer so that no incident particle leaves "
+         "through the back and the deepest one reaches the target's last part (Margin): the layer grows while "
+         "particles are transmitted and shrinks while the deepest stops short of the Shrink below fraction (also "
+         "when they stop above the last layer, which is then made thin). Thicknesses are rounded up to clean values "
+         "(4.3 um, 857 nm). The sized thickness replaces the last layer's and can be undone.\n\nIons: SRIM-mode "
+         "test runs (Kinchin-Pease, fast approximations), starting from the stopping powers' path length (the "
+         "native ion engine is sized the same way).\n\nElectrons, positrons and photons: test runs of the "
+         "electron-photon transport (the photons an electron makes are not followed), the first in a 10 m deep "
+         "last layer, which is then trimmed to the deepest point an incident particle reached; for photons that "
+         "is where the most penetrating of the test photons is absorbed, many mean free paths deep.\n\nWith the "
+         "crystal transport, channeled ions stop far beyond that guess: the first test run "
          "is made in a box 32 times as deep, which is then trimmed to the deepest ion (two test runs as a "
          "rule; they take as long per ion as the calculation itself).\n\nLeave this off to study "
          "transmission through a given target, and for recoil sources "
          "(TRIM.DAT atoms start at given depths). (No TRIM equivalent; scenario key auto_depth.enabled.)"));
   auto *test_ions = count_spin(depth, static_cast<int>(10'000'000), 1);
-  test_ions->setToolTip(tr("Ions per test run. The deepest of more ions lies deeper in the tail of the range "
-                           "distribution; a long calculation can still have a few ions deeper than every test "
-                           "ion. (auto_depth.test_ions)"));
+  test_ions->setToolTip(tr("Incident particles per test run. The deepest of more particles lies deeper in the tail "
+                           "of the range distribution; a long calculation can still have a few particles deeper "
+                           "than every test particle. (auto_depth.test_ions)"));
   auto *margin = new QSpinBox(depth);
   margin->setRange(1, 50);
   margin->setSuffix(tr(" %"));
@@ -480,7 +537,7 @@ CalculationPanel::CalculationPanel(Scenario *scenario, QWidget *parent)
                       "on) and offer to run again with the automatic target depth. Turn it off for "
                       "transmission studies. (auto_depth.warn_transmitted)"));
   df->addRow(QString(), auto_depth);
-  df->addRow(tr("Test ions"), test_ions);
+  df->addRow(tr("Test particles"), test_ions);
   df->addRow(tr("Margin"), margin);
   df->addRow(tr("Shrink below"), shrink);
   df->addRow(QString(), warn);
@@ -488,7 +545,7 @@ CalculationPanel::CalculationPanel(Scenario *scenario, QWidget *parent)
 
   binder_->check(auto_depth, tr("Automatic target depth"), [](const config::RunConfig &c) { return c.trim.auto_depth.enabled; },
                  [](config::RunConfig &c, bool on) { c.trim.auto_depth.enabled = on; });
-  binder_->spin(test_ions, tr("Test ions"),
+  binder_->spin(test_ions, tr("Test particles"),
                 [](const config::RunConfig &c) {
                   return static_cast<int>(std::min<std::size_t>(c.trim.auto_depth.test_ions, 10'000'000));
                 },
@@ -501,8 +558,9 @@ CalculationPanel::CalculationPanel(Scenario *scenario, QWidget *parent)
                 [](config::RunConfig &c, int v) { c.trim.auto_depth.shrink_below = v / 100.0; });
   binder_->check(warn, tr("Warn when ions escape"), [](const config::RunConfig &c) { return c.trim.auto_depth.warn_transmitted; },
                  [](config::RunConfig &c, bool on) { c.trim.auto_depth.warn_transmitted = on; });
-  binder_->custom([depth, test_ions, margin, shrink](const config::RunConfig &c) {
-    depth->setVisible(c.mode == config::Mode::srim);
+  binder_->custom([test_ions, margin, shrink, warn](const config::RunConfig &c) {
+    // (The warning during a run watches the ions of SRIM mode.)
+    warn->setVisible(c.mode == config::Mode::srim);
     const bool on = c.trim.auto_depth.enabled && c.trim.source == trim::TrimConfig::Source::beam;
     test_ions->setEnabled(on);
     margin->setEnabled(on);
@@ -623,6 +681,104 @@ CalculationPanel::CalculationPanel(Scenario *scenario, QWidget *parent)
   });
 
   // --- Bugs of TRIM.exe ----------------------------------------------------------
+  // --- Electrons and photons made by the ions (emission.*; SRIM mode, not TRIM) ---------------
+  auto *emission = new QGroupBox(tr("Electrons and photons made by the ions (SRIM mode)"), this);
+  emission->setToolTip(tr("Settings of what the ions make with Particles: Atoms, electrons and photons: delta "
+                          "electrons, the electron emission yield, PIXE (inner-shell ionization and its X-rays) "
+                          "and ion bremsstrahlung. Which of them are made is chosen on the Output tab (Tallies). "
+                          "None of this changes TRIM's results. (Not TRIM; scenario key emission; "
+                          "docs/ION_EMISSION.md.)"));
+  auto *ef = new QFormLayout(emission);
+  auto *em_transport = new QCheckBox(tr("Follow them with the electron-photon transport"), emission);
+  em_transport->setToolTip(tr("Follow the delta electrons, PIXE X-rays and Auger electrons and the bremsstrahlung "
+                              "photons through the target (tables emission_*, their paths). Off: they are only "
+                              "counted where they are made. (emission.transport)"));
+  auto *delta_cut = new QLineEdit(emission);
+  delta_cut->setToolTip(tr("Delta electrons above this energy are made and followed; lower energies stay in TRIM's "
+                           "local electronic loss. At least 10 eV; default 1 keV. (emission.delta_cutoff)"));
+  auto *lambda = new QDoubleSpinBox(emission);
+  lambda->setRange(0.0, 10.0);
+  lambda->setDecimals(3);
+  lambda->setSingleStep(0.01);
+  lambda->setSuffix(tr(" A/eV"));
+  lambda->setToolTip(tr("Lambda of the kinetic electron emission yield: slow electrons per eV/A of electronic loss "
+                        "near the surface, 0.1 A/eV for clean metals; it depends on the surface. (emission.lambda)"));
+  auto *escape = new QLineEdit(emission);
+  escape->setToolTip(tr("Escape depth of the slow electrons (default 10 A). (emission.escape_depth)"));
+  auto *theory = new QComboBox(emission);
+  theory->addItems({tr("ECPSSR (Brandt and Lapicki)"), tr("PWBA (no corrections)")});
+  theory->setToolTip(tr("Inner-shell ionization cross sections of PIXE: ECPSSR, the plane-wave Born approximation "
+                        "corrected for the ion's energy loss, Coulomb deflection, binding and polarization and the "
+                        "relativistic electrons (default), or the bare PWBA. (emission.ionization)"));
+  auto *relax_cut = new QLineEdit(emission);
+  relax_cut->setToolTip(tr("Subshells bound by less than this are neither ionized by the ion nor relaxed (their "
+                           "energy stays local). The default 500 eV keeps the L lines of Cu and the K line of O. "
+                           "(emission.relaxation_cutoff)"));
+  auto *photon_cut = new QLineEdit(emission);
+  photon_cut->setToolTip(tr("Ion bremsstrahlung photons above this energy are made (at least 100 eV; default "
+                            "1 keV). (emission.photon_cutoff)"));
+  auto *max_sources = count_spin(emission, 2'000'000'000, 1000);
+  max_sources->setToolTip(tr("At most this many particles are kept for the transport; the rest are counted "
+                             "only. (emission.max_sources)"));
+  ef->addRow(QString(), em_transport);
+  ef->addRow(tr("Delta-electron cutoff"), delta_cut);
+  ef->addRow(tr("Yield Lambda"), lambda);
+  ef->addRow(tr("Escape depth"), escape);
+  ef->addRow(tr("PIXE cross sections"), theory);
+  ef->addRow(tr("Relaxation cutoff"), relax_cut);
+  ef->addRow(tr("Bremsstrahlung cutoff"), photon_cut);
+  ef->addRow(tr("Followed at most"), max_sources);
+  lay->addWidget(emission);
+  binder_->check(em_transport, tr("Follow the particles made"),
+                 [](const config::RunConfig &c) { return c.trim.emission.transport; },
+                 [](config::RunConfig &c, bool on) { c.trim.emission.transport = on; });
+  binder_->text(delta_cut, tr("Delta-electron cutoff"),
+                [](const config::RunConfig &c) { return format_energy(c.trim.emission.delta_cutoff); },
+                [](config::RunConfig &c, const QString &t) {
+                  const auto e = parse_energy(t);
+                  if (!(e >= 10.0 * common::electron_volt)) throw std::invalid_argument("at least 10 eV");
+                  c.trim.emission.delta_cutoff = e;
+                });
+  binder_->dspin(lambda, tr("Yield Lambda"), [](const config::RunConfig &c) { return c.trim.emission.lambda_A_per_eV; },
+                 [](config::RunConfig &c, double v) { c.trim.emission.lambda_A_per_eV = v; });
+  binder_->text(escape, tr("Escape depth"),
+                [](const config::RunConfig &c) { return format_length(c.trim.emission.escape_depth); },
+                [](config::RunConfig &c, const QString &t) {
+                  const auto l = parse_length(t);
+                  if (!(l > 0.0 * common::angstrom)) throw std::invalid_argument("must be positive");
+                  c.trim.emission.escape_depth = l;
+                });
+  binder_->combo(theory, tr("PIXE cross sections"),
+                 [](const config::RunConfig &c) { return c.trim.emission.ionization.binding_polarization ? 0 : 1; },
+                 [](config::RunConfig &c, int i) {
+                   c.trim.emission.ionization =
+                       i == 0 ? physics::IonizationOptions{} : physics::IonizationOptions{false, false, false, false};
+                 });
+  binder_->text(relax_cut, tr("Relaxation cutoff"),
+                [](const config::RunConfig &c) { return format_energy(c.trim.emission.relaxation_cutoff); },
+                [](config::RunConfig &c, const QString &t) {
+                  const auto e = parse_energy(t);
+                  if (!(e >= 10.0 * common::electron_volt)) throw std::invalid_argument("at least 10 eV");
+                  c.trim.emission.relaxation_cutoff = e;
+                });
+  binder_->text(photon_cut, tr("Bremsstrahlung cutoff"),
+                [](const config::RunConfig &c) { return format_energy(c.trim.emission.photon_cutoff); },
+                [](config::RunConfig &c, const QString &t) {
+                  const auto e = parse_energy(t);
+                  if (!(e >= 100.0 * common::electron_volt)) throw std::invalid_argument("at least 100 eV");
+                  c.trim.emission.photon_cutoff = e;
+                });
+  binder_->spin(max_sources, tr("Followed at most"),
+                [](const config::RunConfig &c) {
+                  return static_cast<int>(std::min<std::size_t>(c.trim.emission.max_sources, 2'000'000'000));
+                },
+                [](config::RunConfig &c, int v) { c.trim.emission.max_sources = static_cast<std::size_t>(v); });
+  binder_->custom([emission](const config::RunConfig &c) {
+    emission->setVisible(c.mode == config::Mode::srim);
+    // The settings only act with physics.particles "all" (and the trim2013 transport).
+    emission->setEnabled(c.trim.emission.enabled);
+  });
+
   bugs_ = new QGroupBox(tr("TRIM.exe bugs (trim2013 transport)"), this);
   bugs_->setToolTip(tr("SRIM-2013's TRIM.exe has bugs that change its results. Checked = reproduce the bug, so that "
                        "AMCSET agrees with TRIM (the default). Unchecked = the corrected behaviour: results then "
@@ -758,7 +914,6 @@ CalculationPanel::CalculationPanel(Scenario *scenario, QWidget *parent)
   // --- Native engine -----------------------------------------------------------
   native_ = new QGroupBox(tr("Native engine"), this);
   auto *nf = new QFormLayout(native_);
-  auto *electron = new QCheckBox(tr("Electrons instead of ions"), native_);
   auto *cascade = new QCheckBox(tr("Follow recoil cascades"), native_);
   auto *screening = new QComboBox(native_);
   screening->addItems({"thomas-fermi", "quickbasic", "zbl", "moliere", "custom"});
@@ -766,23 +921,24 @@ CalculationPanel::CalculationPanel(Scenario *scenario, QWidget *parent)
   electronic->addItems({"zbl", "lss", "custom", "bethe-bloch", "builtin", "srim"});
   auto *ion_stop = new QLineEdit(native_);
   auto *ed = new QLineEdit(native_);
-  auto *e_stop = new QLineEdit(native_);
   auto *bins = count_spin(native_, 100000, 1);
   auto *angles = count_spin(native_, 1'000'000, 1);
   auto *flights = count_spin(native_, 1'000'000, 1);
   auto *per_history = new QCheckBox(tr("Write one file per incident particle"), native_);
-  nf->addRow(QString(), electron);
   nf->addRow(QString(), cascade);
   nf->addRow(tr("Screening"), screening);
   nf->addRow(tr("Electronic stopping"), electronic);
   nf->addRow(tr("Ion stop energy"), ion_stop);
   nf->addRow(tr("Displacement energy"), ed);
-  nf->addRow(tr("Electron stop energy"), e_stop);
   nf->addRow(tr("Histogram bins"), bins);
   nf->addRow(tr("Angle divisions"), angles);
   nf->addRow(tr("Flight-length divisions"), flights);
   nf->addRow(QString(), per_history);
   lay->addWidget(native_);
+
+  // --- Electron transport (native.electron) -----------------------------------
+  electron_ = new ElectronBox(scenario_, binder_, this);
+  lay->addWidget(electron_);
   lay->addStretch(1);
 
   const auto energy_field = [this](QLineEdit *w, const QString &what, common::energy_quantity config::NativeOptions::*m) {
@@ -793,8 +949,6 @@ CalculationPanel::CalculationPanel(Scenario *scenario, QWidget *parent)
                     c.native.*m = e;
                   });
   };
-  binder_->check(electron, tr("Electrons"), [](const config::RunConfig &c) { return c.native.electron; },
-                 [](config::RunConfig &c, bool on) { c.native.electron = on; });
   binder_->check(cascade, tr("Cascades"), [](const config::RunConfig &c) { return c.native.damage_cascade; },
                  [](config::RunConfig &c, bool on) { c.native.damage_cascade = on; });
   binder_->combo(screening, tr("Screening"),
@@ -807,7 +961,6 @@ CalculationPanel::CalculationPanel(Scenario *scenario, QWidget *parent)
                  [electronic](config::RunConfig &c, int i) { c.native.electronic_stopping_model = electronic->itemText(i).toStdString(); });
   energy_field(ion_stop, tr("Ion stop energy"), &config::NativeOptions::ion_stop_energy);
   energy_field(ed, tr("Displacement energy"), &config::NativeOptions::displacement_energy);
-  energy_field(e_stop, tr("Electron stop energy"), &config::NativeOptions::electron_stop_energy);
   binder_->spin(bins, tr("Bins"), [](const config::RunConfig &c) { return static_cast<int>(c.native.bins); },
                 [](config::RunConfig &c, int v) { c.native.bins = static_cast<std::size_t>(v); });
   binder_->spin(angles, tr("Angle divisions"), [](const config::RunConfig &c) { return static_cast<int>(c.native.angle_divisors); },
@@ -817,16 +970,21 @@ CalculationPanel::CalculationPanel(Scenario *scenario, QWidget *parent)
   binder_->check(per_history, tr("Per-particle files"), [](const config::RunConfig &c) { return c.native.per_bombardment_output; },
                  [](config::RunConfig &c, bool on) { c.native.per_bombardment_output = on; });
 
-  binder_->custom([this, damage](const config::RunConfig &c) {
+  binder_->custom([this, cf, damage](const config::RunConfig &c) {
     const bool srim = c.mode == config::Mode::srim;
+    const bool electrons = config::is_electron_run(c);
     srim_->setVisible(srim);
     bugs_->setVisible(srim);
     // The switches belong to the trim2013 transport. (The group itself stays
     // enabled, so that its note for the crystal transport can be read.)
     for (QWidget *w : bug_widgets_) w->setEnabled(c.trim.transport == trim::TrimConfig::Transport::trim2013);
     bugs_note_->setVisible(c.trim.transport == trim::TrimConfig::Transport::crystal);
-    native_->setVisible(!srim);
+    native_->setVisible(!srim && !electrons);
+    // The particles SRIM mode's ions make are followed with these electron and photon settings too.
+    electron_->setVisible(electrons || (srim && c.trim.emission.enabled));
     damage->setEnabled(srim);
+    // TRIM's damage calculation is not a setting of the electron transport.
+    cf->setRowVisible(damage, !electrons);
   });
   binder_->refresh();
 }
